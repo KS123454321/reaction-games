@@ -11,9 +11,9 @@
             box-sizing: border-box;
             user-select: none;
             -webkit-user-select: none;
-            touch-action: none;
+            -webkit-tap-highlight-color: transparent;
         }
-        body {
+        html, body {
             font-family: 'Noto Sans TC', sans-serif;
             margin: 0;
             padding: 0;
@@ -24,6 +24,7 @@
             justify-content: center;
             align-items: center;
             height: 100vh;
+            height: 100dvh;
             width: 100vw;
             transition: background-color 0.25s ease, color 0.25s ease;
         }
@@ -35,13 +36,13 @@
             position: relative;
             width: 100%;
             max-width: 520px;
-            height: 100vh;
+            height: 100%;
             max-height: 920px;
             background: #1e293b;
             box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75);
             overflow: hidden;
-            border-left: 2px solid #334155;
-            border-right: 2px solid #334155;
+            border-left: 1px solid #334155;
+            border-right: 1px solid #334155;
             transition: background-color 0.25s ease, border-color 0.25s ease;
         }
         body.light-mode #game-wrapper {
@@ -54,10 +55,12 @@
             display: block;
             width: 100%;
             height: 100%;
+            touch-action: none;
         }
         .btn-arcade {
             transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
             box-shadow: 0 4px 0 rgba(0, 0, 0, 0.4);
+            touch-action: manipulation;
         }
         .btn-arcade:active {
             transform: translateY(3px);
@@ -70,12 +73,13 @@
         .bomb-ready {
             animation: pulseGlow 1.5s infinite;
         }
-        .scrollbar-hide::-webkit-scrollbar {
-            display: none;
-        }
         .scrollbar-hide {
             -ms-overflow-style: none;
             scrollbar-width: none;
+            touch-action: pan-y;
+        }
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
         }
     </style>
 </head>
@@ -110,11 +114,11 @@
 
             <!-- 右側：暫停按鈕與武器等級 -->
             <div class="flex flex-col items-end gap-1">
-                <button id="btn-pause" class="pointer-events-auto bg-slate-900/85 hover:bg-slate-800 border border-slate-600 text-white rounded-xl w-9 h-9 flex items-center justify-center text-sm font-bold shadow-lg">
+                <button id="btn-pause" type="button" class="pointer-events-auto bg-slate-900/85 hover:bg-slate-800 border border-slate-600 text-white rounded-xl w-9 h-9 flex items-center justify-center text-sm font-bold shadow-lg">
                     ⏸️
                 </button>
                 <div class="bg-slate-900/85 border border-slate-700/80 rounded-lg px-2 py-0.5 text-[11px] font-bold text-pink-300 shadow">
-                    <span id="hud-weapon-lv">主 Lv.1</span> | <span id="hud-sub-lv">副 Lv.0</span>
+                    <span id="hud-weapon-lv">主 Lv.1</span> | <span id="hud-sub-lv">友 Lv.0</span>
                 </div>
             </div>
         </div>
@@ -145,63 +149,89 @@
     </div>
 
     <!-- 底部救命援助大招按鈕 (遊戲中顯示) -->
-    <div id="hud-bottom" class="hidden absolute bottom-3 left-0 w-full px-4 flex justify-between items-end pointer-events-none z-10">
-        <div class="bg-slate-900/80 border border-slate-700/70 rounded-xl px-2.5 py-1 text-[11px] text-slate-300">
+    <div id="hud-bottom" class="hidden absolute bottom-3 left-0 w-full px-3 flex justify-between items-end pointer-events-none z-10">
+        <div class="bg-slate-900/80 border border-slate-700/70 rounded-xl px-2.5 py-1 text-[10px] text-slate-300">
             <div>拖曳 / 方向鍵移動 (自動連射)</div>
-            <div class="text-slate-400">空白鍵 / 點擊右側施放援助</div>
+            <div class="text-slate-400">援助清全場彈幕與小怪</div>
         </div>
-        <button id="btn-bomb" class="pointer-events-auto btn-arcade bomb-ready bg-gradient-to-br from-amber-400 to-orange-600 text-slate-950 font-black rounded-2xl px-4 py-2.5 flex items-center gap-2 border-2 border-yellow-200 shadow-xl">
+        <button id="btn-bomb" type="button" class="pointer-events-auto btn-arcade bomb-ready bg-gradient-to-br from-amber-400 to-orange-600 text-slate-950 font-black rounded-2xl px-3.5 py-2 flex items-center gap-1.5 border-2 border-yellow-200 shadow-xl">
             <span class="text-xl">🔔</span>
             <div class="text-left leading-tight">
                 <div class="text-xs">下課鐘援助</div>
-                <div class="text-sm" id="hud-bomb-count">剩餘: 3 次</div>
+                <div class="text-xs" id="hud-bomb-count">剩餘: 3 次</div>
             </div>
         </button>
     </div>
 
     <!-- 開始與選角畫面 -->
-    <div id="screen-start" class="theme-panel absolute inset-0 bg-slate-900/95 backdrop-blur-md flex flex-col justify-between p-4 z-20 overflow-y-auto scrollbar-hide transition-colors">
-        <div class="relative text-center mt-1">
-            <!-- 右上角深色/淺色模式切換鈕 -->
-            <button id="btn-theme-toggle" class="absolute right-0 top-0 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 rounded-xl px-2.5 py-1.5 text-xs font-bold shadow flex items-center gap-1 transition-all" title="切換深色/淺色模式">
-                <span id="theme-icon">🌙</span>
-                <span id="theme-label">深色</span>
-            </button>
-            <div class="inline-block bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs font-bold px-3 py-0.5 rounded-full mb-1">
-                縱向捲軸升學彈幕射擊
+    <div id="screen-start" class="theme-panel absolute inset-0 bg-slate-900/95 backdrop-blur-md flex flex-col justify-between p-3.5 z-20 overflow-y-auto scrollbar-hide transition-colors">
+        <div>
+            <!-- 頂部工具列：左側返回首頁 + 右側深淺色切換 -->
+            <div class="flex justify-between items-center mb-1.5">
+                <a href="index.html" class="theme-nav-btn bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-bold shadow flex items-center gap-1 transition-all">
+                    <span>🏠</span>
+                    <span>返回首頁</span>
+                </a>
+                <button id="btn-theme-toggle" type="button" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 rounded-xl px-2.5 py-1.5 text-xs font-bold shadow flex items-center gap-1 transition-all" title="切換深色/淺色模式">
+                    <span id="theme-icon">🌙</span>
+                    <span id="theme-label">深色</span>
+                </button>
             </div>
-            <h1 class="text-2xl sm:text-3xl font-black tracking-tight bg-gradient-to-r from-yellow-300 via-emerald-300 to-cyan-300 bg-clip-text text-transparent">
-                升學突圍戰
-            </h1>
-            <p class="theme-subtext text-xs sm:text-sm text-slate-300 mt-0.5">從小學一路往上衝，擊敗科目魔王出社會！</p>
+
+            <div class="text-center">
+                <div class="inline-block bg-amber-500/20 border border-amber-400/50 text-amber-300 text-[11px] font-bold px-2.5 py-0.5 rounded-full mb-0.5">
+                    縱向捲軸升學彈幕射擊
+                </div>
+                <h1 class="text-2xl font-black tracking-tight bg-gradient-to-r from-yellow-300 via-emerald-300 to-cyan-300 bg-clip-text text-transparent">
+                    升學突圍戰
+                </h1>
+                <p class="theme-subtext text-xs text-slate-300">從小學一路往上衝，擊敗科目魔王出社會！</p>
+            </div>
         </div>
 
         <!-- 角色選擇區 -->
-        <div class="my-2">
-            <div class="text-xs font-bold text-slate-400 mb-1.5 flex justify-between items-center">
-                <span>選擇你的學生流派（共 6 位角色）：</span>
-                <span class="text-emerald-400">全自動連射</span>
+        <div class="my-1.5 flex-1 min-h-0 flex flex-col">
+            <div class="text-xs font-bold text-slate-400 mb-1 flex justify-between items-center">
+                <span>選擇學生流派（主武器最高 Lv.10）：</span>
+                <span class="text-emerald-400">自動連射</span>
             </div>
-            <div id="char-grid" class="grid grid-cols-2 gap-2 max-h-[42vh] overflow-y-auto pr-0.5 scrollbar-hide">
+            <div id="char-grid" class="grid grid-cols-2 gap-2 overflow-y-auto pr-0.5 scrollbar-hide flex-1">
                 <!-- 由 JS 動態生成 6 個角色卡片 -->
             </div>
         </div>
 
-        <!-- 道具圖鑑簡述 -->
-        <div class="theme-card bg-slate-800/80 border border-slate-700 rounded-xl p-2.5 text-xs space-y-1 transition-colors">
-            <div class="theme-title font-bold text-slate-200 mb-1">🎒 戰場掉落補給說明：</div>
-            <div class="theme-subtext grid grid-cols-2 gap-x-2 gap-y-1 text-[11px] text-slate-300">
-                <div><span class="text-pink-400 font-bold">[主]</span> 強化主武器等級</div>
-                <div><span class="text-purple-400 font-bold">[副]</span> 獲得/升級自動僚機</div>
-                <div><span class="text-cyan-400 font-bold">[盾]</span> 透明書套護盾 (抵擋傷害)</div>
-                <div><span class="text-amber-400 font-bold">[甲]</span> 厚重書包 (提升容錯減傷)</div>
-                <div class="col-span-2"><span class="text-rose-400 font-bold">[奶]</span> 珍珠奶茶回復生命值 ｜ <span class="text-yellow-300 font-bold">[🔔]</span> 援助清屏大招</div>
+        <!-- 道具圖鑑與寫實掉落規則說明 -->
+        <div class="theme-card bg-slate-800/80 border border-slate-700 rounded-xl p-2 text-xs space-y-1 transition-colors mb-1.5">
+            <div class="theme-title font-bold text-slate-200 flex justify-between items-center">
+                <span>🎒 成長與現實掉落規則：</span>
+                <span class="text-[10px] text-amber-400">越長大越靠自己</span>
+            </div>
+            <div class="theme-subtext grid grid-cols-2 gap-x-2 gap-y-0.5 text-[11px] text-slate-300">
+                <div><span class="text-pink-400 font-bold">[主]</span> 主武器升級 (最高Lv.10)</div>
+                <div><span class="text-purple-400 font-bold">[友]</span> 朋友僚機 (出社會無)</div>
+                <div><span class="text-cyan-400 font-bold">[盾]</span> 書套護盾 (高中起無)</div>
+                <div><span class="text-amber-400 font-bold">[甲]</span> 厚重書包 (大學起無)</div>
+                <div class="col-span-2"><span class="text-rose-400 font-bold">[奶]</span> 珍奶補血 ｜ <span class="text-yellow-300 font-bold">[🔔]</span> 下課鐘清彈幕大招</div>
             </div>
         </div>
 
-        <button id="btn-start-game" class="btn-arcade w-full py-3.5 mt-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-lg tracking-wider border-2 border-emerald-200">
-            背上書包，開始升學！ 🚀
-        </button>
+        <!-- 血戰模式勾選框 + 開始按鈕 -->
+        <div class="space-y-2">
+            <label for="chk-blood-mode" class="theme-card flex items-center justify-between bg-slate-800/90 border border-rose-500/40 rounded-xl px-3 py-2 cursor-pointer">
+                <div class="flex items-center gap-2">
+                    <input type="checkbox" id="chk-blood-mode" class="w-4 h-4 accent-rose-500 rounded cursor-pointer">
+                    <div>
+                        <div class="text-xs font-black text-rose-400">🔥 血戰模式（地獄升學考）</div>
+                        <div class="theme-subtext text-[10px] text-slate-400">敵人數量大幅增加、彈幕更密集狂暴！</div>
+                    </div>
+                </div>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40">高難度</span>
+            </label>
+
+            <button id="btn-start-game" type="button" class="btn-arcade w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-base tracking-wider border-2 border-emerald-200">
+                背上書包，開始升學！ 🚀
+            </button>
+        </div>
     </div>
 
     <!-- 暫停視窗 -->
@@ -210,10 +240,10 @@
             <h2 class="text-2xl font-black text-white mb-2">⏸️ 下課休息時間</h2>
             <p class="text-xs text-slate-400 mb-6">深呼吸一下，準備好再繼續應付考試！</p>
             <div class="flex flex-col gap-3">
-                <button id="btn-resume" class="btn-arcade w-full py-3 rounded-xl bg-emerald-500 text-slate-950 font-black">
+                <button id="btn-resume" type="button" class="btn-arcade w-full py-3 rounded-xl bg-emerald-500 text-slate-950 font-black">
                     繼續挑戰
                 </button>
-                <button id="btn-quit" class="btn-arcade w-full py-3 rounded-xl bg-slate-700 text-white font-bold">
+                <button id="btn-quit" type="button" class="btn-arcade w-full py-3 rounded-xl bg-slate-700 text-white font-bold">
                     放棄重選角色
                 </button>
             </div>
@@ -250,44 +280,38 @@
                 </div>
             </div>
 
-            <button id="btn-restart" class="btn-arcade w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-base border-2 border-yellow-200">
-                再挑戰一次人生 🔄
-            </button>
+            <div class="flex flex-col gap-2.5">
+                <button id="btn-restart" type="button" class="btn-arcade w-full py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-base border-2 border-yellow-200">
+                    再挑戰一次人生 🔄
+                </button>
+                <a href="index.html" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-xs block">
+                    🏠 返回遊戲大廳首頁
+                </a>
+            </div>
         </div>
     </div>
 </div>
 
 <script>
-/**
- * ============================================================================
- * 升學突圍戰：從小學衝出社會 (Vertical Scrolling School Shooter)
- * 核心設計：
- * 1. 畫面持續向上捲動（背景元素向下流動，營造不斷往上衝刺升學的視覺）。
- * 2. 自動連射主武器 + 副武器僚機，玩家專注閃避與施放「下課鐘援助」。
- * 3. 受傷機制：心數生命值，有護盾優先扣護盾，裝甲提供短暫格擋/減傷護罩。
- * 4. 5 大階段（小學 -> 國中 -> 高中 -> 大學 -> 出社會），每階段約 55 秒 + BOSS 戰，
- *    整局控制在 5~7 分鐘內，節奏緊湊不疲乏。
- * ============================================================================
- */
-
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 const wrapper = document.getElementById('game-wrapper');
 
-// 響應式畫布尺寸調整
+const MAX_WEAPON_LV = 10;
+const MAX_SUB_LV = 5;
+
 let W = 480;
 let H = 800;
 function resizeCanvas() {
     const rect = wrapper.getBoundingClientRect();
-    W = Math.max(320, rect.width || 480);
-    H = Math.max(480, rect.height || 800);
+    W = Math.max(300, rect.width || window.innerWidth || 480);
+    H = Math.max(460, rect.height || window.innerHeight || 800);
     canvas.width = W;
     canvas.height = H;
 }
 window.addEventListener('resize', resizeCanvas);
 resizeCanvas();
 
-// 繪製圓角矩形的跨瀏覽器相容輔助函式
 function drawRoundRect(ctx, x, y, width, height, radius) {
     if (typeof ctx.roundRect === 'function') {
         ctx.roundRect(x, y, width, height, radius);
@@ -302,9 +326,6 @@ function drawRoundRect(ctx, x, y, width, height, radius) {
     }
 }
 
-// ============================================================================
-// Web Audio API 復古街機音效合成器
-// ============================================================================
 class SoundFX {
     constructor() {
         this.ctx = null;
@@ -315,12 +336,15 @@ class SoundFX {
             if (AudioCtx) this.ctx = new AudioCtx();
         }
         if (this.ctx && this.ctx.state === 'suspended') {
-            this.ctx.resume();
+            this.ctx.resume().catch(() => {});
         }
     }
     playTone(freq, type = 'sine', duration = 0.08, vol = 0.05, slideTo = null) {
         if (!this.ctx) return;
         try {
+            if (this.ctx.state === 'suspended') {
+                this.ctx.resume().catch(() => {});
+            }
             const osc = this.ctx.createOscillator();
             const gain = this.ctx.createGain();
             osc.type = type;
@@ -337,18 +361,18 @@ class SoundFX {
         } catch (e) {}
     }
     shoot(type) {
-        if (type === 'beam') this.playTone(880, 'sawtooth', 0.06, 0.025, 420);
-        else if (type === 'shotgun') this.playTone(260, 'square', 0.07, 0.03, 110);
-        else if (type === 'chain') this.playTone(1040, 'triangle', 0.06, 0.03, 620);
-        else if (type === 'bounce') this.playTone(440, 'sine', 0.07, 0.035, 660);
-        else if (type === 'bomber') this.playTone(320, 'triangle', 0.08, 0.035, 180);
-        else this.playTone(640, 'sine', 0.05, 0.025, 820);
+        if (type === 'beam') this.playTone(880, 'sawtooth', 0.05, 0.02, 420);
+        else if (type === 'shotgun') this.playTone(260, 'square', 0.06, 0.025, 110);
+        else if (type === 'chain') this.playTone(1040, 'triangle', 0.05, 0.025, 620);
+        else if (type === 'bounce') this.playTone(440, 'sine', 0.06, 0.03, 660);
+        else if (type === 'bomber') this.playTone(320, 'triangle', 0.07, 0.03, 180);
+        else this.playTone(640, 'sine', 0.04, 0.02, 820);
     }
     hit() {
-        this.playTone(210, 'triangle', 0.04, 0.025, 120);
+        this.playTone(210, 'triangle', 0.04, 0.02, 120);
     }
     explosion() {
-        this.playTone(150, 'sawtooth', 0.22, 0.06, 40);
+        this.playTone(150, 'sawtooth', 0.22, 0.055, 40);
     }
     powerup() {
         this.playTone(523, 'sine', 0.08, 0.05);
@@ -356,18 +380,16 @@ class SoundFX {
         setTimeout(() => this.playTone(784, 'sine', 0.14, 0.06), 120);
     }
     damage() {
-        this.playTone(180, 'sawtooth', 0.25, 0.08, 65);
+        this.playTone(180, 'sawtooth', 0.25, 0.075, 65);
     }
     bomb() {
-        this.playTone(587, 'triangle', 0.18, 0.08);
-        setTimeout(() => this.playTone(440, 'triangle', 0.28, 0.08), 160);
-        setTimeout(() => this.playTone(587, 'triangle', 0.35, 0.08), 340);
+        this.playTone(659.25, 'triangle', 0.28, 0.09);
+        setTimeout(() => this.playTone(523.25, 'triangle', 0.28, 0.09), 220);
+        setTimeout(() => this.playTone(587.33, 'triangle', 0.28, 0.09), 440);
+        setTimeout(() => this.playTone(392.00, 'triangle', 0.48, 0.10), 660);
     }
 }
 
-// ============================================================================
-// 六大可選學生角色與專屬主武器流派
-// ============================================================================
 const CHARACTERS = [
     {
         id: 'homing',
@@ -376,9 +398,9 @@ const CHARACTERS = [
         weaponName: '追蹤螢光筆',
         color: '#34d399',
         maxHp: 5,
-        speed: 340,
+        speed: 345,
         fireRate: 0.24,
-        desc: '子彈自動追蹤弱點目標，走位閃招最輕鬆。'
+        desc: '子彈自動追蹤弱點目標，隨等級增加追蹤彈數量與轉向精度。'
     },
     {
         id: 'shotgun',
@@ -387,9 +409,9 @@ const CHARACTERS = [
         weaponName: '立可白散彈',
         color: '#f472b6',
         maxHp: 5,
-        speed: 350,
+        speed: 355,
         fireRate: 0.34,
-        desc: '扇形大範圍塗白噴射，貼臉輸出爆發極高。'
+        desc: '扇形大範圍塗白噴射，等級越高彈丸越多、貼臉爆發極高。'
     },
     {
         id: 'beam',
@@ -398,9 +420,9 @@ const CHARACTERS = [
         weaponName: '貫穿雷射筆',
         color: '#38bdf8',
         maxHp: 5,
-        speed: 330,
-        fireRate: 0.26,
-        desc: '高速幾何光束，能連續穿透整排厚重書本。'
+        speed: 335,
+        fireRate: 0.25,
+        desc: '高速幾何光束，等級提升可同時發射多道粗光束貫穿敵群。'
     },
     {
         id: 'chain',
@@ -409,9 +431,9 @@ const CHARACTERS = [
         weaponName: '連鎖靈感電擊',
         color: '#fbbf24',
         maxHp: 5,
-        speed: 365,
-        fireRate: 0.28,
-        desc: '擊中後閃電在敵群間跳躍，清雜魚效率一流。'
+        speed: 370,
+        fireRate: 0.27,
+        desc: '擊中後電流在敵群間連鎖跳躍，等級越高電擊跳躍次數越多。'
     },
     {
         id: 'bounce',
@@ -420,9 +442,9 @@ const CHARACTERS = [
         weaponName: '彈跳躲避球',
         color: '#fb923c',
         maxHp: 6,
-        speed: 375,
-        fireRate: 0.30,
-        desc: '碰到左右邊界會反彈折返，血量上限較高。'
+        speed: 380,
+        fireRate: 0.29,
+        desc: '碰到左右邊界反彈折返，升級增加球數與彈跳次數，血量較高。'
     },
     {
         id: 'bomber',
@@ -431,19 +453,16 @@ const CHARACTERS = [
         weaponName: '爆裂紙飛機',
         color: '#a78bfa',
         maxHp: 5,
-        speed: 345,
-        fireRate: 0.36,
-        desc: '命中時炸出粉筆灰雲霧，造成大範圍濺射傷害。'
+        speed: 350,
+        fireRate: 0.35,
+        desc: '命中炸出粉筆灰範圍傷害，高等級可連發多架大範圍轟炸機。'
     }
 ];
 
-// ============================================================================
-// 五大學歷階段與科目敵人 / BOSS 設定
-// ============================================================================
 const STAGES = [
     {
         name: '小學階段',
-        duration: 42,
+        duration: 45,
         bgTop: '#064e3b',
         bgBottom: '#0f172a',
         gridColor: 'rgba(52, 211, 153, 0.12)',
@@ -451,15 +470,15 @@ const STAGES = [
         lightBgBottom: '#f0fdf4',
         lightGridColor: 'rgba(16, 185, 129, 0.18)',
         enemies: [
-            { label: '9×9', sub: '乘法表', color: '#34d399', r: 19, hp: 32, speed: 115, pattern: 'straight', shootRate: 0 },
-            { label: 'ㄅㄆㄇ', sub: '注音怪', color: '#fbbf24', r: 18, hp: 28, speed: 130, pattern: 'sine', shootRate: 2.4 },
-            { label: '罰寫', sub: '紅字本', color: '#f87171', r: 21, hp: 46, speed: 95, pattern: 'zigzag', shootRate: 2.8 }
+            { label: '9×9', sub: '乘法表', shape: 'block', color: '#34d399', r: 19, hp: 38, speed: 120, pattern: 'straight', shootRate: 2.6 },
+            { label: 'ㄅㄆㄇ', sub: '注音怪', shape: 'circle', color: '#fbbf24', r: 18, hp: 32, speed: 138, pattern: 'sine', shootRate: 2.1 },
+            { label: '罰寫', sub: '紅字本', shape: 'paper', color: '#f87171', r: 21, hp: 55, speed: 100, pattern: 'zigzag', shootRate: 2.3 }
         ],
-        boss: { name: '嚴厲班導・聯絡簿魔王', label: '聯絡簿 ❌', color: '#fb7185', r: 46, hp: 1100 }
+        boss: { name: '嚴厲班導・聯絡簿魔王', label: '聯絡簿 ❌', shape: 'boss_book', color: '#fb7185', r: 48, hp: 2200 }
     },
     {
         name: '國中階段',
-        duration: 48,
+        duration: 50,
         bgTop: '#1e3a8a',
         bgBottom: '#0f172a',
         gridColor: 'rgba(56, 189, 248, 0.12)',
@@ -467,15 +486,15 @@ const STAGES = [
         lightBgBottom: '#eff6ff',
         lightGridColor: 'rgba(59, 130, 246, 0.18)',
         enemies: [
-            { label: 'sinθ', sub: '三角函數', color: '#38bdf8', r: 20, hp: 52, speed: 130, pattern: 'sine', shootRate: 2.1 },
-            { label: 'ABC', sub: '單字海', color: '#a78bfa', r: 18, hp: 42, speed: 150, pattern: 'zigzag', shootRate: 2.3 },
-            { label: 'H₂SO₄', sub: '理化試管', color: '#f472b6', r: 22, hp: 75, speed: 105, pattern: 'chase', shootRate: 2.0 }
+            { label: 'sinθ', sub: '三角函數', shape: 'triangle', color: '#38bdf8', r: 21, hp: 65, speed: 135, pattern: 'sine', shootRate: 1.85 },
+            { label: 'ABC', sub: '單字海', shape: 'paper', color: '#a78bfa', r: 18, hp: 52, speed: 158, pattern: 'zigzag', shootRate: 2.0 },
+            { label: 'H₂SO₄', sub: '理化試管', shape: 'flask', color: '#f472b6', r: 22, hp: 92, speed: 112, pattern: 'chase', shootRate: 1.75 }
         ],
-        boss: { name: '模擬考總司令・畫卡巨獸', label: '模擬考 A/B/C/D', color: '#38bdf8', r: 50, hp: 1750 }
+        boss: { name: '模擬考總司令・畫卡巨獸', label: '模擬考 A/B/C/D', shape: 'boss_card', color: '#38bdf8', r: 52, hp: 3600 }
     },
     {
         name: '高中階段',
-        duration: 52,
+        duration: 55,
         bgTop: '#4c1d95',
         bgBottom: '#0f172a',
         gridColor: 'rgba(167, 139, 250, 0.12)',
@@ -483,15 +502,15 @@ const STAGES = [
         lightBgBottom: '#f5f3ff',
         lightGridColor: 'rgba(139, 92, 246, 0.18)',
         enemies: [
-            { label: '∫dx', sub: '微積分', color: '#c084fc', r: 21, hp: 78, speed: 140, pattern: 'sine', shootRate: 1.85 },
-            { label: '古文', sub: '出師表', color: '#fbbf24', r: 25, hp: 135, speed: 88, pattern: 'straight', shootRate: 2.2 },
-            { label: 'F=ma', sub: '物理受力', color: '#fb923c', r: 20, hp: 85, speed: 155, pattern: 'chase', shootRate: 1.9 }
+            { label: '∫dx', sub: '微積分', shape: 'diamond', color: '#c084fc', r: 21, hp: 98, speed: 148, pattern: 'sine', shootRate: 1.65 },
+            { label: '古文', sub: '出師表', shape: 'book', color: '#fbbf24', r: 25, hp: 165, speed: 94, pattern: 'straight', shootRate: 1.9 },
+            { label: 'F=ma', sub: '物理受力', shape: 'triangle', color: '#fb923c', r: 20, hp: 105, speed: 165, pattern: 'chase', shootRate: 1.7 }
         ],
-        boss: { name: '學測倒數・指考大魔王', label: '倒數 0 天', color: '#c084fc', r: 54, hp: 2500 }
+        boss: { name: '學測倒數・指考大魔王', label: '倒數 0 天', shape: 'boss_clock', color: '#c084fc', r: 56, hp: 5200 }
     },
     {
         name: '大學階段',
-        duration: 55,
+        duration: 58,
         bgTop: '#78350f',
         bgBottom: '#0f172a',
         gridColor: 'rgba(251, 191, 36, 0.12)',
@@ -499,15 +518,15 @@ const STAGES = [
         lightBgBottom: '#fffbeb',
         lightGridColor: 'rgba(245, 158, 11, 0.18)',
         enemies: [
-            { label: '08:00', sub: '早八鬧鐘', color: '#f87171', r: 19, hp: 95, speed: 185, pattern: 'chase', shootRate: 1.8 },
-            { label: '原文書', sub: '精裝巨磚', color: '#fbbf24', r: 27, hp: 190, speed: 82, pattern: 'straight', shootRate: 2.0 },
-            { label: '雷隊友', sub: '已讀不回', color: '#94a3b8', r: 22, hp: 120, speed: 135, pattern: 'zigzag', shootRate: 1.65 }
+            { label: '08:00', sub: '早八鬧鐘', shape: 'clock', color: '#f87171', r: 20, hp: 120, speed: 192, pattern: 'chase', shootRate: 1.55 },
+            { label: '原文書', sub: '精裝巨磚', shape: 'book', color: '#fbbf24', r: 27, hp: 240, speed: 88, pattern: 'straight', shootRate: 1.75 },
+            { label: '雷隊友', sub: '已讀不回', shape: 'hex', color: '#94a3b8', r: 22, hp: 148, speed: 142, pattern: 'zigzag', shootRate: 1.5 }
         ],
-        boss: { name: '期末雙頭龍・畢業論文怪', label: '退件重寫！', color: '#fbbf24', r: 56, hp: 3300 }
+        boss: { name: '期末雙頭龍・畢業論文怪', label: '退件重寫！', shape: 'boss_thesis', color: '#fbbf24', r: 58, hp: 7000 }
     },
     {
         name: '出社會階段',
-        duration: 60,
+        duration: 62,
         bgTop: '#881337',
         bgBottom: '#090d16',
         gridColor: 'rgba(251, 113, 133, 0.14)',
@@ -515,27 +534,22 @@ const STAGES = [
         lightBgBottom: '#fff1f2',
         lightGridColor: 'rgba(244, 63, 94, 0.18)',
         enemies: [
-            { label: '99+', sub: '未讀訊息', color: '#fb7185', r: 20, hp: 130, speed: 175, pattern: 'chase', shootRate: 1.55 },
-            { label: '加班', sub: '責任制', color: '#f43f5e', r: 25, hp: 220, speed: 110, pattern: 'zigzag', shootRate: 1.6 },
-            { label: '帳單', sub: '房租水電', color: '#38bdf8', r: 21, hp: 145, speed: 165, pattern: 'sine', shootRate: 1.5 }
+            { label: '99+', sub: '未讀訊息', shape: 'circle', color: '#fb7185', r: 20, hp: 160, speed: 185, pattern: 'chase', shootRate: 1.4 },
+            { label: '加班', sub: '責任制', shape: 'clock', color: '#f43f5e', r: 25, hp: 280, speed: 118, pattern: 'zigzag', shootRate: 1.45 },
+            { label: '帳單', sub: '房租水電', shape: 'paper', color: '#38bdf8', r: 21, hp: 180, speed: 175, pattern: 'sine', shootRate: 1.35 }
         ],
-        boss: { name: '慣老闆與 KPI 終極體', label: '共體時艱 KPI', color: '#f43f5e', r: 60, hp: 4400 }
+        boss: { name: '慣老闆與 KPI 終極體', label: '共體時艱 KPI', shape: 'boss_kpi', color: '#f43f5e', r: 62, hp: 9500 }
     }
 ];
 
 const sfx = new SoundFX();
 
-// ============================================================================
-// 遊戲狀態管理
-// ============================================================================
 let selectedCharId = 'homing';
-let gameState = 'START'; // START, PLAYING, PAUSED, GAMEOVER
+let gameState = 'START';
 let lastTime = 0;
 let isDarkMode = true;
+let isBloodMode = false;
 
-// ============================================================================
-// 玩家狀態與遊戲世界物件
-// ============================================================================
 const player = {
     char: CHARACTERS[0],
     x: 240,
@@ -575,15 +589,14 @@ const game = {
     difficultyScale: 1,
     screenShake: 0,
     bombFlash: 0,
+    bombAnimTimer: 0,
+    bombAnimMax: 1.35,
     stageBannerText: '',
     stageBannerTimer: 0
 };
 
 let entityIdCounter = 1;
 
-// ============================================================================
-// 深色 / 淺色模式切換 (預設深色模式，支援同步系統設定與手動切換)
-// ============================================================================
 function applyTheme(dark) {
     isDarkMode = dark;
     const body = document.body;
@@ -598,7 +611,10 @@ function applyTheme(dark) {
         startPanel.classList.add('bg-slate-900/95', 'text-slate-100');
         themeIcon.textContent = '🌙';
         themeLabel.textContent = '深色';
-        themeBtn.className = 'absolute right-0 top-0 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 rounded-xl px-2.5 py-1.5 text-xs font-bold shadow flex items-center gap-1 transition-all';
+        themeBtn.className = 'bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 rounded-xl px-2.5 py-1.5 text-xs font-bold shadow flex items-center gap-1 transition-all';
+        document.querySelectorAll('.theme-nav-btn').forEach(el => {
+            el.className = 'theme-nav-btn bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-bold shadow flex items-center gap-1 transition-all';
+        });
         document.querySelectorAll('.theme-card').forEach(el => {
             el.classList.remove('bg-white/90', 'border-slate-300');
             el.classList.add('bg-slate-800/80', 'border-slate-700');
@@ -617,7 +633,10 @@ function applyTheme(dark) {
         startPanel.classList.add('bg-slate-100/95', 'text-slate-900');
         themeIcon.textContent = '☀️';
         themeLabel.textContent = '淺色';
-        themeBtn.className = 'absolute right-0 top-0 bg-white hover:bg-slate-200 border border-slate-300 text-amber-600 rounded-xl px-2.5 py-1.5 text-xs font-bold shadow flex items-center gap-1 transition-all';
+        themeBtn.className = 'bg-white hover:bg-slate-200 border border-slate-300 text-amber-600 rounded-xl px-2.5 py-1.5 text-xs font-bold shadow flex items-center gap-1 transition-all';
+        document.querySelectorAll('.theme-nav-btn').forEach(el => {
+            el.className = 'theme-nav-btn bg-white hover:bg-slate-200 border border-slate-300 text-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-bold shadow flex items-center gap-1 transition-all';
+        });
         document.querySelectorAll('.theme-card').forEach(el => {
             el.classList.remove('bg-slate-800/80', 'border-slate-700');
             el.classList.add('bg-white/90', 'border-slate-300');
@@ -639,28 +658,31 @@ document.getElementById('btn-theme-toggle').addEventListener('click', () => {
     sfx.playTone(620, 'sine', 0.06, 0.04);
     applyTheme(!isDarkMode);
 });
+
 function renderCharCards() {
     const grid = document.getElementById('char-grid');
+    if (!grid) return;
     grid.innerHTML = '';
     CHARACTERS.forEach(c => {
         const isSelected = c.id === selectedCharId;
-        const card = document.createElement('div');
+        const card = document.createElement('button');
+        card.type = 'button';
         const darkStyle = isSelected
-            ? 'bg-slate-800 border-emerald-400 shadow-lg shadow-emerald-500/20 scale-[1.02]'
+            ? 'bg-slate-800 border-emerald-400 shadow-lg shadow-emerald-500/20'
             : 'bg-slate-800/50 border-slate-700 hover:border-slate-500 opacity-85';
         const lightStyle = isSelected
-            ? 'bg-white border-emerald-500 shadow-md shadow-emerald-500/20 scale-[1.02]'
+            ? 'bg-white border-emerald-500 shadow-md shadow-emerald-500/20'
             : 'bg-white/75 border-slate-300 hover:border-slate-400 opacity-90';
-        card.className = `cursor-pointer rounded-2xl p-2.5 border-2 transition-all ${isDarkMode ? darkStyle : lightStyle}`;
+        card.className = `text-left cursor-pointer rounded-2xl p-2 border-2 transition-all ${isDarkMode ? darkStyle : lightStyle}`;
         card.innerHTML = `
-            <div class="flex items-center gap-2 mb-1">
-                <span class="text-2xl">${c.icon}</span>
-                <div>
-                    <div class="font-black text-sm ${isDarkMode ? 'text-white' : 'text-slate-900'} leading-tight">${c.name}</div>
-                    <div class="text-[11px] font-bold" style="color:${isDarkMode ? c.color : '#059669'}">${c.weaponName}</div>
+            <div class="flex items-center gap-1.5 mb-1">
+                <span class="text-xl">${c.icon}</span>
+                <div class="min-w-0">
+                    <div class="font-black text-xs ${isDarkMode ? 'text-white' : 'text-slate-900'} truncate">${c.name}</div>
+                    <div class="text-[10px] font-bold truncate" style="color:${isDarkMode ? c.color : '#059669'}">${c.weaponName}</div>
                 </div>
             </div>
-            <p class="text-[11px] ${isDarkMode ? 'text-slate-300' : 'text-slate-600'} leading-snug">${c.desc}</p>
+            <p class="text-[10px] ${isDarkMode ? 'text-slate-300' : 'text-slate-600'} leading-snug line-clamp-2">${c.desc}</p>
         `;
         card.addEventListener('click', () => {
             selectedCharId = c.id;
@@ -673,9 +695,6 @@ function renderCharCards() {
 }
 renderCharCards();
 
-// ============================================================================
-// 輸入控制 (滑鼠拖曳、觸控拖曳、鍵盤方向鍵)
-// ============================================================================
 const keys = {};
 let isPointerDown = false;
 let pointerOffset = { x: 0, y: 0 };
@@ -742,9 +761,6 @@ canvas.addEventListener('touchend', () => {
     isPointerDown = false;
 });
 
-// ============================================================================
-// 遊戲流程控制按鈕
-// ============================================================================
 document.getElementById('btn-start-game').addEventListener('click', startNewGame);
 document.getElementById('btn-restart').addEventListener('click', () => {
     document.getElementById('screen-gameover').classList.add('hidden');
@@ -788,6 +804,8 @@ function startNewGame() {
     sfx.powerup();
     resizeCanvas();
 
+    isBloodMode = Boolean(document.getElementById('chk-blood-mode')?.checked);
+
     const charObj = CHARACTERS.find(c => c.id === selectedCharId) || CHARACTERS[0];
     player.char = charObj;
     player.x = W / 2;
@@ -816,12 +834,12 @@ function startNewGame() {
     game.particles = [];
     game.floatingTexts = [];
     game.lightnings = [];
-    game.spawnTimer = 0.5;
+    game.spawnTimer = 0.45;
     game.difficultyScale = 1;
-    game.stageBannerText = '小學階段・入學開始！';
+    game.bombAnimTimer = 0;
+    game.stageBannerText = isBloodMode ? '🔥 血戰模式・小學入學！' : '小學階段・入學開始！';
     game.stageBannerTimer = 2.4;
 
-    // 初始化背景向上衝刺的裝飾元素（雲朵、紙張、星點）
     game.bgStars = [];
     const bgIcons = ['✏️', '📄', '📏', '✨', '☁️', '📐'];
     for (let i = 0; i < 26; i++) {
@@ -845,159 +863,153 @@ function startNewGame() {
     lastTime = performance.now();
 }
 
-// ============================================================================
-// 救命援助攻擊：下課鐘聲 (清空全場敵彈與普通敵人，重創 BOSS)
-// ============================================================================
 function triggerBomb() {
     if (gameState !== 'PLAYING' || player.bombs <= 0) return;
     player.bombs--;
     player.invulnTimer = Math.max(player.invulnTimer, 2.2);
     game.bombFlash = 1.0;
-    game.screenShake = 16;
+    game.bombAnimTimer = game.bombAnimMax;
+    game.screenShake = 18;
     sfx.bomb();
 
-    addFloatingText(W / 2, H / 2 - 40, '🔔 噹噹噹！下課啦！！', '#fde047', 24);
+    addFloatingText(W / 2, H * 0.56, '🔔 噹～噹～噹～下課啦！！', '#fde047', 22);
 
-    // 清除所有敵方子彈並轉為微薄分數
-    game.score += game.enemyBullets.length * 5;
+    game.score += game.enemyBullets.length * 8;
+    for (const eb of game.enemyBullets) {
+        spawnExplosion(eb.x, eb.y, '#fde047', 3);
+    }
     game.enemyBullets = [];
 
-    // 消滅所有一般科目小怪
     for (let i = game.enemies.length - 1; i >= 0; i--) {
         const e = game.enemies[i];
         spawnExplosion(e.x, e.y, e.color, 14);
         game.score += 100;
-        maybeDropItem(e.x, e.y, 0.25);
+        maybeDropItem(e.x, e.y, 0.10);
     }
     game.enemies = [];
 
-    // 若 BOSS 在場，造成大量傷害
     if (game.boss) {
-        const dmg = 380 + player.weaponLv * 45;
+        const dmg = 140 + player.weaponLv * 15;
         damageBoss(dmg);
-        addFloatingText(game.boss.x, game.boss.y, `-${dmg} 下課衝擊!`, '#fde047', 20);
+        addFloatingText(game.boss.x, game.boss.y, `-${dmg} 鐘聲干擾`, '#fde047', 16);
     }
 
     updateHUD();
 }
 
-// ============================================================================
-// 武器射擊系統 (主武器 4 流派 + 副武器自動僚機)
-// ============================================================================
 function fireMainWeapon() {
     const lv = player.weaponLv;
     const type = player.char.id;
     sfx.shoot(type);
 
     if (type === 'homing') {
-        // 追蹤螢光筆：自動鎖定最近敵人
-        const count = Math.min(1 + Math.floor(lv / 2), 4);
-        const dmg = 16 + lv * 5;
+        const count = Math.min(1 + Math.floor(lv / 2), 6);
+        const dmg = 13 + lv * 3.8;
         for (let i = 0; i < count; i++) {
-            const spread = (i - (count - 1) / 2) * 14;
+            const spread = (i - (count - 1) / 2) * 12;
             game.bullets.push({
                 type: 'homing',
                 x: player.x + spread,
                 y: player.y - 16,
-                vx: spread * 3,
-                vy: -480,
-                r: 5 + lv * 0.5,
+                vx: spread * 3.5,
+                vy: -500 - lv * 10,
+                r: 4.5 + lv * 0.35,
                 dmg: dmg,
                 color: '#34d399',
-                pierce: 1
+                pierce: lv >= 8 ? 2 : 1,
+                hitIds: new Set()
             });
         }
     } else if (type === 'shotgun') {
-        // 立可白散彈：扇形多發高爆發
-        const pellets = 4 + lv;
-        const dmg = 11 + lv * 3.5;
-        const totalAngle = 0.45 + lv * 0.05;
+        const pellets = 3 + lv;
+        const dmg = 9 + lv * 2.5;
+        const totalAngle = Math.min(0.95, 0.40 + lv * 0.055);
         for (let i = 0; i < pellets; i++) {
             const angle = -Math.PI / 2 - totalAngle / 2 + (totalAngle / (pellets - 1)) * i;
-            const spd = 520 + (i % 2) * 35;
+            const spd = 520 + (i % 3) * 30;
             game.bullets.push({
                 type: 'normal',
                 x: player.x,
                 y: player.y - 14,
                 vx: Math.cos(angle) * spd,
                 vy: Math.sin(angle) * spd,
-                r: 4.5 + lv * 0.4,
+                r: 4 + lv * 0.25,
                 dmg: dmg,
                 color: '#f472b6',
-                life: 0.65,
+                life: 0.65 + lv * 0.015,
                 pierce: 1
             });
         }
     } else if (type === 'beam') {
-        // 貫穿雷射筆：高速穿透整排書本敵人
-        const lanes = lv >= 4 ? 3 : (lv >= 2 ? 2 : 1);
-        const dmg = 13 + lv * 4;
+        const lanes = lv >= 9 ? 5 : (lv >= 6 ? 4 : (lv >= 4 ? 3 : (lv >= 2 ? 2 : 1)));
+        const dmg = 11 + lv * 3.2;
         for (let i = 0; i < lanes; i++) {
-            const offsetX = (i - (lanes - 1) / 2) * 16;
+            const offsetX = (i - (lanes - 1) / 2) * 14;
             game.bullets.push({
                 type: 'beam',
                 x: player.x + offsetX,
                 y: player.y - 22,
                 vx: 0,
-                vy: -760,
-                r: 4 + lv * 0.8,
+                vy: -780,
+                r: 3.5 + lv * 0.55,
                 dmg: dmg,
                 color: '#38bdf8',
-                pierce: 2 + Math.floor(lv / 2),
+                pierce: 2 + Math.floor(lv * 0.6),
                 hitIds: new Set()
             });
         }
     } else if (type === 'chain') {
-        // 連鎖靈感電擊：擊中後跳躍電擊周圍敵人
-        const dmg = 18 + lv * 5.5;
-        const bounces = 1 + lv;
-        game.bullets.push({
-            type: 'chain',
-            x: player.x,
-            y: player.y - 16,
-            vx: 0,
-            vy: -560,
-            r: 6 + lv * 0.5,
-            dmg: dmg,
-            color: '#fbbf24',
-            bounces: bounces,
-            pierce: 1
-        });
+        const shots = lv >= 6 ? 2 : 1;
+        const dmg = 14 + lv * 3.8;
+        const bounces = 1 + Math.floor(lv * 0.8);
+        for (let s = 0; s < shots; s++) {
+            const ox = shots === 2 ? (s === 0 ? -12 : 12) : 0;
+            game.bullets.push({
+                type: 'chain',
+                x: player.x + ox,
+                y: player.y - 16,
+                vx: ox * 1.2,
+                vy: -580,
+                r: 5.5 + lv * 0.35,
+                dmg: dmg,
+                color: '#fbbf24',
+                bounces: bounces,
+                pierce: 1
+            });
+        }
     } else if (type === 'bounce') {
-        // 彈跳躲避球：斜向發射，碰到左右邊界會反彈折返
-        const balls = lv >= 4 ? 3 : (lv >= 2 ? 2 : 1);
-        const dmg = 19 + lv * 5;
+        const balls = lv >= 9 ? 5 : (lv >= 6 ? 4 : (lv >= 4 ? 3 : (lv >= 2 ? 2 : 1)));
+        const dmg = 16 + lv * 3.8;
         for (let i = 0; i < balls; i++) {
-            const dir = i === 0 ? -1 : (i === 1 ? 1 : (Math.random() < 0.5 ? -1 : 1));
-            const vx = dir * (210 + i * 35);
+            const spreadRatio = balls === 1 ? 0 : (i / (balls - 1)) * 2 - 1;
+            const vx = (spreadRatio === 0 ? (Math.random() < 0.5 ? -1 : 1) : spreadRatio) * 240;
             game.bullets.push({
                 type: 'bounce',
                 x: player.x,
                 y: player.y - 16,
                 vx: vx,
-                vy: -470,
-                r: 7 + lv * 0.5,
+                vy: -490,
+                r: 6.5 + lv * 0.35,
                 dmg: dmg,
                 color: '#fb923c',
-                bouncesLeft: 2 + Math.floor(lv / 2),
-                pierce: 1 + Math.floor(lv / 3),
+                bouncesLeft: 2 + Math.floor(lv * 0.5),
+                pierce: 1 + Math.floor(lv / 4),
                 hitIds: new Set()
             });
         }
     } else if (type === 'bomber') {
-        // 爆裂紙飛機：命中時炸出粉筆灰範圍傷害
-        const count = lv >= 4 ? 2 : 1;
-        const dmg = 22 + lv * 6;
-        const blastRadius = 65 + lv * 12;
+        const count = lv >= 8 ? 3 : (lv >= 4 ? 2 : 1);
+        const dmg = 18 + lv * 4.5;
+        const blastRadius = 60 + lv * 9;
         for (let i = 0; i < count; i++) {
-            const offset = count === 2 ? (i === 0 ? -14 : 14) : 0;
+            const offset = (i - (count - 1) / 2) * 18;
             game.bullets.push({
                 type: 'bomber',
                 x: player.x + offset,
                 y: player.y - 18,
-                vx: offset * 1.5,
-                vy: -430,
-                r: 7 + lv * 0.5,
+                vx: offset * 1.4,
+                vy: -440,
+                r: 6.5 + lv * 0.35,
                 dmg: dmg,
                 blastRadius: blastRadius,
                 color: '#a78bfa',
@@ -1007,13 +1019,11 @@ function fireMainWeapon() {
     }
 }
 
-// 副武器自動僚機射擊
 function fireSubWeapon() {
     const lv = player.subLv;
     if (lv <= 0) return;
 
-    const dmg = 9 + lv * 3.5;
-    // 左右自動削鉛筆機僚機
+    const dmg = 8 + lv * 3;
     for (const side of [-24, 24]) {
         game.bullets.push({
             type: 'normal',
@@ -1021,83 +1031,85 @@ function fireSubWeapon() {
             y: player.y - 6,
             vx: 0,
             vy: -560,
-            r: 3.5 + lv * 0.3,
+            r: 3.5 + lv * 0.25,
             dmg: dmg,
             color: '#c084fc',
             pierce: 1
         });
     }
 
-    // Lv.3 以上額外發射追蹤小抄飛彈
     if (lv >= 3) {
         game.bullets.push({
             type: 'homing',
             x: player.x,
             y: player.y - 12,
             vx: (Math.random() - 0.5) * 140,
-            vy: -420,
-            r: 5,
-            dmg: dmg * 1.4,
+            vy: -430,
+            r: 4.5,
+            dmg: dmg * 1.3,
             color: '#e879f9',
             pierce: 1
         });
     }
 }
 
-// 生成一般科目敵人波次
 function spawnEnemyWave() {
     const stage = STAGES[game.stageIdx];
-    const template = stage.enemies[Math.floor(Math.random() * stage.enemies.length)];
-    const count = Math.random() < 0.35 ? 2 : 1;
+    const baseCount = Math.random() < 0.55 ? 2 : (Math.random() < 0.35 ? 3 : 1);
+    const count = isBloodMode ? baseCount + 2 : baseCount;
 
     for (let i = 0; i < count; i++) {
-        const margin = template.r + 24;
+        const template = stage.enemies[Math.floor(Math.random() * stage.enemies.length)];
+        const margin = template.r + 20;
         const startX = margin + Math.random() * (W - margin * 2);
-        const hpScale = 1 + (game.stageTimer / stage.duration) * 0.35;
+        const hpScale = (1 + (game.stageTimer / stage.duration) * 0.45) * (isBloodMode ? 1.25 : 1);
         const maxHp = Math.round(template.hp * hpScale);
+        const shootRateScale = isBloodMode ? 0.68 : 1.0;
 
         game.enemies.push({
             id: entityIdCounter++,
             label: template.label,
             sub: template.sub,
+            shape: template.shape || 'block',
             color: template.color,
             x: startX,
             startX: startX,
-            y: -template.r - i * 38,
+            y: -template.r - i * 34,
             r: template.r,
             hp: maxHp,
             maxHp: maxHp,
-            speed: template.speed,
+            speed: template.speed * (isBloodMode ? 1.15 : 1),
             pattern: template.pattern,
             dir: Math.random() < 0.5 ? -1 : 1,
             age: 0,
-            shootRate: template.shootRate,
-            shootTimer: template.shootRate > 0 ? 0.8 + Math.random() * 1.2 : 0
+            shootRate: template.shootRate * shootRateScale,
+            shootTimer: template.shootRate > 0 ? (0.5 + Math.random() * 1.0) * shootRateScale : 0
         });
     }
 }
 
-// 生成階段 BOSS
 function spawnStageBoss() {
     const stage = STAGES[game.stageIdx];
     game.bossSpawned = true;
     sfx.bomb();
     addFloatingText(W / 2, H * 0.32, `⚠️ ${stage.boss.name} 出現！`, '#fb7185', 18);
 
+    const bossHp = Math.round(stage.boss.hp * (isBloodMode ? 1.45 : 1));
     game.boss = {
         id: entityIdCounter++,
         name: stage.boss.name,
         label: stage.boss.label,
+        shape: stage.boss.shape || 'boss_book',
         color: stage.boss.color,
         x: W / 2,
         y: -stage.boss.r - 20,
-        targetY: 135,
+        targetY: 138,
         r: stage.boss.r,
-        hp: stage.boss.hp,
-        maxHp: stage.boss.hp,
+        hp: bossHp,
+        maxHp: bossHp,
         dir: 1,
         age: 0,
-        attackTimer: 1.5,
+        attackTimer: 1.2,
         patternIdx: 0
     };
 
@@ -1108,7 +1120,6 @@ function spawnStageBoss() {
     bossBox.classList.remove('hidden');
 }
 
-// 對 BOSS 造成傷害與階段晉升結算
 function damageBoss(dmg) {
     if (!game.boss) return;
     game.boss.hp = Math.max(0, game.boss.hp - dmg);
@@ -1127,17 +1138,21 @@ function damageBoss(dmg) {
         game.bossSpawned = false;
         document.getElementById('hud-boss-box').classList.add('hidden');
 
-        // 擊敗 BOSS 掉落豐厚獎勵
         dropItem(defeated.x - 24, defeated.y, 'weapon');
         dropItem(defeated.x + 24, defeated.y, 'hp');
 
         if (game.stageIdx < STAGES.length - 1) {
             game.stageIdx++;
             game.stageTimer = 0;
-            game.spawnTimer = 1.6;
+            game.spawnTimer = 1.5;
             const nextStage = STAGES[game.stageIdx];
-            game.stageBannerText = `🎉 恭喜升上【${nextStage.name}】！`;
-            game.stageBannerTimer = 2.6;
+            let hint = `🎉 恭喜升上【${nextStage.name}】！`;
+            if (game.stageIdx === 2) hint = '🎉 升上高中！（不再掉落書套護盾）';
+            else if (game.stageIdx === 3) hint = '🎉 升上大學！（不再掉落新書包裝甲）';
+            else if (game.stageIdx === 4) hint = '🎉 正式出社會！（不再掉落朋友僚機）';
+
+            game.stageBannerText = hint;
+            game.stageBannerTimer = 2.8;
             sfx.powerup();
             updateHUD();
         } else {
@@ -1147,20 +1162,23 @@ function damageBoss(dmg) {
     }
 }
 
-// ============================================================================
-// 掉落物系統 (主武器、副武器、護盾、裝甲、生命)
-// ============================================================================
-function maybeDropItem(x, y, baseChance = 0.24) {
+function maybeDropItem(x, y, baseChance = 0.13) {
     if (Math.random() > baseChance) return;
 
-    // 根據玩家目前狀態動態調整權重（血量低時更容易掉珍珠奶茶）
     const pool = [
-        { type: 'weapon', weight: player.weaponLv < 5 ? 30 : 12 },
-        { type: 'sub', weight: player.subLv < 4 ? 26 : 10 },
-        { type: 'shield', weight: player.shield < player.maxShield ? 22 : 10 },
-        { type: 'armor', weight: player.armor < 3 ? 18 : 8 },
+        { type: 'weapon', weight: player.weaponLv < MAX_WEAPON_LV ? 34 : 10 },
         { type: 'hp', weight: player.hp < player.maxHp ? (player.hp <= 2 ? 32 : 18) : 6 }
     ];
+
+    if (game.stageIdx < 2) {
+        pool.push({ type: 'shield', weight: player.shield < player.maxShield ? 22 : 8 });
+    }
+    if (game.stageIdx < 3) {
+        pool.push({ type: 'armor', weight: player.armor < 3 ? 20 : 8 });
+    }
+    if (game.stageIdx < 4) {
+        pool.push({ type: 'sub', weight: player.subLv < MAX_SUB_LV ? 24 : 8 });
+    }
 
     const total = pool.reduce((sum, item) => sum + item.weight, 0);
     let r = Math.random() * total;
@@ -1176,7 +1194,7 @@ function maybeDropItem(x, y, baseChance = 0.24) {
 function dropItem(x, y, type) {
     const meta = {
         weapon: { label: '主', color: '#f472b6', icon: '✏️' },
-        sub:    { label: '副', color: '#c084fc', icon: '⚙️' },
+        sub:    { label: '友', color: '#c084fc', icon: '🤝' },
         shield: { label: '盾', color: '#38bdf8', icon: '🛡️' },
         armor:  { label: '甲', color: '#fbbf24', icon: '🎒' },
         hp:     { label: '奶', color: '#fb7185', icon: '🧋' }
@@ -1200,20 +1218,20 @@ function collectItem(item) {
     game.score += 150;
 
     if (item.type === 'weapon') {
-        if (player.weaponLv < 5) {
+        if (player.weaponLv < MAX_WEAPON_LV) {
             player.weaponLv++;
             addFloatingText(player.x, player.y - 24, `主武器升級 Lv.${player.weaponLv}!`, '#f472b6', 16);
         } else {
-            game.score += 500;
-            addFloatingText(player.x, player.y - 24, `主武器滿級獎勵 +500!`, '#f472b6', 15);
+            game.score += 600;
+            addFloatingText(player.x, player.y - 24, `主武器滿級獎勵 +600!`, '#f472b6', 15);
         }
     } else if (item.type === 'sub') {
-        if (player.subLv < 4) {
+        if (player.subLv < MAX_SUB_LV) {
             player.subLv++;
-            addFloatingText(player.x, player.y - 24, `副武器僚機 Lv.${player.subLv}!`, '#c084fc', 16);
+            addFloatingText(player.x, player.y - 24, `朋友僚機 Lv.${player.subLv}!`, '#c084fc', 16);
         } else {
             game.score += 500;
-            addFloatingText(player.x, player.y - 24, `僚機滿級獎勵 +500!`, '#c084fc', 15);
+            addFloatingText(player.x, player.y - 24, `友情滿點獎勵 +500!`, '#c084fc', 15);
         }
     } else if (item.type === 'shield') {
         if (player.shield < player.maxShield) {
@@ -1221,7 +1239,7 @@ function collectItem(item) {
             addFloatingText(player.x, player.y - 24, `透明書套護盾 +1!`, '#38bdf8', 16);
         } else {
             game.score += 300;
-            addFloatingText(player.x, player.y - 24, `護盾全滿 +300!`, '#38bdf8', 15);
+            addFloatingText(player.x, player.y - 24, `書套全滿 +300!`, '#38bdf8', 15);
         }
     } else if (item.type === 'armor') {
         if (player.armor < 3) {
@@ -1245,9 +1263,6 @@ function collectItem(item) {
     updateHUD();
 }
 
-// ============================================================================
-// 玩家受傷判定 (護盾 -> 書包緩衝 -> 心數生命值)
-// ============================================================================
 function hurtPlayer() {
     if (player.invulnTimer > 0) return;
 
@@ -1267,7 +1282,6 @@ function hurtPlayer() {
         player.hp--;
         addFloatingText(player.x, player.y - 20, '💔 考卷命中 -1 生命!', '#f43f5e', 16);
         spawnExplosion(player.x, player.y, '#f43f5e', 20);
-        // 受傷時若生命危急，清除貼身子彈避免連續秒殺
         game.enemyBullets = game.enemyBullets.filter(b => Math.hypot(b.x - player.x, b.y - player.y) > 110);
     }
 
@@ -1278,15 +1292,13 @@ function hurtPlayer() {
     }
 }
 
-// ============================================================================
-// 遊戲結束與畢業證書結算
-// ============================================================================
 function finishGame(isVictory) {
     gameState = 'GAMEOVER';
     hideHUD();
 
     const currentStage = STAGES[game.stageIdx];
-    document.getElementById('end-char').textContent = `${player.char.icon} ${player.char.name} (${player.char.weaponName})`;
+    const modeTag = isBloodMode ? '【血戰】' : '';
+    document.getElementById('end-char').textContent = `${modeTag}${player.char.icon} ${player.char.name} (主Lv.${player.weaponLv})`;
     document.getElementById('end-stage').textContent = isVictory ? '🎓 全部通關・順利出社會！' : `止步於【${currentStage.name}】`;
     document.getElementById('end-score').textContent = game.score.toLocaleString();
 
@@ -1296,13 +1308,14 @@ function finishGame(isVictory) {
     const rankEl = document.getElementById('end-rank-title');
 
     if (isVictory) {
-        badge.textContent = '🎓 榮譽畢業證書';
+        badge.textContent = isBloodMode ? '🔥 血戰榮譽畢業證書' : '🎓 榮譽畢業證書';
         badge.className = 'inline-block px-3 py-1 rounded-full text-xs font-black bg-emerald-500/20 text-emerald-300 border border-emerald-400/50 mb-2';
         title.textContent = '突破重圍，順利出社會！';
         subtitle.textContent = '從九九乘法表一路打贏慣老闆，你太強了！';
 
-        if (player.hp === player.maxHp) rankEl.textContent = '【滿血全勤・傳說級人生贏家】';
-        else if (game.score >= 28000) rankEl.textContent = '【卷王之王・年薪百萬潛力股】';
+        if (isBloodMode) rankEl.textContent = '【地獄血戰生還・傳奇學神】';
+        else if (player.hp === player.maxHp) rankEl.textContent = '【滿血全勤・傳說級人生贏家】';
+        else if (game.score >= 32000) rankEl.textContent = '【卷王之王・年薪百萬潛力股】';
         else rankEl.textContent = '【驚險低空飛過・新鮮人社畜】';
     } else {
         badge.textContent = '📝 補考通知單';
@@ -1312,39 +1325,32 @@ function finishGame(isVictory) {
 
         if (game.stageIdx === 0) rankEl.textContent = '【九九乘法表卡關小學生】';
         else if (game.stageIdx === 1) rankEl.textContent = '【英文單字海溺水國中生】';
-        else if (game.stageIdx === 2) rankEl.textContent = '【微積分與古文雙重受難者】';
+        else if (game.stageIdx === 2) rankEl.textContent = '【沒有書套保護的高中受難者】';
         else if (game.stageIdx === 3) rankEl.textContent = '【早八起不來延畢大學生】';
-        else rankEl.textContent = '【差一步就打贏慣老闆的勇士】';
+        else rankEl.textContent = '【孤立無援打贏慣老闆前的勇士】';
     }
 
     document.getElementById('screen-gameover').classList.remove('hidden');
 }
 
-// ============================================================================
-// HUD 介面更新
-// ============================================================================
 function updateHUD() {
-    // 生命心數
     let heartsHtml = '';
     for (let i = 0; i < player.maxHp; i++) {
         heartsHtml += i < player.hp ? '❤️' : '<span class="opacity-25">🖤</span>';
     }
     document.getElementById('hud-hearts').innerHTML = heartsHtml;
 
-    // 護盾與裝甲
     document.getElementById('hud-shield').textContent = `🛡️ ${player.shield}`;
     document.getElementById('hud-armor').textContent = `🎒 Lv.${player.armor} (${player.armorPoints})`;
 
-    // 階段與進度條
     const stage = STAGES[game.stageIdx];
-    document.getElementById('hud-stage-badge').textContent = stage.name;
+    document.getElementById('hud-stage-badge').textContent = (isBloodMode ? '🔥' : '') + stage.name;
     document.getElementById('hud-score').textContent = game.score.toLocaleString();
     const pct = game.bossSpawned ? 100 : Math.min(100, (game.stageTimer / stage.duration) * 100);
     document.getElementById('hud-stage-bar').style.width = `${pct}%`;
 
-    // 武器等級與大招次數
     document.getElementById('hud-weapon-lv').textContent = `主 Lv.${player.weaponLv}`;
-    document.getElementById('hud-sub-lv').textContent = `副 Lv.${player.subLv}`;
+    document.getElementById('hud-sub-lv').textContent = `友 Lv.${player.subLv}`;
     document.getElementById('hud-bomb-count').textContent = `剩餘: ${player.bombs} 次`;
 
     const bombBtn = document.getElementById('btn-bomb');
@@ -1356,7 +1362,6 @@ function updateHUD() {
         bombBtn.classList.remove('bomb-ready');
     }
 
-    // 右側學歷進度階梯
     for (let i = 0; i < 5; i++) {
         const el = document.getElementById(`lad-${i}`);
         if (i === game.stageIdx) {
@@ -1369,9 +1374,6 @@ function updateHUD() {
     }
 }
 
-// ============================================================================
-// 特效與輔助工具
-// ============================================================================
 function clamp(val, min, max) {
     return Math.max(min, Math.min(max, val));
 }
@@ -1417,7 +1419,6 @@ function findNearestEnemy(x, y) {
     return best;
 }
 
-// 連鎖閃電跳躍邏輯
 function triggerChainLightning(startX, startY, baseDmg, bounces, excludeId) {
     let currX = startX;
     let currY = startY;
@@ -1425,7 +1426,7 @@ function triggerChainLightning(startX, startY, baseDmg, bounces, excludeId) {
 
     for (let b = 0; b < bounces; b++) {
         let nextTarget = null;
-        let minDist = 175;
+        let minDist = 185;
 
         for (const e of game.enemies) {
             if (visited.has(e.id)) continue;
@@ -1462,14 +1463,10 @@ function triggerChainLightning(startX, startY, baseDmg, bounces, excludeId) {
     }
 }
 
-// ============================================================================
-// 主更新迴圈 (Update)
-// ============================================================================
 function update(dt) {
     const stage = STAGES[game.stageIdx];
 
-    // 1. 背景持續往下流動，營造主角一直往上衝刺的視覺感
-    const scrollSpeed = game.stageBannerTimer > 0 ? 480 : 160;
+    const scrollSpeed = game.stageBannerTimer > 0 ? 480 : 165;
     game.scrollOffset = (game.scrollOffset + scrollSpeed * dt) % 48;
     for (const s of game.bgStars) {
         s.y += (s.speed + (game.stageBannerTimer > 0 ? 320 : 0)) * dt;
@@ -1480,10 +1477,10 @@ function update(dt) {
     }
 
     if (game.screenShake > 0) game.screenShake = Math.max(0, game.screenShake - dt * 40);
-    if (game.bombFlash > 0) game.bombFlash = Math.max(0, game.bombFlash - dt * 2.5);
+    if (game.bombFlash > 0) game.bombFlash = Math.max(0, game.bombFlash - dt * 2.2);
+    if (game.bombAnimTimer > 0) game.bombAnimTimer = Math.max(0, game.bombAnimTimer - dt);
     if (game.stageBannerTimer > 0) game.stageBannerTimer = Math.max(0, game.stageBannerTimer - dt);
 
-    // 2. 玩家鍵盤移動處理
     let moveX = 0;
     let moveY = 0;
     if (keys['ArrowLeft'] || keys['KeyA']) moveX -= 1;
@@ -1499,22 +1496,20 @@ function update(dt) {
     if (player.invulnTimer > 0) player.invulnTimer = Math.max(0, player.invulnTimer - dt);
     player.orbitAngle += dt * 4.5;
 
-    // 3. 自動連射主武器 & 副武器
     player.fireTimer -= dt;
     if (player.fireTimer <= 0) {
         fireMainWeapon();
-        player.fireTimer = Math.max(0.1, player.char.fireRate * (1 - (player.weaponLv - 1) * 0.05));
+        player.fireTimer = Math.max(0.095, player.char.fireRate * (1 - (player.weaponLv - 1) * 0.035));
     }
 
     if (player.subLv > 0) {
         player.subFireTimer -= dt;
         if (player.subFireTimer <= 0) {
             fireSubWeapon();
-            player.subFireTimer = Math.max(0.28, 0.55 - player.subLv * 0.06);
+            player.subFireTimer = Math.max(0.26, 0.55 - player.subLv * 0.05);
         }
     }
 
-    // 4. 階段進度推進與出怪節奏
     if (!game.bossSpawned) {
         game.stageTimer += dt;
         updateHUD();
@@ -1522,8 +1517,8 @@ function update(dt) {
         game.spawnTimer -= dt;
         if (game.spawnTimer <= 0) {
             spawnEnemyWave();
-            // 隨階段與時間稍微加快出怪節奏，保持緊湊感
-            const baseInterval = Math.max(0.58, 1.35 - game.stageIdx * 0.14 - (game.stageTimer / stage.duration) * 0.25);
+            const bloodFactor = isBloodMode ? 0.68 : 1.0;
+            const baseInterval = Math.max(0.45, (1.15 - game.stageIdx * 0.12 - (game.stageTimer / stage.duration) * 0.22) * bloodFactor);
             game.spawnTimer = baseInterval;
         }
 
@@ -1532,7 +1527,6 @@ function update(dt) {
         }
     }
 
-    // 5. 更新玩家子彈
     for (let i = game.bullets.length - 1; i >= 0; i--) {
         const b = game.bullets[i];
 
@@ -1544,7 +1538,7 @@ function update(dt) {
                 let diff = desiredAngle - currAngle;
                 while (diff > Math.PI) diff -= Math.PI * 2;
                 while (diff < -Math.PI) diff += Math.PI * 2;
-                const turn = clamp(diff, -6.5 * dt, 6.5 * dt);
+                const turn = clamp(diff, -7.2 * dt, 7.2 * dt);
                 const spd = Math.hypot(b.vx, b.vy);
                 b.vx = Math.cos(currAngle + turn) * spd;
                 b.vy = Math.sin(currAngle + turn) * spd;
@@ -1555,7 +1549,6 @@ function update(dt) {
         b.y += b.vy * dt;
         if (b.life !== undefined) b.life -= dt;
 
-        // 彈跳躲避球左右牆壁反彈邏輯
         if (b.type === 'bounce' && b.bouncesLeft > 0) {
             if (b.x - b.r < 6) {
                 b.x = 6 + b.r;
@@ -1575,7 +1568,6 @@ function update(dt) {
             continue;
         }
 
-        // 子彈命中 BOSS 判定
         let bulletConsumed = false;
         if (game.boss && Math.hypot(b.x - game.boss.x, b.y - game.boss.y) < b.r + game.boss.r) {
             if (!b.hitIds || !b.hitIds.has(game.boss.id)) {
@@ -1593,7 +1585,6 @@ function update(dt) {
             }
         }
 
-        // 子彈命中一般敵人判定
         if (!bulletConsumed) {
             for (let j = game.enemies.length - 1; j >= 0; j--) {
                 const e = game.enemies[j];
@@ -1625,54 +1616,56 @@ function update(dt) {
         }
     }
 
-    // 6. 更新一般敵人與射擊
     for (let i = game.enemies.length - 1; i >= 0; i--) {
         const e = game.enemies[i];
         e.age += dt;
         e.y += e.speed * dt;
 
         if (e.pattern === 'sine') {
-            e.x = e.startX + Math.sin(e.age * 3.2) * 55;
+            e.x = e.startX + Math.sin(e.age * 3.4) * 58;
         } else if (e.pattern === 'zigzag') {
-            e.x += e.dir * 95 * dt;
+            e.x += e.dir * 105 * dt;
             if (e.x < e.r + 12 || e.x > W - e.r - 12) e.dir *= -1;
         } else if (e.pattern === 'chase') {
             const dx = player.x - e.x;
-            e.x += Math.sign(dx) * Math.min(Math.abs(dx), 65 * dt);
+            e.x += Math.sign(dx) * Math.min(Math.abs(dx), 72 * dt);
         }
         e.x = clamp(e.x, e.r + 8, W - e.r - 8);
 
-        // 敵人發射考卷彈幕
-        if (e.shootRate > 0 && e.y > 40 && e.y < H - 180) {
+        if (e.shootRate > 0 && e.y > 36 && e.y < H - 175) {
             e.shootTimer -= dt;
             if (e.shootTimer <= 0) {
                 e.shootTimer = e.shootRate;
-                const angle = Math.atan2(player.y - e.y, player.x - e.x);
-                const bSpeed = 195 + game.stageIdx * 22;
-                game.enemyBullets.push({
-                    x: e.x,
-                    y: e.y + e.r,
-                    vx: Math.cos(angle) * bSpeed,
-                    vy: Math.sin(angle) * bSpeed,
-                    r: 6,
-                    color: e.color,
-                    text: '×'
-                });
+                const baseAngle = Math.atan2(player.y - e.y, player.x - e.x);
+                const bSpeed = (210 + game.stageIdx * 24) * (isBloodMode ? 1.15 : 1);
+                const ways = (isBloodMode || game.stageIdx >= 3) ? (Math.random() < 0.45 ? 3 : 2) : (game.stageIdx >= 1 && Math.random() < 0.35 ? 2 : 1);
+                const spread = 0.28;
+
+                for (let w = 0; w < ways; w++) {
+                    const angle = ways === 1 ? baseAngle : baseAngle - spread / 2 + (spread / (ways - 1)) * w;
+                    game.enemyBullets.push({
+                        x: e.x,
+                        y: e.y + e.r,
+                        vx: Math.cos(angle) * bSpeed,
+                        vy: Math.sin(angle) * bSpeed,
+                        r: 6,
+                        color: e.color,
+                        text: '×'
+                    });
+                }
             }
         }
 
-        // 敵人死亡結算
         if (e.hp <= 0) {
             spawnExplosion(e.x, e.y, e.color, 14);
             sfx.explosion();
-            game.score += 120 * (game.stageIdx + 1);
-            maybeDropItem(e.x, e.y, 0.26);
+            game.score += 120 * (game.stageIdx + 1) * (isBloodMode ? 2 : 1);
+            maybeDropItem(e.x, e.y, isBloodMode ? 0.11 : 0.14);
             game.enemies.splice(i, 1);
             updateHUD();
             continue;
         }
 
-        // 敵人與玩家碰撞
         if (Math.hypot(e.x - player.x, e.y - player.y) < e.r + player.r - 4) {
             hurtPlayer();
             e.hp -= 80;
@@ -1688,31 +1681,30 @@ function update(dt) {
         }
     }
 
-    // 7. 更新 BOSS 行動與彈幕模式
     if (game.boss) {
         const b = game.boss;
         b.age += dt;
         if (b.y < b.targetY) {
-            b.y += 90 * dt;
+            b.y += 95 * dt;
         } else {
-            b.x += b.dir * (85 + game.stageIdx * 15) * dt;
+            b.x += b.dir * (95 + game.stageIdx * 18) * (isBloodMode ? 1.2 : 1) * dt;
             if (b.x < b.r + 25 || b.x > W - b.r - 25) b.dir *= -1;
         }
 
         b.attackTimer -= dt;
         if (b.attackTimer <= 0) {
             b.patternIdx = (b.patternIdx + 1) % 3;
-            const rage = b.hp < b.maxHp * 0.45 ? 0.78 : 1.0;
-            b.attackTimer = Math.max(0.85, (1.65 - game.stageIdx * 0.12) * rage);
+            const rage = b.hp < b.maxHp * 0.45 ? 0.72 : 1.0;
+            const bloodRate = isBloodMode ? 0.78 : 1.0;
+            b.attackTimer = Math.max(0.72, (1.45 - game.stageIdx * 0.11) * rage * bloodRate);
 
             if (b.patternIdx === 0) {
-                // 扇形選擇題彈幕
-                const count = 5 + game.stageIdx;
-                const spread = 1.1;
+                const count = 6 + game.stageIdx + (isBloodMode ? 3 : 0);
+                const spread = 1.25;
                 const baseAngle = Math.atan2(player.y - b.y, player.x - b.x);
                 for (let k = 0; k < count; k++) {
                     const a = baseAngle - spread / 2 + (spread / (count - 1)) * k;
-                    const spd = 210 + game.stageIdx * 18;
+                    const spd = 225 + game.stageIdx * 20;
                     game.enemyBullets.push({
                         x: b.x,
                         y: b.y + b.r * 0.6,
@@ -1724,11 +1716,10 @@ function update(dt) {
                     });
                 }
             } else if (b.patternIdx === 1) {
-                // 環形擴散考卷波
-                const ringCount = 10 + game.stageIdx * 2;
+                const ringCount = 12 + game.stageIdx * 2 + (isBloodMode ? 4 : 0);
                 for (let k = 0; k < ringCount; k++) {
                     const a = (Math.PI * 2 / ringCount) * k + b.age;
-                    const spd = 175 + game.stageIdx * 15;
+                    const spd = 190 + game.stageIdx * 16;
                     game.enemyBullets.push({
                         x: b.x,
                         y: b.y,
@@ -1740,30 +1731,29 @@ function update(dt) {
                     });
                 }
             } else {
-                // 雙發高速狙擊
                 for (let s = -1; s <= 1; s += 2) {
-                    const a = Math.atan2(player.y - b.y, player.x - (b.x + s * 28));
-                    const spd = 265 + game.stageIdx * 20;
-                    game.enemyBullets.push({
-                        x: b.x + s * 28,
-                        y: b.y + 15,
-                        vx: Math.cos(a) * spd,
-                        vy: Math.sin(a) * spd,
-                        r: 7,
-                        color: '#38bdf8',
-                        text: '❌'
-                    });
+                    const a = Math.atan2(player.y - b.y, player.x - (b.x + s * 32));
+                    const spd = 285 + game.stageIdx * 22;
+                    for (let stepSpd = 0; stepSpd < (isBloodMode ? 2 : 1); stepSpd++) {
+                        game.enemyBullets.push({
+                            x: b.x + s * 32,
+                            y: b.y + 15,
+                            vx: Math.cos(a) * (spd - stepSpd * 45),
+                            vy: Math.sin(a) * (spd - stepSpd * 45),
+                            r: 7,
+                            color: '#38bdf8',
+                            text: '❌'
+                        });
+                    }
                 }
             }
         }
 
-        // 玩家撞到 BOSS 本体
         if (Math.hypot(b.x - player.x, b.y - player.y) < b.r + player.r - 6) {
             hurtPlayer();
         }
     }
 
-    // 8. 更新敵方子彈
     for (let i = game.enemyBullets.length - 1; i >= 0; i--) {
         const eb = game.enemyBullets[i];
         eb.x += eb.vx * dt;
@@ -1774,7 +1764,6 @@ function update(dt) {
             continue;
         }
 
-        // 若副武器 >= 4，環繞護眼檯燈球可抵消敵方小彈幕
         if (player.subLv >= 4) {
             const ox = player.x + Math.cos(player.orbitAngle) * 34;
             const oy = player.y + Math.sin(player.orbitAngle) * 34;
@@ -1785,20 +1774,17 @@ function update(dt) {
             }
         }
 
-        // 命中玩家判定
         if (Math.hypot(eb.x - player.x, eb.y - player.y) < eb.r + player.r - 5) {
             game.enemyBullets.splice(i, 1);
             hurtPlayer();
         }
     }
 
-    // 9. 更新掉落道具
     for (let i = game.items.length - 1; i >= 0; i--) {
         const it = game.items[i];
         it.age += dt;
         it.y += it.vy * dt;
 
-        // 靠近玩家時自動磁吸過來，手感更順暢
         const dist = Math.hypot(player.x - it.x, player.y - it.y);
         if (dist < 85) {
             it.x += ((player.x - it.x) / dist) * 260 * dt;
@@ -1816,7 +1802,6 @@ function update(dt) {
         }
     }
 
-    // 10. 更新粒子特效、漂浮文字與閃電殘影
     for (let i = game.particles.length - 1; i >= 0; i--) {
         const p = game.particles[i];
         p.x += p.vx * dt;
@@ -1838,7 +1823,6 @@ function update(dt) {
     }
 }
 
-// 爆裂紙飛機範圍粉筆灰爆炸傷害
 function triggerBlastDamage(cx, cy, radius, splashDmg, excludeId) {
     for (const e of game.enemies) {
         if (e.id === excludeId) continue;
@@ -1853,9 +1837,94 @@ function triggerBlastDamage(cx, cy, radius, splashDmg, excludeId) {
     }
 }
 
-// ============================================================================
-// 畫面繪製 (Render)
-// ============================================================================
+function drawEnemyShape(e) {
+    ctx.fillStyle = '#1e293b';
+    ctx.strokeStyle = e.color;
+    ctx.lineWidth = 2.5;
+
+    if (e.shape === 'triangle') {
+        ctx.beginPath();
+        ctx.moveTo(0, -e.r * 1.15);
+        ctx.lineTo(e.r * 1.1, e.r * 0.85);
+        ctx.lineTo(-e.r * 1.1, e.r * 0.85);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+    } else if (e.shape === 'flask') {
+        ctx.beginPath();
+        ctx.moveTo(-6, -e.r * 1.1);
+        ctx.lineTo(6, -e.r * 1.1);
+        ctx.lineTo(6, -e.r * 0.4);
+        ctx.lineTo(e.r * 1.05, e.r * 0.9);
+        ctx.lineTo(-e.r * 1.05, e.r * 0.9);
+        ctx.lineTo(-6, -e.r * 0.4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+    } else if (e.shape === 'diamond') {
+        ctx.beginPath();
+        ctx.moveTo(0, -e.r * 1.15);
+        ctx.lineTo(e.r * 1.15, 0);
+        ctx.lineTo(0, e.r * 1.15);
+        ctx.lineTo(-e.r * 1.15, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+    } else if (e.shape === 'clock') {
+        ctx.beginPath();
+        ctx.arc(-e.r * 0.72, -e.r * 0.78, 6, 0, Math.PI * 2);
+        ctx.arc(e.r * 0.72, -e.r * 0.78, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, 0, e.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+    } else if (e.shape === 'book') {
+        ctx.beginPath();
+        drawRoundRect(ctx, -e.r, -e.r * 0.85, e.r * 2, e.r * 1.7, 5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-e.r + 6, -e.r * 0.85);
+        ctx.lineTo(-e.r + 6, e.r * 0.85);
+        ctx.stroke();
+    } else if (e.shape === 'paper') {
+        const w = e.r * 0.95;
+        const h = e.r * 1.05;
+        ctx.beginPath();
+        ctx.moveTo(-w, -h);
+        ctx.lineTo(w - 8, -h);
+        ctx.lineTo(w, -h + 8);
+        ctx.lineTo(w, h);
+        ctx.lineTo(-w, h);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+    } else if (e.shape === 'hex' || e.shape === 'circle') {
+        ctx.beginPath();
+        if (e.shape === 'circle') {
+            ctx.arc(0, 0, e.r, 0, Math.PI * 2);
+        } else {
+            for (let k = 0; k < 6; k++) {
+                const a = (Math.PI / 3) * k;
+                const px = Math.cos(a) * e.r;
+                const py = Math.sin(a) * e.r;
+                if (k === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+        }
+        ctx.fill();
+        ctx.stroke();
+    } else {
+        ctx.beginPath();
+        drawRoundRect(ctx, -e.r, -e.r * 0.85, e.r * 2, e.r * 1.7, 8);
+        ctx.fill();
+        ctx.stroke();
+    }
+}
+
 function render() {
     const stage = STAGES[game.stageIdx];
 
@@ -1866,14 +1935,12 @@ function render() {
         ctx.translate(sx, sy);
     }
 
-    // 1. 漸層背景（隨學歷階段與深/淺色模式變色）
     const grad = ctx.createLinearGradient(0, 0, 0, H);
     grad.addColorStop(0, isDarkMode ? stage.bgTop : stage.lightBgTop);
     grad.addColorStop(1, isDarkMode ? stage.bgBottom : stage.lightBgBottom);
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
-    // 2. 筆記本方格線持續向下流動 -> 產生角色一直往上飛的錯覺
     ctx.strokeStyle = isDarkMode ? stage.gridColor : stage.lightGridColor;
     ctx.lineWidth = 1;
     const step = 48;
@@ -1890,7 +1957,6 @@ function render() {
         ctx.stroke();
     }
 
-    // 兩側向上衝刺速度線
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
     ctx.lineWidth = 2;
     for (let i = 0; i < 6; i++) {
@@ -1902,7 +1968,6 @@ function render() {
         ctx.stroke();
     }
 
-    // 背景漂浮文具剪影
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     for (const s of game.bgStars) {
@@ -1912,7 +1977,6 @@ function render() {
     }
     ctx.globalAlpha = 1;
 
-    // 3. 繪製掉落物
     for (const it of game.items) {
         const pulse = 1 + Math.sin(it.age * 8) * 0.1;
         ctx.save();
@@ -1932,11 +1996,10 @@ function render() {
         ctx.restore();
     }
 
-    // 4. 繪製玩家子彈與連鎖閃電
     for (const b of game.bullets) {
         ctx.fillStyle = b.color;
         if (b.type === 'beam') {
-            ctx.fillRect(b.x - b.r / 2, b.y - 16, b.r, 32);
+            ctx.fillRect(b.x - b.r / 2, b.y - 18, b.r, 36);
         } else {
             ctx.beginPath();
             ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
@@ -1956,53 +2019,48 @@ function render() {
         ctx.stroke();
     }
 
-    // 5. 繪製一般科目敵人
     for (const e of game.enemies) {
         ctx.save();
         ctx.translate(e.x, e.y);
 
-        // 考卷/書本方塊外框
-        ctx.fillStyle = '#1e293b';
-        ctx.strokeStyle = e.color;
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        drawRoundRect(ctx, -e.r, -e.r * 0.85, e.r * 2, e.r * 1.7, 8);
-        ctx.fill();
-        ctx.stroke();
+        drawEnemyShape(e);
 
-        // 科目文字
         ctx.fillStyle = '#ffffff';
-        ctx.font = '900 12px "Noto Sans TC", sans-serif';
+        ctx.font = '900 11px "Noto Sans TC", sans-serif';
         ctx.fillText(e.label, 0, -2);
         ctx.fillStyle = e.color;
         ctx.font = '700 9px "Noto Sans TC", sans-serif';
         ctx.fillText(e.sub, 0, 10);
 
-        // 血條
         if (e.hp < e.maxHp) {
             const bw = e.r * 1.6;
             ctx.fillStyle = '#0f172a';
-            ctx.fillRect(-bw / 2, -e.r - 7, bw, 4);
+            ctx.fillRect(-bw / 2, -e.r - 8, bw, 4);
             ctx.fillStyle = e.color;
-            ctx.fillRect(-bw / 2, -e.r - 7, bw * Math.max(0, e.hp / e.maxHp), 4);
+            ctx.fillRect(-bw / 2, -e.r - 8, bw * Math.max(0, e.hp / e.maxHp), 4);
         }
         ctx.restore();
     }
 
-    // 6. 繪製階段 BOSS
     if (game.boss) {
         const b = game.boss;
         ctx.save();
         ctx.translate(b.x, b.y);
 
-        // 威壓光環
         ctx.beginPath();
-        ctx.arc(0, 0, b.r + 6 + Math.sin(b.age * 6) * 4, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(244, 63, 94, 0.35)';
+        ctx.arc(0, 0, b.r + 8 + Math.sin(b.age * 6) * 4, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.45)';
         ctx.lineWidth = 4;
         ctx.stroke();
 
-        // BOSS 主體
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = b.color;
+        ctx.lineWidth = 3;
+        ctx.fillRect(-b.r - 12, -10, 14, 26);
+        ctx.strokeRect(-b.r - 12, -10, 14, 26);
+        ctx.fillRect(b.r - 2, -10, 14, 26);
+        ctx.strokeRect(b.r - 2, -10, 14, 26);
+
         ctx.fillStyle = '#0f172a';
         ctx.strokeStyle = b.color;
         ctx.lineWidth = 4;
@@ -2016,19 +2074,17 @@ function render() {
         ctx.fillText(b.label, 0, -4);
         ctx.fillStyle = b.color;
         ctx.font = '700 11px "Noto Sans TC", sans-serif';
-        ctx.fillText('STAGE BOSS', 0, 16);
+        ctx.fillText(isBloodMode ? 'HELL BOSS' : 'STAGE BOSS', 0, 16);
 
         ctx.restore();
     }
 
-    // 7. 繪製玩家角色（持續向上衝刺姿態）
     if (gameState === 'PLAYING' || gameState === 'PAUSED') {
         const blink = player.invulnTimer > 0 && Math.floor(player.invulnTimer * 16) % 2 === 0;
         if (!blink) {
             ctx.save();
             ctx.translate(player.x, player.y);
 
-            // 腳下向上推進噴射氣流
             const flameH = 14 + Math.random() * 10;
             ctx.fillStyle = player.char.color;
             ctx.beginPath();
@@ -2038,7 +2094,6 @@ function render() {
             ctx.closePath();
             ctx.fill();
 
-            // 副武器削鉛筆機僚機
             if (player.subLv > 0) {
                 ctx.fillStyle = '#c084fc';
                 ctx.beginPath();
@@ -2047,7 +2102,6 @@ function render() {
                 ctx.fill();
             }
 
-            // Lv.4 副武器環繞護眼檯燈球
             if (player.subLv >= 4) {
                 const ox = Math.cos(player.orbitAngle) * 34;
                 const oy = Math.sin(player.orbitAngle) * 34;
@@ -2057,7 +2111,6 @@ function render() {
                 ctx.fill();
             }
 
-            // 角色本體圓圈與頭像
             ctx.beginPath();
             ctx.arc(0, 0, player.r + 2, 0, Math.PI * 2);
             ctx.fillStyle = '#0f172a';
@@ -2069,7 +2122,6 @@ function render() {
             ctx.font = '20px sans-serif';
             ctx.fillText(player.char.icon, 0, 1);
 
-            // 透明書套護盾光圈
             if (player.shield > 0) {
                 ctx.beginPath();
                 ctx.arc(0, 0, player.r + 8, 0, Math.PI * 2);
@@ -2078,7 +2130,6 @@ function render() {
                 ctx.stroke();
             }
 
-            // 核心判定點（讓玩家精準閃避彈幕）
             ctx.beginPath();
             ctx.arc(0, 0, 3.5, 0, Math.PI * 2);
             ctx.fillStyle = '#ffffff';
@@ -2088,7 +2139,6 @@ function render() {
         }
     }
 
-    // 8. 繪製敵方子彈
     for (const eb of game.enemyBullets) {
         ctx.beginPath();
         ctx.arc(eb.x, eb.y, eb.r, 0, Math.PI * 2);
@@ -2103,7 +2153,6 @@ function render() {
         ctx.fillText(eb.text || '•', eb.x, eb.y + 0.5);
     }
 
-    // 9. 爆炸粒子與漂浮提示文字
     for (const p of game.particles) {
         ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
         ctx.fillStyle = p.color;
@@ -2123,33 +2172,56 @@ function render() {
     }
     ctx.globalAlpha = 1;
 
-    // 10. 升學階段橫幅提示
     if (game.stageBannerTimer > 0) {
         ctx.save();
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
         ctx.fillRect(0, H * 0.34, W, 56);
         ctx.strokeStyle = '#34d399';
         ctx.lineWidth = 2;
         ctx.strokeRect(0, H * 0.34, W, 56);
 
         ctx.fillStyle = '#fde047';
-        ctx.font = '900 20px "Noto Sans TC", sans-serif';
+        ctx.font = '900 17px "Noto Sans TC", sans-serif';
         ctx.fillText(game.stageBannerText, W / 2, H * 0.34 + 28);
         ctx.restore();
     }
 
-    // 11. 下課鐘援助全屏閃光
+    if (game.bombAnimTimer > 0) {
+        const progress = 1 - game.bombAnimTimer / game.bombAnimMax;
+        const alpha = Math.max(0, 1 - progress * 0.95);
+        ctx.save();
+
+        for (let ring = 0; ring < 3; ring++) {
+            const p = Math.max(0, progress - ring * 0.14);
+            if (p <= 0) continue;
+            const radius = p * Math.max(W, H) * 0.95;
+            ctx.beginPath();
+            ctx.arc(W / 2, H * 0.44, radius, 0, Math.PI * 2);
+            ctx.strokeStyle = `rgba(253, 224, 71, ${Math.max(0, (1 - p) * 0.85)})`;
+            ctx.lineWidth = Math.max(2, 10 * (1 - p));
+            ctx.stroke();
+        }
+
+        ctx.translate(W / 2, H * 0.44);
+        const swing = Math.sin(progress * Math.PI * 10) * 0.35 * (1 - progress);
+        const scale = 1 + Math.sin(progress * Math.PI) * 0.45;
+        ctx.rotate(swing);
+        ctx.scale(scale, scale);
+        ctx.globalAlpha = alpha;
+        ctx.font = '76px sans-serif';
+        ctx.fillText('🔔', 0, 0);
+
+        ctx.restore();
+    }
+
     if (game.bombFlash > 0) {
-        ctx.fillStyle = `rgba(254, 240, 138, ${game.bombFlash * 0.55})`;
+        ctx.fillStyle = `rgba(254, 240, 138, ${game.bombFlash * 0.45})`;
         ctx.fillRect(0, 0, W, H);
     }
 
     ctx.restore();
 }
 
-// ============================================================================
-// 動畫主循環
-// ============================================================================
 function gameLoop(now) {
     try {
         const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
@@ -2166,7 +2238,27 @@ function gameLoop(now) {
 }
 
 window.addEventListener('DOMContentLoaded', () => {
-    resizeCanvas();
-    lastTime = performance.now();
-    requestAnimationFrame(gameLoop);
+    try {
+        resizeCanvas();
+        if (typeof renderCharCards === 'function') {
+            renderCharCards();
+        }
+        lastTime = performance.now();
+        requestAnimationFrame(gameLoop);
+    } catch (err) {
+        console.error('Initialization error:', err);
+    }
 });
+
+try {
+    if (!lastTime) {
+        resizeCanvas();
+        lastTime = performance.now();
+        requestAnimationFrame(gameLoop);
+    }
+} catch (err) {
+    console.error('Fallback loop start error:', err);
+}
+</script>
+</body>
+</html>
