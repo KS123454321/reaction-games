@@ -192,11 +192,11 @@
         <!-- 角色選擇區 -->
         <div class="my-1.5 flex-1 min-h-0 flex flex-col">
             <div class="text-xs font-bold text-slate-400 mb-1 flex justify-between items-center">
-                <span>選擇學生流派（主武器最高 Lv.10）：</span>
+                <span>選擇學生流派（共 8 位・最高 Lv.10）：</span>
                 <span class="text-emerald-400">自動連射</span>
             </div>
             <div id="char-grid" class="grid grid-cols-2 gap-2 overflow-y-auto pr-0.5 scrollbar-hide flex-1">
-                <!-- 由 JS 動態生成 6 個角色卡片 -->
+                <!-- 由 JS 動態生成 8 個角色卡片 -->
             </div>
         </div>
 
@@ -366,6 +366,8 @@ class SoundFX {
         else if (type === 'chain') this.playTone(1040, 'triangle', 0.05, 0.025, 620);
         else if (type === 'bounce') this.playTone(440, 'sine', 0.06, 0.03, 660);
         else if (type === 'bomber') this.playTone(320, 'triangle', 0.07, 0.03, 180);
+        else if (type === 'idol') this.playTone(760, 'sine', 0.05, 0.025, 980);
+        else if (type === 'rocker') this.playTone(190, 'sawtooth', 0.08, 0.03, 95);
         else this.playTone(640, 'sine', 0.04, 0.02, 820);
     }
     hit() {
@@ -456,6 +458,28 @@ const CHARACTERS = [
         speed: 350,
         fireRate: 0.35,
         desc: '命中炸出粉筆灰範圍傷害，高等級可連發多架大範圍轟炸機。'
+    },
+    {
+        id: 'idol',
+        name: '風雲校花',
+        icon: '👑',
+        weaponName: '魅力愛心光波',
+        color: '#fb7185',
+        maxHp: 5,
+        speed: 385,
+        fireRate: 0.21,
+        desc: '移動敏捷、射速極快，發射高穿透愛心光波與螺旋魅力子彈。'
+    },
+    {
+        id: 'rocker',
+        name: '熱音社主唱',
+        icon: '🎸',
+        weaponName: '重金屬音波砲',
+        color: '#2dd4bf',
+        maxHp: 6,
+        speed: 340,
+        fireRate: 0.32,
+        desc: '發射超寬幅震盪音波，可橫掃並貫穿整排考卷與敵人。'
     }
 ];
 
@@ -470,11 +494,11 @@ const STAGES = [
         lightBgBottom: '#f0fdf4',
         lightGridColor: 'rgba(16, 185, 129, 0.18)',
         enemies: [
-            { label: '9×9', sub: '乘法表', shape: 'block', color: '#34d399', r: 19, hp: 38, speed: 120, pattern: 'straight', shootRate: 2.6 },
-            { label: 'ㄅㄆㄇ', sub: '注音怪', shape: 'circle', color: '#fbbf24', r: 18, hp: 32, speed: 138, pattern: 'sine', shootRate: 2.1 },
-            { label: '罰寫', sub: '紅字本', shape: 'paper', color: '#f87171', r: 21, hp: 55, speed: 100, pattern: 'zigzag', shootRate: 2.3 }
+            { label: '9×9', sub: '乘法表', shape: 'block', color: '#34d399', r: 19, hp: 42, speed: 120, pattern: 'straight', shootRate: 2.5 },
+            { label: 'ㄅㄆㄇ', sub: '注音怪', shape: 'circle', color: '#fbbf24', r: 18, hp: 36, speed: 138, pattern: 'sine', shootRate: 2.1 },
+            { label: '罰寫', sub: '紅字本', shape: 'paper', color: '#f87171', r: 21, hp: 62, speed: 105, pattern: 'zigzag', shootRate: 2.2 }
         ],
-        boss: { name: '嚴厲班導・聯絡簿魔王', label: '聯絡簿 ❌', shape: 'boss_book', color: '#fb7185', r: 48, hp: 2200 }
+        boss: { name: '嚴厲班導・聯絡簿魔王', label: '聯絡簿 ❌', shape: 'boss_book', color: '#fb7185', r: 48, hp: 2800 }
     },
     {
         name: '國中階段',
@@ -486,11 +510,11 @@ const STAGES = [
         lightBgBottom: '#eff6ff',
         lightGridColor: 'rgba(59, 130, 246, 0.18)',
         enemies: [
-            { label: 'sinθ', sub: '三角函數', shape: 'triangle', color: '#38bdf8', r: 21, hp: 65, speed: 135, pattern: 'sine', shootRate: 1.85 },
-            { label: 'ABC', sub: '單字海', shape: 'paper', color: '#a78bfa', r: 18, hp: 52, speed: 158, pattern: 'zigzag', shootRate: 2.0 },
-            { label: 'H₂SO₄', sub: '理化試管', shape: 'flask', color: '#f472b6', r: 22, hp: 92, speed: 112, pattern: 'chase', shootRate: 1.75 }
+            { label: 'sinθ', sub: '三角函數', shape: 'triangle', color: '#38bdf8', r: 21, hp: 85, speed: 138, pattern: 'sine', shootRate: 1.8 },
+            { label: 'ABC', sub: '單字海', shape: 'paper', color: '#a78bfa', r: 18, hp: 70, speed: 162, pattern: 'side_sweep', shootRate: 1.95 },
+            { label: 'H₂SO₄', sub: '理化試管', shape: 'flask', color: '#f472b6', r: 22, hp: 120, speed: 115, pattern: 'chase', shootRate: 1.7 }
         ],
-        boss: { name: '模擬考總司令・畫卡巨獸', label: '模擬考 A/B/C/D', shape: 'boss_card', color: '#38bdf8', r: 52, hp: 3600 }
+        boss: { name: '模擬考總司令・畫卡巨獸', label: '模擬考 A/B/C/D', shape: 'boss_card', color: '#38bdf8', r: 52, hp: 5200 }
     },
     {
         name: '高中階段',
@@ -502,11 +526,11 @@ const STAGES = [
         lightBgBottom: '#f5f3ff',
         lightGridColor: 'rgba(139, 92, 246, 0.18)',
         enemies: [
-            { label: '∫dx', sub: '微積分', shape: 'diamond', color: '#c084fc', r: 21, hp: 98, speed: 148, pattern: 'sine', shootRate: 1.65 },
-            { label: '古文', sub: '出師表', shape: 'book', color: '#fbbf24', r: 25, hp: 165, speed: 94, pattern: 'straight', shootRate: 1.9 },
-            { label: 'F=ma', sub: '物理受力', shape: 'triangle', color: '#fb923c', r: 20, hp: 105, speed: 165, pattern: 'chase', shootRate: 1.7 }
+            { label: '∫dx', sub: '微積分', shape: 'diamond', color: '#c084fc', r: 21, hp: 145, speed: 152, pattern: 'sine', shootRate: 1.6 },
+            { label: '古文', sub: '出師表', shape: 'book', color: '#fbbf24', r: 25, hp: 240, speed: 98, pattern: 'straight', shootRate: 1.85 },
+            { label: 'F=ma', sub: '物理受力', shape: 'triangle', color: '#fb923c', r: 20, hp: 155, speed: 170, pattern: 'side_rise', shootRate: 1.65 }
         ],
-        boss: { name: '學測倒數・指考大魔王', label: '倒數 0 天', shape: 'boss_clock', color: '#c084fc', r: 56, hp: 5200 }
+        boss: { name: '學測倒數・指考大魔王', label: '倒數 0 天', shape: 'boss_clock', color: '#c084fc', r: 56, hp: 8500 }
     },
     {
         name: '大學階段',
@@ -518,11 +542,11 @@ const STAGES = [
         lightBgBottom: '#fffbeb',
         lightGridColor: 'rgba(245, 158, 11, 0.18)',
         enemies: [
-            { label: '08:00', sub: '早八鬧鐘', shape: 'clock', color: '#f87171', r: 20, hp: 120, speed: 192, pattern: 'chase', shootRate: 1.55 },
-            { label: '原文書', sub: '精裝巨磚', shape: 'book', color: '#fbbf24', r: 27, hp: 240, speed: 88, pattern: 'straight', shootRate: 1.75 },
-            { label: '雷隊友', sub: '已讀不回', shape: 'hex', color: '#94a3b8', r: 22, hp: 148, speed: 142, pattern: 'zigzag', shootRate: 1.5 }
+            { label: '08:00', sub: '早八鬧鐘', shape: 'clock', color: '#f87171', r: 20, hp: 195, speed: 195, pattern: 'chase', shootRate: 1.5 },
+            { label: '原文書', sub: '精裝巨磚', shape: 'book', color: '#fbbf24', r: 27, hp: 380, speed: 92, pattern: 'straight', shootRate: 1.7 },
+            { label: '雷隊友', sub: '已讀不回', shape: 'hex', color: '#94a3b8', r: 22, hp: 230, speed: 155, pattern: 'side_sweep', shootRate: 1.45 }
         ],
-        boss: { name: '期末雙頭龍・畢業論文怪', label: '退件重寫！', shape: 'boss_thesis', color: '#fbbf24', r: 58, hp: 7000 }
+        boss: { name: '期末雙頭龍・畢業論文怪', label: '退件重寫！', shape: 'boss_thesis', color: '#fbbf24', r: 58, hp: 12500 }
     },
     {
         name: '出社會階段',
@@ -534,11 +558,12 @@ const STAGES = [
         lightBgBottom: '#fff1f2',
         lightGridColor: 'rgba(244, 63, 94, 0.18)',
         enemies: [
-            { label: '99+', sub: '未讀訊息', shape: 'circle', color: '#fb7185', r: 20, hp: 160, speed: 185, pattern: 'chase', shootRate: 1.4 },
-            { label: '加班', sub: '責任制', shape: 'clock', color: '#f43f5e', r: 25, hp: 280, speed: 118, pattern: 'zigzag', shootRate: 1.45 },
-            { label: '帳單', sub: '房租水電', shape: 'paper', color: '#38bdf8', r: 21, hp: 180, speed: 175, pattern: 'sine', shootRate: 1.35 }
+            { label: '99+', sub: '未讀訊息', shape: 'circle', color: '#fb7185', r: 20, hp: 275, speed: 190, pattern: 'chase', shootRate: 1.35 },
+            { label: '加班', sub: '責任制', shape: 'clock', color: '#f43f5e', r: 25, hp: 460, speed: 122, pattern: 'side_rise', shootRate: 1.4 },
+            { label: '帳單', sub: '房租水電', shape: 'paper', color: '#38bdf8', r: 21, hp: 295, speed: 178, pattern: 'side_sweep', shootRate: 1.3 },
+            { label: '背刺者', sub: '背後捅刀', shape: 'diamond', color: '#e11d48', r: 21, hp: 320, speed: 165, pattern: 'backstab', shootRate: 1.45 }
         ],
-        boss: { name: '慣老闆與 KPI 終極體', label: '共體時艱 KPI', shape: 'boss_kpi', color: '#f43f5e', r: 62, hp: 9500 }
+        boss: { name: '慣老闆與 KPI 終極體', label: '共體時艱 KPI', shape: 'boss_kpi', color: '#f43f5e', r: 62, hp: 18500 }
     }
 ];
 
@@ -596,6 +621,10 @@ const game = {
 };
 
 let entityIdCounter = 1;
+
+function clamp(v, min, max) {
+    return Math.max(min, Math.min(max, v));
+}
 
 function applyTheme(dark) {
     isDarkMode = dark;
@@ -1016,148 +1045,94 @@ function fireMainWeapon() {
                 pierce: 1
             });
         }
+    } else if (type === 'idol') {
+        const streams = lv >= 8 ? 4 : (lv >= 5 ? 3 : (lv >= 2 ? 2 : 1));
+        const dmg = 12 + lv * 3.3;
+        for (let i = 0; i < streams; i++) {
+            const spread = (i - (streams - 1) / 2) * 14;
+            game.bullets.push({
+                type: 'heart',
+                x: player.x + spread,
+                y: player.y - 16,
+                vx: spread * 2.2,
+                vy: -620,
+                r: 5.5 + lv * 0.35,
+                dmg: dmg,
+                color: '#fb7185',
+                pierce: 1 + Math.floor(lv / 4),
+                hitIds: new Set()
+            });
+        }
+        if (lv >= 4) {
+            const waveX = Math.sin(performance.now() * 0.012) * 180;
+            game.bullets.push({
+                type: 'heart',
+                x: player.x,
+                y: player.y - 14,
+                vx: waveX,
+                vy: -540,
+                r: 6 + lv * 0.3,
+                dmg: dmg * 1.1,
+                color: '#f43f5e',
+                pierce: 2,
+                hitIds: new Set()
+            });
+        }
+    } else if (type === 'rocker') {
+        const waves = lv >= 7 ? 2 : 1;
+        const dmg = 17 + lv * 4.2;
+        const halfWidth = 22 + lv * 5.5;
+        for (let w = 0; w < waves; w++) {
+            game.bullets.push({
+                type: 'sonic',
+                x: player.x,
+                y: player.y - 20 - w * 18,
+                vx: 0,
+                vy: -510,
+                r: halfWidth,
+                dmg: dmg,
+                color: '#2dd4bf',
+                pierce: 3 + Math.floor(lv * 0.6),
+                hitIds: new Set()
+            });
+        }
     }
 }
 
 function fireSubWeapon() {
-    const lv = player.subLv;
-    if (lv <= 0) return;
+    const subLv = player.subLv;
+    const dmg = 10 + subLv * 4.5;
 
-    const dmg = 8 + lv * 3;
-    for (const side of [-24, 24]) {
+    for (const side of [-1, 1]) {
         game.bullets.push({
             type: 'normal',
-            x: player.x + side,
+            x: player.x + side * 24,
             y: player.y - 6,
-            vx: 0,
+            vx: side * 20,
             vy: -560,
-            r: 3.5 + lv * 0.25,
+            r: 4,
             dmg: dmg,
             color: '#c084fc',
             pierce: 1
         });
     }
 
-    if (lv >= 3) {
-        game.bullets.push({
-            type: 'homing',
-            x: player.x,
-            y: player.y - 12,
-            vx: (Math.random() - 0.5) * 140,
-            vy: -430,
-            r: 4.5,
-            dmg: dmg * 1.3,
-            color: '#e879f9',
-            pierce: 1
-        });
-    }
-}
-
-function spawnEnemyWave() {
-    const stage = STAGES[game.stageIdx];
-    const baseCount = Math.random() < 0.55 ? 2 : (Math.random() < 0.35 ? 3 : 1);
-    const count = isBloodMode ? baseCount + 2 : baseCount;
-
-    for (let i = 0; i < count; i++) {
-        const template = stage.enemies[Math.floor(Math.random() * stage.enemies.length)];
-        const margin = template.r + 20;
-        const startX = margin + Math.random() * (W - margin * 2);
-        const hpScale = (1 + (game.stageTimer / stage.duration) * 0.45) * (isBloodMode ? 1.25 : 1);
-        const maxHp = Math.round(template.hp * hpScale);
-        const shootRateScale = isBloodMode ? 0.68 : 1.0;
-
-        game.enemies.push({
-            id: entityIdCounter++,
-            label: template.label,
-            sub: template.sub,
-            shape: template.shape || 'block',
-            color: template.color,
-            x: startX,
-            startX: startX,
-            y: -template.r - i * 34,
-            r: template.r,
-            hp: maxHp,
-            maxHp: maxHp,
-            speed: template.speed * (isBloodMode ? 1.15 : 1),
-            pattern: template.pattern,
-            dir: Math.random() < 0.5 ? -1 : 1,
-            age: 0,
-            shootRate: template.shootRate * shootRateScale,
-            shootTimer: template.shootRate > 0 ? (0.5 + Math.random() * 1.0) * shootRateScale : 0
-        });
-    }
-}
-
-function spawnStageBoss() {
-    const stage = STAGES[game.stageIdx];
-    game.bossSpawned = true;
-    sfx.bomb();
-    addFloatingText(W / 2, H * 0.32, `⚠️ ${stage.boss.name} 出現！`, '#fb7185', 18);
-
-    const bossHp = Math.round(stage.boss.hp * (isBloodMode ? 1.45 : 1));
-    game.boss = {
-        id: entityIdCounter++,
-        name: stage.boss.name,
-        label: stage.boss.label,
-        shape: stage.boss.shape || 'boss_book',
-        color: stage.boss.color,
-        x: W / 2,
-        y: -stage.boss.r - 20,
-        targetY: 138,
-        r: stage.boss.r,
-        hp: bossHp,
-        maxHp: bossHp,
-        dir: 1,
-        age: 0,
-        attackTimer: 1.2,
-        patternIdx: 0
-    };
-
-    const bossBox = document.getElementById('hud-boss-box');
-    document.getElementById('hud-boss-name').textContent = `⚠️ ${game.boss.name}`;
-    document.getElementById('hud-boss-hp-text').textContent = '100%';
-    document.getElementById('hud-boss-bar').style.width = '100%';
-    bossBox.classList.remove('hidden');
-}
-
-function damageBoss(dmg) {
-    if (!game.boss) return;
-    game.boss.hp = Math.max(0, game.boss.hp - dmg);
-    const pct = Math.ceil((game.boss.hp / game.boss.maxHp) * 100);
-    document.getElementById('hud-boss-hp-text').textContent = `${pct}%`;
-    document.getElementById('hud-boss-bar').style.width = `${pct}%`;
-
-    if (game.boss.hp <= 0) {
-        const defeated = game.boss;
-        spawnExplosion(defeated.x, defeated.y, defeated.color, 36);
-        sfx.explosion();
-        game.screenShake = 20;
-        game.score += 2500 * (game.stageIdx + 1);
-        game.enemyBullets = [];
-        game.boss = null;
-        game.bossSpawned = false;
-        document.getElementById('hud-boss-box').classList.add('hidden');
-
-        dropItem(defeated.x - 24, defeated.y, 'weapon');
-        dropItem(defeated.x + 24, defeated.y, 'hp');
-
-        if (game.stageIdx < STAGES.length - 1) {
-            game.stageIdx++;
-            game.stageTimer = 0;
-            game.spawnTimer = 1.5;
-            const nextStage = STAGES[game.stageIdx];
-            let hint = `🎉 恭喜升上【${nextStage.name}】！`;
-            if (game.stageIdx === 2) hint = '🎉 升上高中！（不再掉落書套護盾）';
-            else if (game.stageIdx === 3) hint = '🎉 升上大學！（不再掉落新書包裝甲）';
-            else if (game.stageIdx === 4) hint = '🎉 正式出社會！（不再掉落朋友僚機）';
-
-            game.stageBannerText = hint;
-            game.stageBannerTimer = 2.8;
-            sfx.powerup();
-            updateHUD();
-        } else {
-            updateHUD();
-            setTimeout(() => finishGame(true), 600);
+    if (subLv >= 2) {
+        const target = findNearestEnemy(player.x, player.y);
+        if (target) {
+            const angle = Math.atan2(target.y - player.y, target.x - player.x);
+            game.bullets.push({
+                type: 'homing',
+                x: player.x,
+                y: player.y - 18,
+                vx: Math.cos(angle) * 420,
+                vy: Math.sin(angle) * 420,
+                r: 5,
+                dmg: dmg * 1.5,
+                color: '#e879f9',
+                pierce: 1,
+                hitIds: new Set()
+            });
         }
     }
 }
@@ -1339,64 +1314,210 @@ function updateHUD() {
         heartsHtml += i < player.hp ? '❤️' : '<span class="opacity-25">🖤</span>';
     }
     document.getElementById('hud-hearts').innerHTML = heartsHtml;
-
     document.getElementById('hud-shield').textContent = `🛡️ ${player.shield}`;
-    document.getElementById('hud-armor').textContent = `🎒 Lv.${player.armor} (${player.armorPoints})`;
+    document.getElementById('hud-armor').textContent = `🎒 ${player.armorPoints}/${player.armor}`;
 
     const stage = STAGES[game.stageIdx];
-    document.getElementById('hud-stage-badge').textContent = (isBloodMode ? '🔥' : '') + stage.name;
+    document.getElementById('hud-stage-badge').textContent = stage.name;
     document.getElementById('hud-score').textContent = game.score.toLocaleString();
+
     const pct = game.bossSpawned ? 100 : Math.min(100, (game.stageTimer / stage.duration) * 100);
     document.getElementById('hud-stage-bar').style.width = `${pct}%`;
 
-    document.getElementById('hud-weapon-lv').textContent = `主 Lv.${player.weaponLv}`;
-    document.getElementById('hud-sub-lv').textContent = `友 Lv.${player.subLv}`;
+    document.getElementById('hud-weapon-lv').textContent = player.weaponLv >= MAX_WEAPON_LV ? '主 MAX' : `主 Lv.${player.weaponLv}`;
+    document.getElementById('hud-sub-lv').textContent = player.subLv >= MAX_SUB_LV ? '友 MAX' : `友 Lv.${player.subLv}`;
     document.getElementById('hud-bomb-count').textContent = `剩餘: ${player.bombs} 次`;
 
     const bombBtn = document.getElementById('btn-bomb');
     if (player.bombs > 0) {
-        bombBtn.classList.remove('opacity-40', 'grayscale');
         bombBtn.classList.add('bomb-ready');
+        bombBtn.style.opacity = '1';
     } else {
-        bombBtn.classList.add('opacity-40', 'grayscale');
         bombBtn.classList.remove('bomb-ready');
+        bombBtn.style.opacity = '0.45';
     }
 
     for (let i = 0; i < 5; i++) {
         const el = document.getElementById(`lad-${i}`);
         if (i === game.stageIdx) {
-            el.className = 'text-emerald-300 font-black scale-125 transition-all';
+            el.className = 'text-emerald-400 scale-125 font-black transition-all';
         } else if (i < game.stageIdx) {
-            el.className = 'text-cyan-400 opacity-80 transition-all';
+            el.className = 'text-slate-300 opacity-80 transition-all';
         } else {
             el.className = 'opacity-35 transition-all';
         }
     }
+
+    if (game.boss) {
+        const bossPct = Math.max(0, (game.boss.hp / game.boss.maxHp) * 100);
+        document.getElementById('hud-boss-bar').style.width = `${bossPct}%`;
+        document.getElementById('hud-boss-hp-text').textContent = `${Math.ceil(bossPct)}%`;
+    }
 }
 
-function clamp(val, min, max) {
-    return Math.max(min, Math.min(max, val));
+function spawnEnemyWave() {
+    const stage = STAGES[game.stageIdx];
+    const baseCount = Math.random() < 0.55 ? 2 : (Math.random() < 0.35 ? 3 : 1);
+    const count = isBloodMode ? baseCount + 2 : baseCount;
+
+    for (let i = 0; i < count; i++) {
+        const template = stage.enemies[Math.floor(Math.random() * stage.enemies.length)];
+        const margin = template.r + 20;
+        const hpScale = (1 + (game.stageTimer / stage.duration) * 0.55 + game.stageIdx * 0.12) * (isBloodMode ? 1.35 : 1);
+        const maxHp = Math.round(template.hp * hpScale);
+        const shootRateScale = isBloodMode ? 0.68 : 1.0;
+
+        let pattern = template.pattern;
+        if (pattern !== 'backstab' && game.stageIdx >= 1 && Math.random() < 0.28) {
+            pattern = Math.random() < 0.55 ? 'side_sweep' : 'side_rise';
+        }
+
+        let startX = margin + Math.random() * (W - margin * 2);
+        let startY = -template.r - i * 34;
+        let dir = Math.random() < 0.5 ? -1 : 1;
+
+        if (pattern === 'side_sweep') {
+            const fromLeft = Math.random() < 0.5;
+            startX = fromLeft ? -template.r - i * 25 : W + template.r + i * 25;
+            startY = 95 + Math.random() * (H * 0.36);
+            dir = fromLeft ? 1 : -1;
+        } else if (pattern === 'side_rise') {
+            const fromLeft = Math.random() < 0.5;
+            startX = fromLeft ? -template.r - i * 25 : W + template.r + i * 25;
+            startY = H * 0.52 + Math.random() * (H * 0.22);
+            dir = fromLeft ? 1 : -1;
+        } else if (pattern === 'backstab') {
+            startX = margin + Math.random() * (W - margin * 2);
+            startY = H + template.r + 24 + i * 35;
+            addFloatingText(clamp(startX, 55, W - 55), H - 72, '⚠️ 背後偷襲！', '#fb7185', 13);
+        }
+
+        game.enemies.push({
+            id: entityIdCounter++,
+            label: template.label,
+            sub: template.sub,
+            shape: template.shape || 'block',
+            color: template.color,
+            x: startX,
+            startX: startX,
+            y: startY,
+            r: template.r,
+            hp: maxHp,
+            maxHp: maxHp,
+            speed: template.speed * (isBloodMode ? 1.15 : 1),
+            pattern: pattern,
+            dir: dir,
+            age: 0,
+            shootRate: template.shootRate * shootRateScale,
+            shootTimer: template.shootRate > 0 ? (0.45 + Math.random() * 0.9) * shootRateScale : 0
+        });
+    }
 }
 
-function addFloatingText(x, y, text, color = '#fff', size = 14) {
-    game.floatingTexts.push({ x, y, text, color, size, life: 1.0, vy: -45 });
+function spawnStageBoss() {
+    game.bossSpawned = true;
+    const stage = STAGES[game.stageIdx];
+    const bData = stage.boss;
+    const bossHp = Math.round(bData.hp * (isBloodMode ? 1.45 : 1));
+
+    game.boss = {
+        id: entityIdCounter++,
+        name: bData.name,
+        label: bData.label,
+        color: bData.color,
+        x: W / 2,
+        y: -80,
+        targetY: 145,
+        r: bData.r,
+        hp: bossHp,
+        maxHp: bossHp,
+        dir: 1,
+        attackTimer: 1.3,
+        patternIdx: 0,
+        age: 0
+    };
+
+    document.getElementById('hud-boss-name').textContent = `⚠️ ${bData.name}`;
+    document.getElementById('hud-boss-box').classList.remove('hidden');
+    game.screenShake = 10;
+    sfx.damage();
+    addFloatingText(W / 2, H * 0.4, `⚠️ ${bData.name} 來襲！`, '#fb7185', 18);
+    updateHUD();
 }
 
-function spawnExplosion(x, y, color, count = 12) {
+function damageBoss(dmg) {
+    if (!game.boss) return;
+    game.boss.hp -= dmg;
+    game.score += Math.round(dmg * 0.5);
+    updateHUD();
+
+    if (game.boss.hp <= 0) {
+        const bx = game.boss.x;
+        const by = game.boss.y;
+        const bColor = game.boss.color;
+        game.boss = null;
+        document.getElementById('hud-boss-box').classList.add('hidden');
+        game.enemyBullets = [];
+        game.screenShake = 20;
+        sfx.explosion();
+        spawnExplosion(bx, by, bColor, 40);
+        game.score += 2000 * (game.stageIdx + 1) * (isBloodMode ? 2 : 1);
+
+        if (game.stageIdx < STAGES.length - 1) {
+            game.stageIdx++;
+            game.stageTimer = 0;
+            game.bossSpawned = false;
+            const nextStage = STAGES[game.stageIdx];
+            game.stageBannerText = `🎉 恭喜升上【${nextStage.name}】！`;
+            game.stageBannerTimer = 2.6;
+            sfx.powerup();
+
+            if (game.stageIdx === 2 && player.shield > 0) {
+                addFloatingText(W / 2, H * 0.48, '📝 高中起不再掉落透明書套！', '#38bdf8', 14);
+            } else if (game.stageIdx === 3) {
+                addFloatingText(W / 2, H * 0.48, '🎒 大學起不再掉落厚重書包！', '#fbbf24', 14);
+            } else if (game.stageIdx === 4) {
+                addFloatingText(W / 2, H * 0.48, '💼 出社會後只能靠自己（無朋友僚機）！', '#fb7185', 14);
+            }
+
+            if (player.hp < player.maxHp) {
+                player.hp++;
+                addFloatingText(player.x, player.y - 30, '升學獎勵：生命 +1 ❤️', '#34d399', 16);
+            }
+            updateHUD();
+        } else {
+            setTimeout(() => finishGame(true), 600);
+        }
+    }
+}
+
+function spawnExplosion(x, y, color, count = 10) {
     for (let i = 0; i < count; i++) {
         const angle = Math.random() * Math.PI * 2;
-        const speed = 50 + Math.random() * 180;
+        const spd = 40 + Math.random() * 160;
         game.particles.push({
             x,
             y,
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed,
-            r: 2 + Math.random() * 4,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd,
+            r: 2 + Math.random() * 3.5,
             color,
-            life: 0.4 + Math.random() * 0.35,
-            maxLife: 0.75
+            life: 0.3 + Math.random() * 0.35,
+            maxLife: 0.65
         });
     }
+}
+
+function addFloatingText(x, y, text, color = '#ffffff', size = 14) {
+    game.floatingTexts.push({
+        x,
+        y,
+        text,
+        color,
+        size,
+        vy: -42,
+        life: 1.25
+    });
 }
 
 function findNearestEnemy(x, y) {
@@ -1460,6 +1581,20 @@ function triggerChainLightning(startX, startY, baseDmg, bounces, excludeId) {
         }
         currX = nextTarget.x;
         currY = nextTarget.y;
+    }
+}
+
+function triggerBlastDamage(cx, cy, radius, splashDmg, excludeId) {
+    for (const e of game.enemies) {
+        if (e.id === excludeId) continue;
+        if (Math.hypot(e.x - cx, e.y - cy) <= radius + e.r) {
+            e.hp -= splashDmg;
+        }
+    }
+    if (game.boss && game.boss.id !== excludeId) {
+        if (Math.hypot(game.boss.x - cx, game.boss.y - cy) <= radius + game.boss.r) {
+            damageBoss(splashDmg);
+        }
     }
 }
 
@@ -1619,20 +1754,35 @@ function update(dt) {
     for (let i = game.enemies.length - 1; i >= 0; i--) {
         const e = game.enemies[i];
         e.age += dt;
-        e.y += e.speed * dt;
 
-        if (e.pattern === 'sine') {
-            e.x = e.startX + Math.sin(e.age * 3.4) * 58;
-        } else if (e.pattern === 'zigzag') {
-            e.x += e.dir * 105 * dt;
-            if (e.x < e.r + 12 || e.x > W - e.r - 12) e.dir *= -1;
-        } else if (e.pattern === 'chase') {
+        if (e.pattern === 'side_sweep') {
+            e.x += e.dir * (e.speed * 1.15) * dt;
+            e.y += Math.sin(e.age * 3.2) * 35 * dt;
+        } else if (e.pattern === 'side_rise') {
+            e.x += e.dir * (e.speed * 0.95) * dt;
+            e.y -= (e.speed * 0.58) * dt;
+        } else if (e.pattern === 'backstab') {
+            e.y -= (e.speed * 1.12) * dt;
             const dx = player.x - e.x;
-            e.x += Math.sign(dx) * Math.min(Math.abs(dx), 72 * dt);
+            e.x += Math.sign(dx) * Math.min(Math.abs(dx), 65 * dt);
+        } else {
+            e.y += e.speed * dt;
+            if (e.pattern === 'sine') {
+                e.x = e.startX + Math.sin(e.age * 3.4) * 58;
+            } else if (e.pattern === 'zigzag') {
+                e.x += e.dir * 105 * dt;
+                if (e.x < e.r + 12 || e.x > W - e.r - 12) e.dir *= -1;
+            } else if (e.pattern === 'chase') {
+                const dx = player.x - e.x;
+                e.x += Math.sign(dx) * Math.min(Math.abs(dx), 72 * dt);
+            }
         }
-        e.x = clamp(e.x, e.r + 8, W - e.r - 8);
 
-        if (e.shootRate > 0 && e.y > 36 && e.y < H - 175) {
+        if (e.pattern !== 'side_sweep' && e.pattern !== 'side_rise') {
+            e.x = clamp(e.x, e.r + 8, W - e.r - 8);
+        }
+
+        if (e.shootRate > 0 && e.y > 30 && e.y < H - 85 && e.x > 10 && e.x < W - 10) {
             e.shootTimer -= dt;
             if (e.shootTimer <= 0) {
                 e.shootTimer = e.shootRate;
@@ -1645,12 +1795,12 @@ function update(dt) {
                     const angle = ways === 1 ? baseAngle : baseAngle - spread / 2 + (spread / (ways - 1)) * w;
                     game.enemyBullets.push({
                         x: e.x,
-                        y: e.y + e.r,
+                        y: e.y + (e.pattern === 'backstab' ? -e.r : e.r),
                         vx: Math.cos(angle) * bSpeed,
                         vy: Math.sin(angle) * bSpeed,
                         r: 6,
                         color: e.color,
-                        text: '×'
+                        text: e.pattern === 'backstab' ? '🗡️' : '×'
                     });
                 }
             }
@@ -1676,7 +1826,7 @@ function update(dt) {
             continue;
         }
 
-        if (e.y > H + 50) {
+        if (e.y > H + 70 || e.y < -90 || e.x < -90 || e.x > W + 90) {
             game.enemies.splice(i, 1);
         }
     }
@@ -1684,27 +1834,39 @@ function update(dt) {
     if (game.boss) {
         const b = game.boss;
         b.age += dt;
+        const minBossX = b.r + 22;
+        const maxBossX = Math.max(minBossX + 10, W - b.r - 22);
+
         if (b.y < b.targetY) {
             b.y += 95 * dt;
         } else {
-            b.x += b.dir * (95 + game.stageIdx * 18) * (isBloodMode ? 1.2 : 1) * dt;
-            if (b.x < b.r + 25 || b.x > W - b.r - 25) b.dir *= -1;
+            const moveSpd = (95 + game.stageIdx * 20) * (isBloodMode ? 1.2 : 1);
+            b.x += b.dir * moveSpd * dt;
+            if (b.x <= minBossX) {
+                b.x = minBossX;
+                b.dir = 1;
+            } else if (b.x >= maxBossX) {
+                b.x = maxBossX;
+                b.dir = -1;
+            }
         }
 
         b.attackTimer -= dt;
         if (b.attackTimer <= 0) {
-            b.patternIdx = (b.patternIdx + 1) % 3;
-            const rage = b.hp < b.maxHp * 0.45 ? 0.72 : 1.0;
+            const skillCount = 3 + Math.min(2, Math.floor(game.stageIdx / 2));
+            b.patternIdx = (b.patternIdx + 1) % skillCount;
+            const isEnraged = b.hp < b.maxHp * 0.5;
+            const rage = isEnraged ? 0.72 : 1.0;
             const bloodRate = isBloodMode ? 0.78 : 1.0;
-            b.attackTimer = Math.max(0.72, (1.45 - game.stageIdx * 0.11) * rage * bloodRate);
+            b.attackTimer = Math.max(0.68, (1.42 - game.stageIdx * 0.1) * rage * bloodRate);
 
             if (b.patternIdx === 0) {
                 const count = 6 + game.stageIdx + (isBloodMode ? 3 : 0);
-                const spread = 1.25;
+                const spread = 1.3;
                 const baseAngle = Math.atan2(player.y - b.y, player.x - b.x);
                 for (let k = 0; k < count; k++) {
                     const a = baseAngle - spread / 2 + (spread / (count - 1)) * k;
-                    const spd = 225 + game.stageIdx * 20;
+                    const spd = 230 + game.stageIdx * 22;
                     game.enemyBullets.push({
                         x: b.x,
                         y: b.y + b.r * 0.6,
@@ -1717,34 +1879,77 @@ function update(dt) {
                 }
             } else if (b.patternIdx === 1) {
                 const ringCount = 12 + game.stageIdx * 2 + (isBloodMode ? 4 : 0);
-                for (let k = 0; k < ringCount; k++) {
-                    const a = (Math.PI * 2 / ringCount) * k + b.age;
-                    const spd = 190 + game.stageIdx * 16;
-                    game.enemyBullets.push({
-                        x: b.x,
-                        y: b.y,
-                        vx: Math.cos(a) * spd,
-                        vy: Math.sin(a) * spd,
-                        r: 6,
-                        color: '#fbbf24',
-                        text: '!'
-                    });
-                }
-            } else {
-                for (let s = -1; s <= 1; s += 2) {
-                    const a = Math.atan2(player.y - b.y, player.x - (b.x + s * 32));
-                    const spd = 285 + game.stageIdx * 22;
-                    for (let stepSpd = 0; stepSpd < (isBloodMode ? 2 : 1); stepSpd++) {
+                const layers = (game.stageIdx >= 2 || isEnraged) ? 2 : 1;
+                for (let layer = 0; layer < layers; layer++) {
+                    for (let k = 0; k < ringCount; k++) {
+                        const a = (Math.PI * 2 / ringCount) * k + b.age + layer * 0.25;
+                        const spd = 185 + game.stageIdx * 16 + layer * 42;
                         game.enemyBullets.push({
-                            x: b.x + s * 32,
+                            x: b.x,
+                            y: b.y,
+                            vx: Math.cos(a) * spd,
+                            vy: Math.sin(a) * spd,
+                            r: 6,
+                            color: layer === 0 ? '#fbbf24' : '#f43f5e',
+                            text: '!'
+                        });
+                    }
+                }
+            } else if (b.patternIdx === 2) {
+                const shots = 2 + Math.floor(game.stageIdx / 2) + (isBloodMode ? 1 : 0);
+                for (let s = -1; s <= 1; s += 2) {
+                    const a = Math.atan2(player.y - b.y, player.x - (b.x + s * 34));
+                    const spd = 290 + game.stageIdx * 24;
+                    for (let stepSpd = 0; stepSpd < shots; stepSpd++) {
+                        game.enemyBullets.push({
+                            x: b.x + s * 34,
                             y: b.y + 15,
-                            vx: Math.cos(a) * (spd - stepSpd * 45),
-                            vy: Math.sin(a) * (spd - stepSpd * 45),
+                            vx: Math.cos(a) * (spd - stepSpd * 38),
+                            vy: Math.sin(a) * (spd - stepSpd * 38),
                             r: 7,
                             color: '#38bdf8',
                             text: '❌'
                         });
                     }
+                }
+            } else if (b.patternIdx === 3) {
+                if (game.enemies.length < 8) {
+                    const tpl = stage.enemies[0];
+                    for (const side of [-1, 1]) {
+                        game.enemies.push({
+                            id: entityIdCounter++,
+                            label: tpl.label,
+                            sub: '魔王護衛',
+                            shape: tpl.shape || 'block',
+                            color: b.color,
+                            x: clamp(b.x + side * 65, 25, W - 25),
+                            startX: clamp(b.x + side * 65, 25, W - 25),
+                            y: b.y + 20,
+                            r: tpl.r,
+                            hp: Math.round(tpl.hp * (1 + game.stageIdx * 0.25)),
+                            maxHp: Math.round(tpl.hp * (1 + game.stageIdx * 0.25)),
+                            speed: tpl.speed * 1.15,
+                            pattern: 'zigzag',
+                            dir: side,
+                            age: 0,
+                            shootRate: 1.6,
+                            shootTimer: 0.7
+                        });
+                    }
+                }
+            } else {
+                const cols = 5 + (isBloodMode ? 2 : 0);
+                for (let c = 0; c < cols; c++) {
+                    const bx = (W / (cols + 1)) * (c + 1);
+                    game.enemyBullets.push({
+                        x: bx,
+                        y: b.y + 24,
+                        vx: (c % 2 === 0 ? 1 : -1) * 45,
+                        vy: 260 + game.stageIdx * 20,
+                        r: 7.5,
+                        color: '#c084fc',
+                        text: '死線'
+                    });
                 }
             }
         }
@@ -1820,20 +2025,6 @@ function update(dt) {
     for (let i = game.lightnings.length - 1; i >= 0; i--) {
         game.lightnings[i].life -= dt;
         if (game.lightnings[i].life <= 0) game.lightnings.splice(i, 1);
-    }
-}
-
-function triggerBlastDamage(cx, cy, radius, splashDmg, excludeId) {
-    for (const e of game.enemies) {
-        if (e.id === excludeId) continue;
-        if (Math.hypot(e.x - cx, e.y - cy) <= radius + e.r) {
-            e.hp -= splashDmg;
-        }
-    }
-    if (game.boss && game.boss.id !== excludeId) {
-        if (Math.hypot(game.boss.x - cx, game.boss.y - cy) <= radius + game.boss.r) {
-            damageBoss(splashDmg);
-        }
     }
 }
 
@@ -2000,6 +2191,15 @@ function render() {
         ctx.fillStyle = b.color;
         if (b.type === 'beam') {
             ctx.fillRect(b.x - b.r / 2, b.y - 18, b.r, 36);
+        } else if (b.type === 'sonic') {
+            ctx.strokeStyle = b.color;
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(b.x, b.y + 10, b.r, Math.PI * 1.15, Math.PI * 1.85);
+            ctx.stroke();
+        } else if (b.type === 'heart') {
+            ctx.font = `${Math.round(b.r * 2.4)}px sans-serif`;
+            ctx.fillText('💖', b.x, b.y);
         } else {
             ctx.beginPath();
             ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
