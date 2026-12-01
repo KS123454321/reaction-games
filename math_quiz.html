@@ -6,13 +6,68 @@
     <title>數學快算判斷挑戰</title>
     <link rel="stylesheet" href="style.css">
     <style>
+        /* 若外部 style.css 尚未載入時的預設變數備援 */
+        :root {
+            --bg-color: #F4F6F9;
+            --card-bg: #FFFFFF;
+            --text-color: #1E293B;
+        }
+        [data-theme="dark"] {
+            --bg-color: #0F172A;
+            --card-bg: #1E293B;
+            --text-color: #F1F5F9;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            margin: 0;
+            padding: 12px;
+            transition: background-color 0.2s, color 0.2s;
+        }
+
+        .top-nav {
+            max-width: 680px;
+            margin: 0 auto 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .btn-home, .btn-theme {
+            padding: 8px 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(128, 128, 128, 0.25);
+            background: var(--card-bg);
+            color: var(--text-color);
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        .score-display {
+            font-weight: 800;
+            font-size: 0.95rem;
+            background: var(--card-bg);
+            padding: 8px 14px;
+            border-radius: 12px;
+            border: 1px solid rgba(128, 128, 128, 0.2);
+        }
+
         .game-container {
             text-align: center;
-            max-width: 660px;
+            max-width: 680px;
             margin: 0 auto;
             padding-bottom: 24px;
             user-select: none;
             -webkit-tap-highlight-color: transparent;
+        }
+
+        h2 {
+            margin: 8px 0 14px;
+            font-size: 1.5rem;
         }
 
         /* 頂部控制列 */
@@ -67,41 +122,99 @@
             transform: translateY(2px);
         }
 
-        /* 難度階段選擇標籤 */
-        .stage-tabs {
+        /* 題型複選面板 */
+        .topic-panel {
+            background: var(--card-bg);
+            padding: 12px 14px;
+            border-radius: 18px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+            margin-bottom: 14px;
+            text-align: left;
+        }
+
+        .topic-panel-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px dashed rgba(128, 128, 128, 0.25);
+        }
+
+        .topic-title {
+            font-size: 0.9rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .topic-quick-actions {
             display: flex;
             flex-wrap: wrap;
             gap: 6px;
-            background: var(--card-bg);
-            padding: 8px;
-            border-radius: 16px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.06);
-            margin-bottom: 14px;
         }
 
-        .stage-tab {
-            flex: 1;
-            min-width: 82px;
-            padding: 8px 10px;
-            border: none;
-            border-radius: 12px;
-            font-size: 0.9rem;
+        .btn-quick {
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 0.78rem;
             font-weight: bold;
-            cursor: pointer;
-            background: transparent;
+            border: 1px solid rgba(128, 128, 128, 0.3);
+            background: rgba(128, 128, 128, 0.08);
             color: var(--text-color);
-            opacity: 0.75;
-            transition: all 0.15s;
+            cursor: pointer;
+            transition: all 0.12s;
         }
-        .stage-tab:hover {
-            opacity: 1;
-            background: rgba(128, 128, 128, 0.12);
+        .btn-quick:hover {
+            background: rgba(59, 130, 246, 0.15);
+            border-color: #3B82F6;
         }
-        .stage-tab.active {
-            background: #3B82F6;
+        .btn-quick.active-auto {
+            background: #8B5CF6;
             color: #FFF;
+            border-color: #7C3AED;
+        }
+
+        .topic-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+        }
+
+        .topic-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 6px 11px;
+            border-radius: 11px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            border: 2px solid rgba(128, 128, 128, 0.22);
+            background: rgba(128, 128, 128, 0.06);
+            color: var(--text-color);
+            cursor: pointer;
+            transition: all 0.15s;
+            opacity: 0.78;
+        }
+        .topic-chip:hover {
             opacity: 1;
-            box-shadow: 0 3px 0 #1D4ED8;
+        }
+        .topic-chip.selected {
+            background: rgba(59, 130, 246, 0.14);
+            border-color: #3B82F6;
+            color: #2563EB;
+            opacity: 1;
+        }
+        [data-theme="dark"] .topic-chip.selected {
+            background: rgba(59, 130, 246, 0.26);
+            border-color: #60A5FA;
+            color: #93C5FD;
+        }
+        .topic-chip .check-dot {
+            font-size: 0.8rem;
         }
 
         /* 數據儀表板 */
@@ -154,8 +267,8 @@
             position: relative;
             background: var(--card-bg);
             border-radius: 24px;
-            padding: 20px 18px;
-            min-height: 220px;
+            padding: 20px 16px;
+            min-height: 225px;
             box-shadow: 0 6px 18px rgba(0,0,0,0.1);
             border: 3px solid rgba(128, 128, 128, 0.15);
             display: flex;
@@ -212,13 +325,25 @@
         }
 
         .equation-display {
-            font-size: clamp(2rem, 6vw, 3.2rem);
+            font-size: clamp(1.55rem, 4.8vw, 2.75rem);
             font-weight: 900;
-            letter-spacing: 1px;
+            letter-spacing: 0.5px;
             margin: auto 0;
-            padding: 16px 0;
+            padding: 16px 4px;
             font-variant-numeric: tabular-nums;
-            line-height: 1.4;
+            line-height: 1.45;
+            word-break: break-word;
+        }
+
+        .equation-display sup {
+            font-size: 0.62em;
+            vertical-align: super;
+            line-height: 0;
+            margin-left: 1px;
+            color: #E67E22;
+        }
+        [data-theme="dark"] .equation-display sup {
+            color: #FBBF24;
         }
 
         /* 分數堆疊排版 */
@@ -227,7 +352,7 @@
             flex-direction: column;
             align-items: center;
             vertical-align: middle;
-            margin: 0 0.25em;
+            margin: 0 0.22em;
             font-size: 0.72em;
             line-height: 1.15;
         }
@@ -245,10 +370,11 @@
 
         .feedback-hint {
             min-height: 24px;
-            font-size: 0.95rem;
+            font-size: 0.92rem;
             font-weight: bold;
             opacity: 0;
             transition: opacity 0.15s;
+            padding: 0 6px;
         }
         .feedback-hint.show {
             opacity: 1;
@@ -382,12 +508,23 @@
             border-radius: 16px;
             margin: 16px 0 20px;
         }
+        .btn-big {
+            padding: 14px 20px;
+            border-radius: 16px;
+            border: none;
+            background: #3B82F6;
+            color: #FFF;
+            font-size: 1.1rem;
+            font-weight: 900;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #1D4ED8;
+        }
     </style>
 </head>
 <body>
     <div class="top-nav">
-        <button class="btn-home" onclick="exitToHome(isStarted)">🏠 回首頁</button>
-        <button class="btn-theme" onclick="toggleTheme()">🌓 切換模式</button>
+        <button class="btn-home" onclick="handleExitHome()">🏠 回首頁</button>
+        <button class="btn-theme" onclick="handleToggleTheme()">🌓 切換模式</button>
         <div class="score-display">最高分：<span id="topHighScore">0</span></div>
     </div>
 
@@ -397,8 +534,8 @@
         <!-- 模式與重新開始控制列 -->
         <div class="control-bar">
             <div style="text-align: left;">
-                <div style="font-weight: bold; font-size: 0.98rem;">判斷算式真偽</div>
-                <div style="font-size: 0.82rem; opacity: 0.75;">連對累加 · 連錯倒扣</div>
+                <div style="font-weight: bold; font-size: 0.98rem;">判斷算式或定律真偽</div>
+                <div style="font-size: 0.82rem; opacity: 0.75;">連對累加 · 連錯倒扣 · 支援多題型複選</div>
             </div>
             <div class="mode-group">
                 <button id="timerToggleBtn" class="btn-mode" onclick="toggleTimerMode()">
@@ -408,13 +545,20 @@
             </div>
         </div>
 
-        <!-- 難度階段標籤 -->
-        <div class="stage-tabs">
-            <button data-stage="auto" onclick="selectStage('auto')" class="stage-tab active">自動進階</button>
-            <button data-stage="1" onclick="selectStage('1')" class="stage-tab">1. 基礎運算</button>
-            <button data-stage="2" onclick="selectStage('2')" class="stage-tab">2. 多位數</button>
-            <button data-stage="3" onclick="selectStage('3')" class="stage-tab">3. 小數計算</button>
-            <button data-stage="4" onclick="selectStage('4')" class="stage-tab">4. 分數計算</button>
+        <!-- 題型複選面板 -->
+        <div class="topic-panel">
+            <div class="topic-panel-header">
+                <div class="topic-title">
+                    <span>📚 出題範圍（可複選）</span>
+                    <span id="selectedCountBadge" style="font-size: 0.78rem; opacity: 0.75;"></span>
+                </div>
+                <div class="topic-quick-actions">
+                    <button id="btnAutoMode" class="btn-quick" onclick="enableAutoMode()">🚀 自動進階</button>
+                    <button class="btn-quick" onclick="selectAllTopics()">✅ 全選題型</button>
+                    <button class="btn-quick" onclick="selectLawsOnly()">📐 只選運算律</button>
+                </div>
+            </div>
+            <div id="topicChipsContainer" class="topic-chips"></div>
         </div>
 
         <!-- 數據儀表板 -->
@@ -438,7 +582,7 @@
             <div id="floatingContainer" style="position: absolute; inset: 0; pointer-events: none;"></div>
 
             <div class="card-header">
-                <span id="currentLevelBadge" class="level-badge">Lv.1 基礎加減乘除</span>
+                <span id="currentLevelBadge" class="level-badge">基礎加減乘除</span>
                 <div class="reward-badges">
                     <span id="nextRewardBadge" class="badge-gain">答對 +10</span>
                     <span id="nextPenaltyBadge" class="badge-loss">答錯歸零</span>
@@ -493,7 +637,38 @@
     <script>
         let isStarted = false;
 
-        // 讀取既有最高分，並同步與 common.js 的 'math' 鍵值對齊
+        // 支援獨立預覽與整合環境的導覽功能
+        function handleExitHome() {
+            if (typeof exitToHome === 'function') {
+                exitToHome(isStarted);
+            } else {
+                resetGame();
+            }
+        }
+
+        function handleToggleTheme() {
+            if (typeof toggleTheme === 'function') {
+                toggleTheme();
+            } else {
+                const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+                document.documentElement.setAttribute('data-theme', isDark ? 'light' : 'dark');
+            }
+        }
+
+        // 定義所有可複選的題型目錄
+        const TOPIC_CATALOG = [
+            { id: 'basic', name: '基礎加減乘除', icon: '➕' },
+            { id: 'multi', name: '多位數運算', icon: '🔢' },
+            { id: 'decimal', name: '小數計算', icon: '🔸' },
+            { id: 'fraction', name: '分數計算', icon: '🍰' },
+            { id: 'commutative', name: '交換律', icon: '🔄' },
+            { id: 'associative', name: '結合律', icon: '🔗' },
+            { id: 'distributive', name: '分配律', icon: '📦' },
+            { id: 'exponent', name: '指數律', icon: '🚀' },
+            { id: 'algebra_id', name: '乘法公式', icon: '📐' }
+        ];
+
+        // 讀取既有最高分
         function loadInitialHighScore() {
             const legacy = parseInt(localStorage.getItem('math_judge_highscore') || '0', 10);
             let hubBest = 0;
@@ -515,7 +690,8 @@
             negativeStreak: 0,
             maxPositiveStreak: 0,
             totalCorrect: 0,
-            selectedStage: 'auto',
+            isAutoMode: true, // 預設開啟自動進階
+            selectedTopics: new Set(['basic', 'multi', 'decimal', 'fraction', 'commutative', 'associative', 'distributive', 'exponent', 'algebra_id']),
             currentEquation: null,
             isTimerMode: false,
             timeLeft: 60,
@@ -543,11 +719,18 @@
             timerModeText: document.getElementById('timerModeText'),
             gameOverModal: document.getElementById('gameOverModal'),
             finalScoreText: document.getElementById('finalScoreText'),
-            finalMaxStreakText: document.getElementById('finalMaxStreakText')
+            finalMaxStreakText: document.getElementById('finalMaxStreakText'),
+            topicChipsContainer: document.getElementById('topicChipsContainer'),
+            selectedCountBadge: document.getElementById('selectedCountBadge'),
+            btnAutoMode: document.getElementById('btnAutoMode')
         };
 
         function randInt(min, max) {
             return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function pickRandom(arr) {
+            return arr[randInt(0, arr.length - 1)];
         }
 
         function gcd(a, b) {
@@ -571,34 +754,120 @@
             return `${num}/${den}`;
         }
 
-        function resolveActiveStage() {
-            if (state.selectedStage !== 'auto') {
-                return parseInt(state.selectedStage, 10);
+        // 渲染複選題型按鈕
+        function renderTopicChips() {
+            el.topicChipsContainer.innerHTML = '';
+            TOPIC_CATALOG.forEach(topic => {
+                const isSelected = !state.isAutoMode && state.selectedTopics.has(topic.id);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `topic-chip ${isSelected ? 'selected' : ''}`;
+                btn.innerHTML = `<span class="check-dot">${isSelected ? '☑️' : '⬜'}</span><span>${topic.icon} ${topic.name}</span>`;
+                btn.onclick = () => toggleTopic(topic.id);
+                el.topicChipsContainer.appendChild(btn);
+            });
+
+            el.btnAutoMode.classList.toggle('active-auto', state.isAutoMode);
+            if (state.isAutoMode) {
+                el.selectedCountBadge.textContent = '(目前：隨分數自動解鎖進階)';
+            } else {
+                el.selectedCountBadge.textContent = `(已勾選 ${state.selectedTopics.size} 項)`;
             }
-            if (state.totalCorrect < 5 && state.score < 100) return 1;
-            if (state.totalCorrect < 12 && state.score < 350) return 2;
-            if (state.totalCorrect < 20 && state.score < 700) return 3;
-            return 4;
+        }
+
+        // 切換單一題型（支援複選）
+        function toggleTopic(topicId) {
+            if (state.isAutoMode) {
+                // 若原本處於自動進階模式，點擊任一題型即切換為自訂複選該題型
+                state.isAutoMode = false;
+                state.selectedTopics.clear();
+                state.selectedTopics.add(topicId);
+            } else {
+                if (state.selectedTopics.has(topicId)) {
+                    // 至少保留一項題型
+                    if (state.selectedTopics.size === 1) {
+                        showFeedbackHint('⚠️ 請至少保留一種出題類型！', '#F39C12');
+                        return;
+                    }
+                    state.selectedTopics.delete(topicId);
+                } else {
+                    state.selectedTopics.add(topicId);
+                }
+            }
+            renderTopicChips();
+            state.currentEquation = generateEquation();
+            updateUI();
+        }
+
+        // 啟用自動進階模式
+        function enableAutoMode() {
+            state.isAutoMode = true;
+            renderTopicChips();
+            state.currentEquation = generateEquation();
+            updateUI();
+        }
+
+        // 全選所有題型
+        function selectAllTopics() {
+            state.isAutoMode = false;
+            TOPIC_CATALOG.forEach(t => state.selectedTopics.add(t.id));
+            renderTopicChips();
+            state.currentEquation = generateEquation();
+            updateUI();
+        }
+
+        // 快速只選運算律與代數公式
+        function selectLawsOnly() {
+            state.isAutoMode = false;
+            state.selectedTopics = new Set(['commutative', 'associative', 'distributive', 'exponent', 'algebra_id']);
+            renderTopicChips();
+            state.currentEquation = generateEquation();
+            updateUI();
+        }
+
+        // 決定當前題目的題型 ID
+        function resolveActiveTopic() {
+            if (!state.isAutoMode) {
+                const pool = Array.from(state.selectedTopics);
+                return pickRandom(pool);
+            }
+            // 自動進階模式：隨答對題數與分數逐步加入新題型
+            if (state.totalCorrect < 4 && state.score < 80) {
+                return pickRandom(['basic', 'commutative']);
+            }
+            if (state.totalCorrect < 10 && state.score < 260) {
+                return pickRandom(['basic', 'multi', 'commutative', 'associative']);
+            }
+            if (state.totalCorrect < 18 && state.score < 550) {
+                return pickRandom(['multi', 'decimal', 'associative', 'distributive', 'exponent']);
+            }
+            return pickRandom(TOPIC_CATALOG.map(t => t.id));
         }
 
         function generateEquation() {
-            const stage = resolveActiveStage();
+            const topicId = resolveActiveTopic();
             const isTrue = Math.random() < 0.5;
             let eq = null;
 
-            switch (stage) {
-                case 1: eq = generateStage1Basic(isTrue); break;
-                case 2: eq = generateStage2MultiDigit(isTrue); break;
-                case 3: eq = generateStage3Decimals(isTrue); break;
-                case 4: eq = generateStage4Fractions(isTrue); break;
+            switch (topicId) {
+                case 'basic': eq = generateBasic(isTrue); break;
+                case 'multi': eq = generateMultiDigit(isTrue); break;
+                case 'decimal': eq = generateDecimals(isTrue); break;
+                case 'fraction': eq = generateFractions(isTrue); break;
+                case 'commutative': eq = generateCommutative(isTrue); break;
+                case 'associative': eq = generateAssociative(isTrue); break;
+                case 'distributive': eq = generateDistributive(isTrue); break;
+                case 'exponent': eq = generateExponent(isTrue); break;
+                case 'algebra_id': eq = generateAlgebraIdentity(isTrue); break;
             }
-            eq.stage = stage;
+            eq.topicId = topicId;
             return eq;
         }
 
-        function generateStage1Basic(isTrue) {
+        // 1. 基礎加減乘除
+        function generateBasic(isTrue) {
             const ops = ['+', '-', '×', '÷'];
-            const op = ops[randInt(0, 3)];
+            const op = pickRandom(ops);
             let a, b, ans, shownAns;
 
             if (op === '+') {
@@ -623,7 +892,7 @@
                 shownAns = ans;
             } else {
                 const offsets = [-2, -1, 1, 2, 10];
-                let offset = offsets[randInt(0, offsets.length - 1)];
+                let offset = pickRandom(offsets);
                 if (ans + offset < 0) offset = Math.abs(offset);
                 shownAns = ans + offset;
             }
@@ -635,9 +904,10 @@
             };
         }
 
-        function generateStage2MultiDigit(isTrue) {
+        // 2. 多位數運算
+        function generateMultiDigit(isTrue) {
             const ops = ['+', '-', '×', '÷'];
-            const op = ops[randInt(0, 3)];
+            const op = pickRandom(ops);
             let a, b, ans, shownAns;
 
             if (op === '+') {
@@ -662,7 +932,7 @@
                 shownAns = ans;
             } else {
                 const offsets = [-10, -2, -1, 1, 2, 10, 20];
-                let offset = offsets[randInt(0, offsets.length - 1)];
+                let offset = pickRandom(offsets);
                 if (ans + offset <= 0) offset = 10;
                 shownAns = ans + offset;
             }
@@ -674,9 +944,10 @@
             };
         }
 
-        function generateStage3Decimals(isTrue) {
+        // 3. 小數計算
+        function generateDecimals(isTrue) {
             const ops = ['+', '-', '×'];
-            const op = ops[randInt(0, 2)];
+            const op = pickRandom(ops);
             let aInt, bInt, ans, shownAns, aStr, bStr;
 
             if (op === '+' || op === '-') {
@@ -694,7 +965,7 @@
                     shownAns = ans.toFixed(1);
                 } else {
                     const offsets = [-1.0, -0.2, -0.1, 0.1, 0.2, 1.0];
-                    let wrong = Number((ans + offsets[randInt(0, offsets.length - 1)]).toFixed(1));
+                    let wrong = Number((ans + pickRandom(offsets)).toFixed(1));
                     if (wrong < 0) wrong = Number((ans + 0.2).toFixed(1));
                     shownAns = wrong.toFixed(1);
                 }
@@ -711,13 +982,9 @@
                 } else {
                     const mistakeType = randInt(0, 2);
                     let wrong;
-                    if (mistakeType === 0) {
-                        wrong = Number((ans * 10).toFixed(1));
-                    } else if (mistakeType === 1) {
-                        wrong = Number((ans + 0.1).toFixed(2));
-                    } else {
-                        wrong = Number(Math.max(0.01, ans - 0.02).toFixed(2));
-                    }
+                    if (mistakeType === 0) wrong = Number((ans * 10).toFixed(1));
+                    else if (mistakeType === 1) wrong = Number((ans + 0.1).toFixed(2));
+                    else wrong = Number(Math.max(0.01, ans - 0.02).toFixed(2));
                     if (wrong === ans) wrong = Number((ans + 0.04).toFixed(2));
                     shownAns = wrong.toString();
                 }
@@ -730,13 +997,14 @@
             };
         }
 
-        function generateStage4Fractions(isTrue) {
+        // 4. 分數計算
+        function generateFractions(isTrue) {
             const dens = [2, 3, 4, 5, 6, 8];
             const ops = ['+', '-', '×'];
-            const op = ops[randInt(0, 2)];
+            const op = pickRandom(ops);
 
-            let d1 = dens[randInt(0, dens.length - 1)];
-            let d2 = dens[randInt(0, dens.length - 1)];
+            let d1 = pickRandom(dens);
+            let d2 = pickRandom(dens);
             let n1 = randInt(1, d1 - 1);
             let n2 = randInt(1, d2 - 1);
 
@@ -795,6 +1063,347 @@
             };
         }
 
+        // 5. 交換律（加法/乘法成立；減法/除法不成立的常見迷思）
+        function generateCommutative(isTrue) {
+            let a = randInt(6, 48);
+            let b = randInt(3, 39);
+            if (a === b) b += 5;
+
+            if (isTrue) {
+                const type = randInt(0, 2);
+                if (type === 0) {
+                    // 加法交換律
+                    return {
+                        html: `${a} + ${b} = ${b} + ${a}`,
+                        isTrue: true,
+                        correctionText: `加法符合交換律：${a} + ${b} = ${b} + ${a}`
+                    };
+                } else if (type === 1) {
+                    // 乘法交換律
+                    const x = randInt(4, 19);
+                    const y = randInt(3, 15);
+                    return {
+                        html: `${x} × ${y} = ${y} × ${x}`,
+                        isTrue: true,
+                        correctionText: `乘法符合交換律：${x} × ${y} = ${y} × ${x}`
+                    };
+                } else {
+                    // 三數連加/連乘調換順序
+                    const c = randInt(4, 25);
+                    return {
+                        html: `${a} + ${b} + ${c} = ${c} + ${a} + ${b}`,
+                        isTrue: true,
+                        correctionText: `連加符合交換律，結果皆為 ${a + b + c}`
+                    };
+                }
+            } else {
+                const falseType = randInt(0, 2);
+                if (falseType === 0) {
+                    // 減法不具交換律
+                    return {
+                        html: `${a} - ${b} = ${b} - ${a}`,
+                        isTrue: false,
+                        correctionText: `減法沒有交換律（${a} - ${b} ≠ ${b} - ${a}）`
+                    };
+                } else if (falseType === 1) {
+                    // 除法不具交換律
+                    const d = randInt(2, 9);
+                    const q = randInt(2, 8);
+                    const dividend = d * q;
+                    return {
+                        html: `${dividend} ÷ ${d} = ${d} ÷ ${dividend}`,
+                        isTrue: false,
+                        correctionText: `除法沒有交換律（${dividend} ÷ ${d} = ${q}，但 ${d} ÷ ${dividend} = 1/${q}）`
+                    };
+                } else {
+                    // 帶符號移動錯誤：a - b + c 誤寫成 a - c + b
+                    const c = randInt(5, 30);
+                    if (b === c) b += 4;
+                    return {
+                        html: `${a} - ${b} + ${c} = ${a} - ${c} + ${b}`,
+                        isTrue: false,
+                        correctionText: `搬移數字要連同前面的符號一起移動：應為 ${a} + ${c} - ${b}`
+                    };
+                }
+            }
+        }
+
+        // 6. 結合律（加法/乘法括號移動成立；減法/除法去括號變號陷阱）
+        function generateAssociative(isTrue) {
+            const a = randInt(15, 65);
+            const b = randInt(8, 35);
+            const c = randInt(3, 25);
+
+            if (isTrue) {
+                const type = randInt(0, 2);
+                if (type === 0) {
+                    // 加法結合律
+                    return {
+                        html: `(${a} + ${b}) + ${c} = ${a} + (${b} + ${c})`,
+                        isTrue: true,
+                        correctionText: `加法結合律成立，兩邊皆等於 ${a + b + c}`
+                    };
+                } else if (type === 1) {
+                    // 乘法結合律
+                    const x = randInt(3, 12);
+                    const y = randInt(2, 9);
+                    const z = randInt(2, 8);
+                    return {
+                        html: `(${x} × ${y}) × ${z} = ${x} × (${y} × ${z})`,
+                        isTrue: true,
+                        correctionText: `乘法結合律成立，兩邊皆等於 ${x * y * z}`
+                    };
+                } else {
+                    // 連減去括號變加號（正確版）
+                    const big = a + b + c;
+                    return {
+                        html: `${big} - (${b} + ${c}) = ${big} - ${b} - ${c}`,
+                        isTrue: true,
+                        correctionText: `括號前是減號，去括號內要變號：${big} - ${b} - ${c}`
+                    };
+                }
+            } else {
+                const falseType = randInt(0, 2);
+                if (falseType === 0) {
+                    // 減法不具結合律
+                    const big = a + b + c;
+                    return {
+                        html: `(${big} - ${b}) - ${c} = ${big} - (${b} - ${c})`,
+                        isTrue: false,
+                        correctionText: `減法沒有結合律！右式等於 ${big} - ${b} + ${c}`
+                    };
+                } else if (falseType === 1) {
+                    // 除法不具結合律
+                    const k = randInt(2, 5);
+                    const m = randInt(2, 4);
+                    const n = randInt(2, 3);
+                    const start = k * m * n * 2;
+                    return {
+                        html: `(${start} ÷ ${k}) ÷ ${m} = ${start} ÷ (${k} ÷ ${m})`,
+                        isTrue: false,
+                        correctionText: `除法沒有結合律！(${start} ÷ ${k}) ÷ ${m} 應為 ${start} ÷ (${k} × ${m})`
+                    };
+                } else {
+                    // 減號去括號忘記變號
+                    const big = a + b + c;
+                    return {
+                        html: `${big} - (${b} - ${c}) = ${big} - ${b} - ${c}`,
+                        isTrue: false,
+                        correctionText: `負負得正！${big} - (${b} - ${c}) = ${big} - ${b} + ${c}`
+                    };
+                }
+            }
+        }
+
+        // 7. 分配律（乘法對加減法的分配律，包含常見漏乘第二項的陷阱）
+        function generateDistributive(isTrue) {
+            const k = randInt(3, 14);
+            const a = randInt(6, 25);
+            const b = randInt(2, 18);
+            const isPlus = Math.random() < 0.6;
+            const op = isPlus ? '+' : '-';
+            const safeA = (!isPlus && a <= b) ? (b + randInt(3, 12)) : a;
+
+            if (isTrue) {
+                const form = randInt(0, 2);
+                if (form === 0) {
+                    // k × (a ± b) = k × a ± k × b
+                    return {
+                        html: `${k} × (${safeA} ${op} ${b}) = ${k} × ${safeA} ${op} ${k} × ${b}`,
+                        isTrue: true,
+                        correctionText: `乘法分配律成立：${k} × (${safeA} ${op} ${b}) = ${k * (isPlus ? safeA + b : safeA - b)}`
+                    };
+                } else if (form === 1) {
+                    // 提出公因數：a × k + b × k = (a + b) × k
+                    return {
+                        html: `${safeA} × ${k} ${op} ${b} × ${k} = (${safeA} ${op} ${b}) × ${k}`,
+                        isTrue: true,
+                        correctionText: `提出公因數 ${k}，分配律成立！`
+                    };
+                } else {
+                    // 拆數速算：例如 99 × 7 = (100 - 1) × 7 = 700 - 7
+                    const base = pickRandom([10, 20, 50, 100]);
+                    const diff = randInt(1, 3);
+                    const factor = randInt(3, 9);
+                    return {
+                        html: `${base - diff} × ${factor} = ${base} × ${factor} - ${diff} × ${factor}`,
+                        isTrue: true,
+                        correctionText: `拆成 (${base} - ${diff}) × ${factor}，分配律完全正確！`
+                    };
+                }
+            } else {
+                const errType = randInt(0, 2);
+                if (errType === 0) {
+                    // 經典錯誤：只乘第一項，忘記乘第二項
+                    return {
+                        html: `${k} × (${safeA} ${op} ${b}) = ${k} × ${safeA} ${op} ${b}`,
+                        isTrue: false,
+                        correctionText: `分配律兩項都要乘！漏乘了 ${k} × ${b}`
+                    };
+                } else if (errType === 1) {
+                    // 錯誤將加法對乘法分配：k + (a × b) = (k + a) × (k + b)
+                    return {
+                        html: `${k} + (${safeA} × ${b}) = (${k} + ${safeA}) × (${k} + ${b})`,
+                        isTrue: false,
+                        correctionText: `加法對乘法沒有分配律！左式為 ${k + safeA * b}`
+                    };
+                } else {
+                    // 負號分配律變號錯誤：k × (a - b) 誤寫成 k × a + k × b
+                    return {
+                        html: `${k} × (${safeA} - ${b}) = ${k} × ${safeA} + ${k} × ${b}`,
+                        isTrue: false,
+                        correctionText: `中間應為減號：${k} × ${safeA} - ${k} × ${b}`
+                    };
+                }
+            }
+        }
+
+        // 8. 指數律（同底數相乘/相除、次方再次方、積的次方、零次方）
+        function generateExponent(isTrue) {
+            const base = pickRandom([2, 3, 5, 7, 10, 'a', 'x']);
+            const m = randInt(2, 6);
+            const n = randInt(2, 5);
+            const ruleType = randInt(0, 3);
+
+            if (ruleType === 0) {
+                // 同底數相乘：a^m × a^n = a^(m+n)  [常見錯誤：指數相乘 m*n]
+                if (isTrue) {
+                    return {
+                        html: `${base}<sup>${m}</sup> × ${base}<sup>${n}</sup> = ${base}<sup>${m + n}</sup>`,
+                        isTrue: true,
+                        correctionText: `同底數相乘，指數相加：${m} + ${n} = ${m + n}`
+                    };
+                } else {
+                    const wrongExp = (m * n === m + n) ? (m + n + 1) : (m * n);
+                    return {
+                        html: `${base}<sup>${m}</sup> × ${base}<sup>${n}</sup> = ${base}<sup>${wrongExp}</sup>`,
+                        isTrue: false,
+                        correctionText: `同底數相乘指數要「相加」，應為 ${base}^(${m + n})`
+                    };
+                }
+            } else if (ruleType === 1) {
+                // 次方再次方：(a^m)^n = a^(m×n)  [常見錯誤：指數相加 m+n]
+                if (isTrue) {
+                    return {
+                        html: `(${base}<sup>${m}</sup>)<sup>${n}</sup> = ${base}<sup>${m * n}</sup>`,
+                        isTrue: true,
+                        correctionText: `次方再次方，指數相乘：${m} × ${n} = ${m * n}`
+                    };
+                } else {
+                    const wrongExp = (m + n === m * n) ? (m * n + 2) : (m + n);
+                    return {
+                        html: `(${base}<sup>${m}</sup>)<sup>${n}</sup> = ${base}<sup>${wrongExp}</sup>`,
+                        isTrue: false,
+                        correctionText: `次方再次方指數要「相乘」，應為 ${base}^(${m * n})`
+                    };
+                }
+            } else if (ruleType === 2) {
+                // 同底數相除：a^big ÷ a^n = a^(big-n)  [常見錯誤：指數相除]
+                const big = m + n + randInt(1, 3);
+                if (isTrue) {
+                    return {
+                        html: `${base}<sup>${big}</sup> ÷ ${base}<sup>${n}</sup> = ${base}<sup>${big - n}</sup>`,
+                        isTrue: true,
+                        correctionText: `同底數相除，指數相減：${big} - ${n} = ${big - n}`
+                    };
+                } else {
+                    return {
+                        html: `${base}<sup>${big}</sup> ÷ ${base}<sup>${n}</sup> = ${base}<sup>${big + n}</sup>`,
+                        isTrue: false,
+                        correctionText: `同底數相除指數要「相減」，應為 ${base}^(${big - n})`
+                    };
+                }
+            } else {
+                // 積的次方或零次方：(2x)^3 = 8x^3 或 a^0 = 1
+                if (Math.random() < 0.5) {
+                    const numBase = randInt(2, 9);
+                    if (isTrue) {
+                        return {
+                            html: `${numBase}<sup>0</sup> + ${numBase}<sup>1</sup> = ${1 + numBase}`,
+                            isTrue: true,
+                            correctionText: `任何非零數的 0 次方皆為 1，1 + ${numBase} = ${1 + numBase}`
+                        };
+                    } else {
+                        return {
+                            html: `${numBase}<sup>0</sup> = 0`,
+                            isTrue: false,
+                            correctionText: `任何非零數的 0 次方等於 1，不是 0！`
+                        };
+                    }
+                } else {
+                    const coeff = pickRandom([2, 3, 4]);
+                    const exp = pickRandom([2, 3]);
+                    const coeffPow = Math.pow(coeff, exp);
+                    if (isTrue) {
+                        return {
+                            html: `(${coeff}x)<sup>${exp}</sup> = ${coeffPow}x<sup>${exp}</sup>`,
+                            isTrue: true,
+                            correctionText: `括號內的係數 ${coeff} 也要一起 ${exp} 次方，得 ${coeffPow}x^${exp}`
+                        };
+                    } else {
+                        return {
+                            html: `(${coeff}x)<sup>${exp}</sup> = ${coeff}x<sup>${exp}</sup>`,
+                            isTrue: false,
+                            correctionText: `係數 ${coeff} 忘記乘方了！應為 ${coeffPow}x^${exp}`
+                        };
+                    }
+                }
+            }
+        }
+
+        // 9. 乘法公式（和平方、差平方、平方差公式）
+        function generateAlgebraIdentity(isTrue) {
+            const type = randInt(0, 2);
+            const k = randInt(2, 7);
+
+            if (type === 0) {
+                // 平方差公式：(a + b)(a - b) = a^2 - b^2
+                if (isTrue) {
+                    return {
+                        html: `(x + ${k})(x - ${k}) = x<sup>2</sup> - ${k * k}`,
+                        isTrue: true,
+                        correctionText: `平方差公式：(x + ${k})(x - ${k}) = x² - ${k * k}`
+                    };
+                } else {
+                    return {
+                        html: `(x + ${k})(x - ${k}) = x<sup>2</sup> + ${k * k}`,
+                        isTrue: false,
+                        correctionText: `平方差公式中間是減號：x² - ${k * k}`
+                    };
+                }
+            } else if (type === 1) {
+                // 和的平方公式：(x + k)^2 = x^2 + 2kx + k^2  [經典錯誤：漏掉 2kx]
+                if (isTrue) {
+                    return {
+                        html: `(x + ${k})<sup>2</sup> = x<sup>2</sup> + ${2 * k}x + ${k * k}`,
+                        isTrue: true,
+                        correctionText: `和的平方公式展開有三項：x² + ${2 * k}x + ${k * k}`
+                    };
+                } else {
+                    return {
+                        html: `(x + ${k})<sup>2</sup> = x<sup>2</sup> + ${k * k}`,
+                        isTrue: false,
+                        correctionText: `展開漏掉中間項 ${2 * k}x 了！應為 x² + ${2 * k}x + ${k * k}`
+                    };
+                }
+            } else {
+                // 差的平方公式：(x - k)^2 = x^2 - 2kx + k^2  [經典錯誤：最後一項寫成 -k^2]
+                if (isTrue) {
+                    return {
+                        html: `(x - ${k})<sup>2</sup> = x<sup>2</sup> - ${2 * k}x + ${k * k}`,
+                        isTrue: true,
+                        correctionText: `差的平方公式：x² - ${2 * k}x + ${k * k}`
+                    };
+                } else {
+                    return {
+                        html: `(x - ${k})<sup>2</sup> = x<sup>2</sup> - ${2 * k}x - ${k * k}`,
+                        isTrue: false,
+                        correctionText: `(-${k})² 為正數，最後一項應為 +${k * k}`
+                    };
+                }
+            }
+        }
+
         function getNextScoreDeltas() {
             const nextGain = (state.positiveStreak + 1) * state.basePoints;
             const nextPenalty = state.negativeStreak === 0 ? 0 : -(state.negativeStreak * state.basePoints);
@@ -849,7 +1458,7 @@
 
                 if (typeof playSound === 'function') playSound('bad');
                 el.equationCard.classList.add('anim-wrong');
-                showFeedbackHint(`✗ 答錯了！正確算式為：${state.currentEquation.correctionText}`, '#E74C3C');
+                showFeedbackHint(`✗ 答錯了！解析：${state.currentEquation.correctionText}`, '#E74C3C');
             }
 
             state.currentEquation = generateEquation();
@@ -905,30 +1514,16 @@
                 el.rightStatValue.style.color = '#F39C12';
             }
 
-            const stageNames = {
-                1: 'Lv.1 基礎加減乘除',
-                2: 'Lv.2 多位數進階',
-                3: 'Lv.3 小數精確運算',
-                4: 'Lv.4 分數約分挑戰'
-            };
-            const currentStage = state.currentEquation.stage;
-            const prefix = state.selectedStage === 'auto' ? '自動進階 · ' : '指定練習 · ';
-            el.currentLevelBadge.textContent = prefix + stageNames[currentStage];
+            const topicInfo = TOPIC_CATALOG.find(t => t.id === state.currentEquation.topicId);
+            const topicLabel = topicInfo ? `${topicInfo.icon} ${topicInfo.name}` : '數學挑戰';
+            const prefix = state.isAutoMode ? '自動進階 · ' : '自訂題庫 · ';
+            el.currentLevelBadge.textContent = prefix + topicLabel;
 
             const { nextGain, nextPenalty } = getNextScoreDeltas();
             el.nextRewardBadge.textContent = `答對 +${nextGain}`;
             el.nextPenaltyBadge.textContent = nextPenalty === 0 ? '答錯歸零' : `答錯 ${nextPenalty}`;
 
             el.equationDisplay.innerHTML = state.currentEquation.html;
-        }
-
-        function selectStage(stageKey) {
-            state.selectedStage = stageKey;
-            document.querySelectorAll('.stage-tab').forEach(btn => {
-                btn.classList.toggle('active', btn.dataset.stage === stageKey);
-            });
-            state.currentEquation = generateEquation();
-            updateUI();
         }
 
         function toggleTimerMode() {
@@ -985,6 +1580,7 @@
             state.totalCorrect = 0;
             state.isGameOver = false;
             el.feedbackHint.classList.remove('show');
+            renderTopicChips();
             state.currentEquation = generateEquation();
             if (state.isTimerMode) {
                 isStarted = true;
