@@ -199,7 +199,7 @@
                         💰 總金幣加成：<strong id="statCoinBonus" class="text-amber-600 dark:text-amber-400">+0%</strong>
                     </span>
                     <span class="px-2.5 py-1 rounded-lg bg-white/70 dark:bg-cocoa-900/80 text-stone-700 dark:text-stone-300">
-                        ⏳ 營業基礎時間：<strong id="statTimeBonus" class="text-amber-600 dark:text-amber-400">60 秒</strong>
+                        ⏳ 客人耐心加成：<strong id="statTimeBonus" class="text-amber-600 dark:text-amber-400">+0%</strong>
                     </span>
                 </div>
             </div>
@@ -264,116 +264,117 @@
         </section>
 
         <!-- 2. 營業中遊戲畫面 -->
-        <section id="gameView" class="hidden flex-1 flex flex-col justify-between p-3 sm:p-4 overflow-hidden">
-            <!-- 局內狀態欄：時間、分數、Combo、暫停 -->
-            <div class="flex items-center justify-between gap-2 bg-cream-50 dark:bg-cocoa-800 px-3.5 py-2 rounded-2xl border border-stone-200 dark:border-cocoa-700 shrink-0">
-                <div class="flex items-center gap-3 sm:gap-4">
-                    <div class="flex items-center gap-1.5">
-                        <span class="text-base">⏱️</span>
-                        <span id="gameTimer" class="text-lg sm:text-xl font-black tabular-nums">60.0s</span>
+        <section id="gameView" class="hidden flex-1 flex flex-col justify-between p-2.5 sm:p-4 overflow-hidden">
+            <!-- 局內狀態欄：出餐進度(50單)、客訴上限(5次)、本局金幣、Combo、暫停 -->
+            <div class="flex items-center justify-between gap-1.5 sm:gap-2 bg-cream-50 dark:bg-cocoa-800 px-3 py-2 rounded-2xl border border-stone-200 dark:border-cocoa-700 shrink-0">
+                <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+                    <div class="flex items-center gap-1" title="今日營業目標：完成 50 份出餐">
+                        <span class="text-sm sm:text-base">🛎️</span>
+                        <span id="gameOrderProgress" class="text-sm sm:text-lg font-black tabular-nums text-emerald-600 dark:text-emerald-400">0/50</span>
                     </div>
-                    <div class="h-5 w-px bg-stone-200 dark:bg-cocoa-700"></div>
+                    <div class="h-4 w-px bg-stone-200 dark:bg-cocoa-700"></div>
+                    <div class="flex items-center gap-1" title="累積 5 次客訴將被迫提早打烊">
+                        <span class="text-sm sm:text-base">💢</span>
+                        <span id="gameComplaints" class="text-sm sm:text-base font-black tabular-nums text-rose-500">0/5</span>
+                    </div>
+                    <div class="h-4 w-px bg-stone-200 dark:bg-cocoa-700"></div>
                     <div class="flex items-center gap-1 text-amber-600 dark:text-amber-400 font-extrabold text-sm sm:text-base">
                         <span>🪙</span>
                         <span id="gameSessionCoins">0</span>
                     </div>
-                    <div class="px-2.5 py-0.5 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 font-black text-xs sm:text-sm">
-                        🔥 <span id="gameCombo">0x</span>
+                    <div class="px-2 py-0.5 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 font-black text-xs sm:text-sm">
+                        🔥<span id="gameCombo">0x</span>
                     </div>
                 </div>
-                <button onclick="pauseGame()" class="px-3 py-1.5 rounded-xl bg-stone-200/80 dark:bg-cocoa-700 hover:bg-stone-300 dark:hover:bg-cocoa-600 text-xs sm:text-sm font-bold transition active:scale-95">
+                <button onclick="pauseGame()" class="px-2.5 py-1.5 rounded-xl bg-stone-200/80 dark:bg-cocoa-700 hover:bg-stone-300 dark:hover:bg-cocoa-600 text-xs sm:text-sm font-bold transition active:scale-95 shrink-0">
                     ⏸️ 暫停
                 </button>
             </div>
 
-            <!-- 上方店面櫃台與客人點餐區（客人走進店裡 ➔ 頭頂思考氣泡 ➔ 拿著甜點離開） -->
-            <div class="my-2 shrink-0 relative rounded-3xl overflow-hidden border border-amber-200/80 dark:border-cocoa-700 bg-gradient-to-b from-amber-100/80 via-orange-50/70 to-amber-200/50 dark:from-cocoa-950 dark:via-cocoa-900 dark:to-cocoa-800 shadow-inner">
+            <!-- 上方店面櫃台與客人點餐區（客人走進店裡 ➔ 頭頂大圖示色彩氣泡 ➔ 拿著甜點離開） -->
+            <div class="my-1.5 shrink-0 relative rounded-3xl overflow-hidden border border-amber-200/80 dark:border-cocoa-700 bg-gradient-to-b from-amber-100/80 via-orange-50/70 to-amber-200/50 dark:from-cocoa-950 dark:via-cocoa-900 dark:to-cocoa-800 shadow-inner">
                 <!-- 店面遮陽棚裝飾條紋 -->
-                <div class="h-3 w-full bg-[repeating-linear-gradient(90deg,#f59e0b_0px,#f59e0b_20px,#fef3c7_20px,#fef3c7_40px)] dark:bg-[repeating-linear-gradient(90deg,#b45309_0px,#b45309_20px,#2a2522_20px,#2a2522_40px)] opacity-85"></div>
+                <div class="h-2.5 w-full bg-[repeating-linear-gradient(90deg,#f59e0b_0px,#f59e0b_20px,#fef3c7_20px,#fef3c7_40px)] dark:bg-[repeating-linear-gradient(90deg,#b45309_0px,#b45309_20px,#2a2522_20px,#2a2522_40px)] opacity-85"></div>
 
-                <!-- 店景標示與左右出入口動線提示 -->
-                <div class="flex items-center justify-between text-[11px] text-stone-600 dark:text-stone-300 px-3 pt-1.5 relative z-20">
+                <!-- 店景標示與打烊急迫度提示 -->
+                <div class="flex items-center justify-between text-[11px] text-stone-600 dark:text-stone-300 px-3 pt-1 relative z-20">
                     <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold flex items-center gap-1">
-                        <span>⬅️ 🚪</span>
-                        <span>取餐出口</span>
+                        <span>⬅️🚪</span>
+                        <span class="hidden sm:inline">取餐出口</span>
                     </span>
-                    <span class="font-bold flex items-center gap-1">
+                    <span id="rushHourBadge" class="font-bold flex items-center gap-1 text-stone-700 dark:text-stone-200">
                         <span id="gameStoreBadgeIcon">🏪</span>
                         <span id="gameStoreBadgeName">甜點店櫃台</span>
                     </span>
                     <span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold flex items-center gap-1">
-                        <span>歡迎光臨</span>
-                        <span>🔔🚪 ⬅️</span>
+                        <span class="hidden sm:inline">歡迎光臨</span>
+                        <span>🔔🚪⬅️</span>
                     </span>
                 </div>
 
                 <!-- 店內背景：左右兩側店門意象與中間櫃台走道 -->
-                <div class="relative px-2 sm:px-3 pt-2 pb-0.5 min-h-[164px] sm:min-h-[176px] flex items-end">
+                <div class="relative px-2 sm:px-3 pt-1.5 pb-0.5 min-h-[188px] sm:min-h-[205px] flex items-end">
                     <!-- 左側出口門框背景 -->
-                    <div class="hidden sm:flex flex-col items-center justify-end w-10 h-28 rounded-t-xl border-x-2 border-t-2 border-amber-400/40 dark:border-cocoa-600/60 bg-amber-200/30 dark:bg-cocoa-950/60 mr-1 shrink-0 pb-1 text-[10px] text-stone-400 font-bold">
+                    <div class="hidden sm:flex flex-col items-center justify-end w-9 h-28 rounded-t-xl border-x-2 border-t-2 border-amber-400/40 dark:border-cocoa-600/60 bg-amber-200/30 dark:bg-cocoa-950/60 mr-1 shrink-0 pb-1 text-[10px] text-stone-400 font-bold">
                         <span>EXIT</span>
                     </div>
 
                     <!-- 客人站立與頭頂思考氣泡容器 -->
                     <div id="ordersContainer" class="flex-1 grid grid-cols-2 sm:grid-cols-4 gap-2 items-end relative z-10">
-                        <!-- 動態生成客人與頭頂思考氣泡 -->
+                        <!-- 動態生成客人與頭頂大圖示思考氣泡 -->
                     </div>
 
-                    <!-- 右側入口店門背景（新客人從此方向走進來） -->
-                    <div class="hidden sm:flex flex-col items-center justify-end w-10 h-28 rounded-t-xl border-x-2 border-t-2 border-amber-400/40 dark:border-cocoa-600/60 bg-amber-200/30 dark:bg-cocoa-950/60 ml-1 shrink-0 pb-1 text-[10px] text-amber-600 dark:text-amber-400 font-bold">
+                    <!-- 右側入口店門背景 -->
+                    <div class="hidden sm:flex flex-col items-center justify-end w-9 h-28 rounded-t-xl border-x-2 border-t-2 border-amber-400/40 dark:border-cocoa-600/60 bg-amber-200/30 dark:bg-cocoa-950/60 ml-1 shrink-0 pb-1 text-[10px] text-amber-600 dark:text-amber-400 font-bold">
                         <span>🔔</span>
                         <span>IN</span>
                     </div>
                 </div>
 
-                <!-- 木質點餐櫃台檯面（含收銀機與展示點心盤裝飾） -->
-                <div class="h-5 w-full bg-gradient-to-b from-amber-600 to-amber-800 dark:from-amber-900 dark:to-stone-950 border-t-2 border-amber-400/70 dark:border-amber-700/70 shadow-md relative z-20 flex items-center justify-between px-4">
-                    <span class="text-[10px] text-amber-200/80 font-bold tracking-wider">COUNTER</span>
-                    <div class="flex items-center gap-3">
-                        <span class="w-10 h-1 rounded-full bg-amber-300/30"></span>
-                        <span class="text-xs -mt-3 drop-shadow">🛎️</span>
-                        <span class="w-10 h-1 rounded-full bg-amber-300/30"></span>
-                    </div>
-                    <span class="text-[10px] text-amber-200/80 font-bold">點擊客人優先服務</span>
+                <!-- 木質點餐櫃台檯面 -->
+                <div class="h-4 w-full bg-gradient-to-b from-amber-600 to-amber-800 dark:from-amber-900 dark:to-stone-950 border-t-2 border-amber-400/70 dark:border-amber-700/70 shadow-md relative z-20 flex items-center justify-between px-4">
+                    <span class="text-[9px] text-amber-200/80 font-bold tracking-wider">COUNTER</span>
+                    <span class="text-xs -mt-2.5 drop-shadow">🛎️</span>
+                    <span class="text-[9px] text-amber-200/80 font-bold">依氣泡顏色由左至右點選</span>
                 </div>
             </div>
 
             <!-- 中間製作台（即時疊層預覽 + 飄字特效區） -->
-            <div class="flex-1 min-h-[140px] relative rounded-3xl bg-gradient-to-b from-cream-50 to-amber-50/70 dark:from-cocoa-800 dark:to-cocoa-950 border-2 border-dashed border-stone-300 dark:border-cocoa-600 flex flex-col items-center justify-center p-3 my-1 overflow-hidden">
+            <div class="flex-1 min-h-[125px] relative rounded-3xl bg-gradient-to-b from-cream-50 to-amber-50/70 dark:from-cocoa-800 dark:to-cocoa-950 border-2 border-dashed border-stone-300 dark:border-cocoa-600 flex flex-col items-center justify-center p-2.5 my-1 overflow-hidden">
                 <!-- 飄字特效容器 -->
                 <div id="floatingTextLayer" class="absolute inset-0 pointer-events-none flex items-center justify-center z-20"></div>
 
                 <!-- 目標訂單提示 -->
-                <div id="targetOrderHint" class="absolute top-2.5 left-3 right-3 flex items-center justify-between text-xs">
-                    <span class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold" id="matchedRecipeLabel">
+                <div id="targetOrderHint" class="absolute top-2 left-3 right-3 flex items-center justify-between text-xs">
+                    <span class="px-2.5 py-0.5 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold truncate max-w-[68%]" id="matchedRecipeLabel">
                         準備製作甜點...
                     </span>
-                    <span id="shieldIndicator" class="hidden px-2 py-0.5 rounded-lg bg-sky-500/20 text-sky-600 dark:text-sky-300 font-bold">
-                        🛡️ 名廚容錯保護中
+                    <span id="shieldIndicator" class="hidden px-2 py-0.5 rounded-lg bg-sky-500/20 text-sky-600 dark:text-sky-300 font-bold shrink-0">
+                        🛡️ 名廚護盾
                     </span>
                 </div>
 
                 <!-- 甜點視覺堆疊展示 -->
-                <div id="assemblyPlate" class="flex flex-col-reverse items-center justify-center mt-4 mb-2 min-h-[96px] w-full">
-                    <div class="text-stone-400 dark:text-stone-500 text-xs sm:text-sm font-medium">請點擊下方原料開始組裝（由下往上疊加）</div>
+                <div id="assemblyPlate" class="flex flex-col-reverse items-center justify-center mt-4 mb-1.5 min-h-[84px] w-full">
+                    <div class="text-stone-400 dark:text-stone-500 text-xs sm:text-sm font-medium">對照客人頭頂的顏色與圖示點擊下方原料</div>
                 </div>
 
                 <!-- 盤子底座 -->
-                <div class="w-44 sm:w-52 h-3 rounded-full bg-stone-300 dark:bg-cocoa-600 shadow-inner"></div>
+                <div class="w-44 sm:w-52 h-2.5 rounded-full bg-stone-300 dark:bg-cocoa-600 shadow-inner"></div>
 
-                <!-- 重做 / 出餐操作鈕 -->
-                <div class="flex items-center gap-3 mt-3 z-10">
-                    <button onclick="clearPlate(true)" class="px-4 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 border border-rose-500/30 text-xs sm:text-sm font-bold transition active:scale-95">
-                        🗑️ 清空重做
+                <!-- 報廢重做 / 出餐操作鈕 -->
+                <div class="flex items-center gap-3 mt-2.5 z-10">
+                    <button onclick="clearPlate(true)" id="discardBtn" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 border border-rose-500/30 text-xs sm:text-sm font-bold transition active:scale-95">
+                        🗑️ 報廢重做 (-🪙5/層)
                     </button>
-                    <button onclick="serveDessert()" id="serveBtn" class="px-6 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-black text-sm sm:text-base shadow-md shadow-emerald-500/25 transition active:scale-95">
+                    <button onclick="serveDessert()" id="serveBtn" class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-black text-sm sm:text-base shadow-md shadow-emerald-500/25 transition active:scale-95">
                         🛎️ 立即出餐
                     </button>
                 </div>
             </div>
 
-            <!-- 下方材料盤（分三類：基底、內餡/醬、裝飾，固定位置好盲按） -->
-            <div class="bg-cream-50 dark:bg-cocoa-950 p-2.5 sm:p-3 rounded-3xl border border-stone-200 dark:border-cocoa-700 shrink-0">
+            <!-- 下方材料盤（高飽和色彩管理 + 圖示與文字） -->
+            <div class="bg-cream-50 dark:bg-cocoa-950 p-2 sm:p-3 rounded-3xl border border-stone-200 dark:border-cocoa-700 shrink-0">
                 <div id="ingredientsGrid" class="grid grid-cols-4 sm:grid-cols-8 gap-1.5 sm:gap-2">
                     <!-- 動態生成材料按鈕 -->
                 </div>
@@ -488,18 +489,21 @@
             <div class="p-5 overflow-y-auto space-y-4">
                 <div class="grid grid-cols-3 gap-2 text-center">
                     <div class="p-3 rounded-2xl bg-stone-100 dark:bg-cocoa-800">
-                        <div class="text-[11px] text-stone-500 dark:text-stone-400">賺取金幣</div>
+                        <div class="text-[11px] text-stone-500 dark:text-stone-400">淨賺金幣</div>
                         <div class="text-lg font-black text-amber-600 dark:text-amber-400 mt-0.5">+<span id="resCoins">0</span></div>
                     </div>
                     <div class="p-3 rounded-2xl bg-stone-100 dark:bg-cocoa-800">
-                        <div class="text-[11px] text-stone-500 dark:text-stone-400">完成訂單</div>
-                        <div class="text-lg font-black text-emerald-600 dark:text-emerald-400 mt-0.5"><span id="resOrders">0</span> 份</div>
+                        <div class="text-[11px] text-stone-500 dark:text-stone-400">完成出餐</div>
+                        <div class="text-lg font-black text-emerald-600 dark:text-emerald-400 mt-0.5"><span id="resOrders">0</span> / 50</div>
                     </div>
                     <div class="p-3 rounded-2xl bg-stone-100 dark:bg-cocoa-800">
                         <div class="text-[11px] text-stone-500 dark:text-stone-400">最高連擊</div>
                         <div class="text-lg font-black text-rose-500 mt-0.5"><span id="resMaxCombo">0</span>x</div>
                     </div>
                 </div>
+
+                <!-- 營業結果狀態說明（完成50單獎金 或 客訴過多提早打烊） -->
+                <div id="resShiftStatusBox" class="p-3 rounded-2xl text-xs sm:text-sm font-bold text-center"></div>
 
                 <!-- 新解鎖食譜或大師晉升通知 -->
                 <div id="resUnlockAlert" class="hidden p-3.5 rounded-2xl bg-amber-500/15 border border-amber-500/40 text-xs sm:text-sm text-amber-800 dark:text-amber-200 font-bold">
@@ -530,37 +534,36 @@
     <script>
         /**
          * ============================================================================
-         * 1. 可擴充靜態設定區（未來要新增食材、食譜、大師階級或商店，只需在此擴充）
+         * 1. 可擴充靜態設定區（高辨識度色彩管理＋合理經營數值平衡）
          * ============================================================================
          */
         const INGREDIENTS = {
-            sponge:    { id: 'sponge',    name: '海綿蛋糕', icon: '🧽', color: 'bg-amber-200 text-amber-950 border-amber-400' },
-            tart:      { id: 'tart',      name: '香酥塔皮', icon: '🥧', color: 'bg-orange-200 text-orange-950 border-orange-400' },
-            chocoBase: { id: 'chocoBase', name: '可可戚風', icon: '🟫', color: 'bg-stone-700 text-amber-100 border-stone-500' },
-            cream:     { id: 'cream',     name: '鮮奶油',   icon: '🍦', color: 'bg-white text-stone-800 border-stone-300' },
-            matcha:    { id: 'matcha',    name: '宇治抹茶', icon: '🍵', color: 'bg-emerald-200 text-emerald-950 border-emerald-400' },
-            custard:   { id: 'custard',   name: '焦糖布丁', icon: '🍮', color: 'bg-yellow-200 text-yellow-950 border-yellow-400' },
-            strawberry:{ id: 'strawberry',name: '新鮮草莓', icon: '🍓', color: 'bg-rose-200 text-rose-950 border-rose-400' },
-            blueberry: { id: 'blueberry', name: '藍莓果醬', icon: '🫐', color: 'bg-indigo-200 text-indigo-950 border-indigo-400' }
+            sponge:    { id: 'sponge',    name: '海綿蛋糕', icon: '🧽', color: 'bg-amber-300 text-amber-950 border-amber-500',   chipColor: 'bg-amber-300 border-amber-500 text-amber-950' },
+            tart:      { id: 'tart',      name: '香酥塔皮', icon: '🥧', color: 'bg-orange-400 text-white border-orange-600',       chipColor: 'bg-orange-400 border-orange-600 text-white' },
+            chocoBase: { id: 'chocoBase', name: '可可戚風', icon: '🍫', color: 'bg-stone-700 text-amber-100 border-stone-900',     chipColor: 'bg-stone-700 border-stone-900 text-amber-100' },
+            cream:     { id: 'cream',     name: '鮮奶油',   icon: '🍦', color: 'bg-slate-100 text-slate-900 border-slate-400',     chipColor: 'bg-slate-100 border-slate-400 text-slate-900' },
+            matcha:    { id: 'matcha',    name: '宇治抹茶', icon: '🍵', color: 'bg-emerald-500 text-white border-emerald-700',     chipColor: 'bg-emerald-500 border-emerald-700 text-white' },
+            custard:   { id: 'custard',   name: '焦糖布丁', icon: '🍮', color: 'bg-yellow-400 text-yellow-950 border-yellow-600',  chipColor: 'bg-yellow-400 border-yellow-600 text-yellow-950' },
+            strawberry:{ id: 'strawberry',name: '新鮮草莓', icon: '🍓', color: 'bg-rose-500 text-white border-rose-700',           chipColor: 'bg-rose-500 border-rose-700 text-white' },
+            blueberry: { id: 'blueberry', name: '藍莓果醬', icon: '🫐', color: 'bg-indigo-500 text-white border-indigo-700',       chipColor: 'bg-indigo-500 border-indigo-700 text-white' }
         };
 
-        // 熟練度等級門檻與加成定義 (Lv.1 ~ Lv.5)
+        // 單局營業常數設定
+        const SHIFT_TARGET_ORDERS = 50;   // 單局最多出餐 50 次即結算
+        const MAX_COMPLAINTS = 5;         // 累積 5 次客訴被迫提早打烊
+        const DISCARD_COST_PER_LAYER = 5; // 報廢每層食材的耗損懲罰金幣
+
+        // 熟練度等級門檻與加成定義 (Lv.1 ~ Lv.5，提高耐玩養成門檻)
         const MASTERY_LEVELS = [
-            { level: 1, title: '學徒',     minCount: 0,  coinBonus: 0,    extraTime: 0,   shield: false, badgeClass: 'bg-stone-200 text-stone-700 dark:bg-cocoa-700 dark:text-stone-300', deco: '' },
-            { level: 2, title: '熟手',     minCount: 4,  coinBonus: 0.15, extraTime: 0,   shield: false, badgeClass: 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300', deco: '🍽️' },
-            { level: 3, title: '職人',     minCount: 10, coinBonus: 0.25, extraTime: 1.0, shield: false, badgeClass: 'bg-sky-500/20 text-sky-700 dark:text-sky-300', deco: '✨' },
-            { level: 4, title: '名廚',     minCount: 20, coinBonus: 0.40, extraTime: 1.5, shield: true,  badgeClass: 'bg-purple-500/20 text-purple-700 dark:text-purple-300', deco: '🌟' },
-            { level: 5, title: '傳奇大師', minCount: 35, coinBonus: 0.60, extraTime: 2.0, shield: true,  badgeClass: 'bg-amber-500/25 text-amber-700 dark:text-amber-300 border border-amber-500/50', deco: '👑' }
+            { level: 1, title: '學徒',     minCount: 0,   coinBonus: 0,    patienceBonus: 0,    shield: false, badgeClass: 'bg-stone-200 text-stone-700 dark:bg-cocoa-700 dark:text-stone-300', deco: '' },
+            { level: 2, title: '熟手',     minCount: 8,   coinBonus: 0.12, patienceBonus: 0.05, shield: false, badgeClass: 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300', deco: '🍽️' },
+            { level: 3, title: '職人',     minCount: 20,  coinBonus: 0.25, patienceBonus: 0.12, shield: false, badgeClass: 'bg-sky-500/20 text-sky-700 dark:text-sky-300', deco: '✨' },
+            { level: 4, title: '名廚',     minCount: 40,  coinBonus: 0.40, patienceBonus: 0.20, shield: true,  badgeClass: 'bg-purple-500/20 text-purple-700 dark:text-purple-300', deco: '🌟' },
+            { level: 5, title: '傳奇大師', minCount: 70,  coinBonus: 0.60, patienceBonus: 0.30, shield: true,  badgeClass: 'bg-amber-500/25 text-amber-700 dark:text-amber-300 border border-amber-500/50', deco: '👑' }
         ];
 
         /**
-         * 食譜資料庫（高擴充性設計：未來新增甜點只需在此陣列新增物件）
-         * unlockRule.type:
-         * - 'starter': 初始解鎖
-         * - 'shop': 在圖鑑花金幣解鎖
-         * - 'master_rank': 達到指定甜點大師階級自動解鎖
-         * - 'recipe_level': 指定前置食譜達到特定熟練度等級解鎖
-         * - 'combo_feat': 單局達成指定 Combo 數自動領悟
+         * 食譜資料庫（重新平衡售價與解鎖金幣門檻）
          */
         const RECIPES_CONFIG = [
             {
@@ -569,7 +572,7 @@
                 icon: '🍰',
                 tier: 'normal',
                 layers: ['sponge', 'cream', 'strawberry'],
-                baseCoins: 35,
+                baseCoins: 14,
                 unlockRule: { type: 'starter', desc: '初始招牌食譜' }
             },
             {
@@ -578,7 +581,7 @@
                 icon: '🥧',
                 tier: 'normal',
                 layers: ['tart', 'custard'],
-                baseCoins: 28,
+                baseCoins: 11,
                 unlockRule: { type: 'starter', desc: '初始招牌食譜' }
             },
             {
@@ -587,8 +590,8 @@
                 icon: '🍵',
                 tier: 'normal',
                 layers: ['sponge', 'matcha', 'cream'],
-                baseCoins: 40,
-                unlockRule: { type: 'shop', cost: 120, desc: '花費 120 金幣購買配方' }
+                baseCoins: 18,
+                unlockRule: { type: 'shop', cost: 450, desc: '花費 450 金幣購買配方' }
             },
             {
                 id: 'choco_berry',
@@ -596,8 +599,8 @@
                 icon: '🍫',
                 tier: 'normal',
                 layers: ['chocoBase', 'cream', 'blueberry'],
-                baseCoins: 45,
-                unlockRule: { type: 'shop', cost: 220, desc: '花費 220 金幣購買配方' }
+                baseCoins: 22,
+                unlockRule: { type: 'shop', cost: 900, desc: '花費 900 金幣購買配方' }
             },
             {
                 id: 'berry_tart_deluxe',
@@ -605,7 +608,7 @@
                 icon: '🍓',
                 tier: 'hidden',
                 layers: ['tart', 'custard', 'strawberry', 'blueberry'],
-                baseCoins: 68,
+                baseCoins: 30,
                 unlockRule: { type: 'recipe_level', targetRecipeId: 'custard_tart', targetLevel: 2, desc: '將「法式焦糖布丁塔」練至 Lv.2 熟手領悟' }
             },
             {
@@ -614,7 +617,7 @@
                 icon: '🌿',
                 tier: 'normal',
                 layers: ['chocoBase', 'matcha', 'strawberry'],
-                baseCoins: 55,
+                baseCoins: 26,
                 unlockRule: { type: 'master_rank', requiredRank: 2, desc: '晉升至「Lv.2 糕點師傅」自動解鎖' }
             },
             {
@@ -623,7 +626,7 @@
                 icon: '☁️',
                 tier: 'hidden',
                 layers: ['sponge', 'cream', 'strawberry', 'cream'],
-                baseCoins: 75,
+                baseCoins: 34,
                 unlockRule: { type: 'recipe_level', targetRecipeId: 'strawberry_shortcake', targetLevel: 3, desc: '將「經典草莓鮮奶油蛋糕」練至 Lv.3 職人領悟' }
             },
             {
@@ -632,8 +635,8 @@
                 icon: '🏰',
                 tier: 'hidden',
                 layers: ['chocoBase', 'custard', 'cream', 'strawberry'],
-                baseCoins: 90,
-                unlockRule: { type: 'combo_feat', targetCombo: 10, desc: '單局營業達成 10 連擊 (Combo) 靈感爆發解鎖' }
+                baseCoins: 42,
+                unlockRule: { type: 'combo_feat', targetCombo: 18, desc: '單局營業達成 18 連擊 (Combo) 靈感爆發解鎖' }
             },
             {
                 id: 'royal_matcha_tart',
@@ -641,7 +644,7 @@
                 icon: '👑',
                 tier: 'normal',
                 layers: ['tart', 'matcha', 'cream', 'blueberry'],
-                baseCoins: 85,
+                baseCoins: 40,
                 unlockRule: { type: 'master_rank', requiredRank: 3, desc: '晉升至「Lv.3 甜點大師」自動解鎖' }
             },
             {
@@ -650,12 +653,12 @@
                 icon: '💎',
                 tier: 'hidden',
                 layers: ['chocoBase', 'custard', 'matcha', 'strawberry', 'blueberry'],
-                baseCoins: 130,
+                baseCoins: 60,
                 unlockRule: { type: 'master_rank', requiredRank: 4, desc: '晉升至「Lv.4 傳奇甜品巨匠」自動解鎖' }
             }
         ];
 
-        // 四階「甜點大師」晉升制度（滿足至少三個等級，且保留彈性擴充門檻）
+        // 四階「甜點大師」晉升制度（重新平衡獎勵與門檻）
         const MASTER_RANKS = [
             {
                 rank: 1,
@@ -666,7 +669,7 @@
                 reqMasteryLevel: 1,
                 rewardCoins: 0,
                 coinMultiplier: 0,
-                bonusTime: 0,
+                patienceBonus: 0,
                 desc: '踏入烘焙世界的第一步，熟悉基本出餐節奏。'
             },
             {
@@ -676,10 +679,10 @@
                 reqUnlocked: 4,
                 reqMasteryCount: 2,
                 reqMasteryLevel: 2,
-                rewardCoins: 250,
+                rewardCoins: 400,
                 coinMultiplier: 0.15,
-                bonusTime: 3,
-                desc: '全品項金幣 +15%、營業基礎時間 +3秒，並解鎖「京都抹茶可可三重奏」！'
+                patienceBonus: 0.08,
+                desc: '全品項金幣 +15%、客人耐心 +8%，並解鎖「京都抹茶可可三重奏」！'
             },
             {
                 rank: 3,
@@ -688,10 +691,10 @@
                 reqUnlocked: 6,
                 reqMasteryCount: 3,
                 reqMasteryLevel: 3,
-                rewardCoins: 600,
+                rewardCoins: 1200,
                 coinMultiplier: 0.30,
-                bonusTime: 6,
-                desc: '全品項金幣 +30%、營業基礎時間 +6秒，並解鎖「皇室宇治金時藍莓塔」！'
+                patienceBonus: 0.16,
+                desc: '全品項金幣 +30%、客人耐心 +16%，並解鎖「皇室宇治金時藍莓塔」！'
             },
             {
                 rank: 4,
@@ -700,21 +703,21 @@
                 reqUnlocked: 8,
                 reqMasteryCount: 4,
                 reqMasteryLevel: 4,
-                rewardCoins: 1500,
+                rewardCoins: 3000,
                 coinMultiplier: 0.50,
-                bonusTime: 10,
-                desc: '最高榮譽！全品項金幣 +50%、營業基礎時間 +10秒，解鎖終極夢幻食譜！'
+                patienceBonus: 0.25,
+                desc: '最高榮譽！全品項金幣 +50%、客人耐心 +25%，解鎖終極夢幻食譜！'
             }
         ];
 
-        // 店面擴充升級項目
+        // 店面擴充升級項目（調整合理投資門檻，讓玩家逐步擴建店面）
         const SHOP_UPGRADES = [
             {
                 id: 'orderSlots',
                 name: '出餐櫃台擴建（同時接單數）',
                 icon: '📋',
                 maxLevel: 2,
-                costs: [200, 550],
+                costs: [800, 2200],
                 descPerLevel: ['同時接 3 張訂單（預覽更充裕）', '同時接 4 張訂單（滿編豪華櫃台）']
             },
             {
@@ -722,23 +725,23 @@
                 name: '精品恒溫展示櫃（售價加成）',
                 icon: '✨',
                 maxLevel: 4,
-                costs: [150, 320, 650, 1200],
+                costs: [600, 1400, 2800, 5000],
                 descPerLevel: ['全甜點售價 +10%', '全甜點售價 +20%', '全甜點售價 +35%', '全甜點售價 +50%']
             },
             {
                 id: 'ovenTimer',
-                name: '雙層旋風專業烤箱（營業時間）',
-                icon: '⏲️',
+                name: '舒適候餐沙發與音樂（客人耐心）',
+                icon: '🛋️',
                 maxLevel: 4,
-                costs: [140, 300, 600, 1100],
-                descPerLevel: ['每局營業時間 +4 秒', '每局營業時間 +8 秒', '每局營業時間 +12 秒', '每局營業時間 +18 秒']
+                costs: [550, 1300, 2600, 4800],
+                descPerLevel: ['客人等待耐心 +10%', '客人等待耐心 +20%', '客人等待耐心 +32%', '客人等待耐心 +45%']
             },
             {
                 id: 'storeAppearance',
                 name: '店面招牌與裝潢升級',
                 icon: '🏪',
                 maxLevel: 3,
-                costs: [180, 450, 1000],
+                costs: [750, 1900, 4200],
                 descPerLevel: ['升級為「溫馨街角甜點屋」(+5%小費)', '升級為「法式精品甜點沙龍」(+12%小費)', '升級為「皇室夢幻甜點殿堂」(+25%小費)']
             }
         ];
@@ -750,16 +753,24 @@
             { icon: '🏰', title: '皇室夢幻甜點殿堂', tipBonus: 0.25 }
         ];
 
-        // 來到櫃台點餐的客人角色造型池
+        // 16 種多元常客陣容
         const CUSTOMER_AVATARS = [
-            { emoji: '👧', title: '女學生',   bg: 'bg-rose-100 dark:bg-rose-950/60 border-rose-300 dark:border-rose-700' },
-            { emoji: '🧑', title: '上班族',   bg: 'bg-sky-100 dark:bg-sky-950/60 border-sky-300 dark:border-sky-700' },
-            { emoji: '👵', title: '慈祥奶奶', bg: 'bg-amber-100 dark:bg-amber-950/60 border-amber-300 dark:border-amber-700' },
-            { emoji: '👱‍♀️', title: '甜點控',   bg: 'bg-purple-100 dark:bg-purple-950/60 border-purple-300 dark:border-purple-700' },
-            { emoji: '🧔', title: '美食家',   bg: 'bg-emerald-100 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-700' },
-            { emoji: '👩‍🎨', title: '插畫家',   bg: 'bg-orange-100 dark:bg-orange-950/60 border-orange-300 dark:border-orange-700' },
+            { emoji: '👧', title: '女學生',     bg: 'bg-rose-100 dark:bg-rose-950/60 border-rose-300 dark:border-rose-700' },
+            { emoji: '👦', title: '男高中生',   bg: 'bg-blue-100 dark:bg-blue-950/60 border-blue-300 dark:border-blue-700' },
+            { emoji: '🧑', title: '上班族',     bg: 'bg-sky-100 dark:bg-sky-950/60 border-sky-300 dark:border-sky-700' },
+            { emoji: '👩‍💼', title: '粉領OL',     bg: 'bg-pink-100 dark:bg-pink-950/60 border-pink-300 dark:border-pink-700' },
+            { emoji: '👵', title: '慈祥奶奶',   bg: 'bg-amber-100 dark:bg-amber-950/60 border-amber-300 dark:border-amber-700' },
+            { emoji: '👴', title: '散步爺爺',   bg: 'bg-stone-100 dark:bg-stone-800 border-stone-300 dark:border-stone-600' },
+            { emoji: '👱‍♀️', title: '甜點網美',   bg: 'bg-purple-100 dark:bg-purple-950/60 border-purple-300 dark:border-purple-700' },
+            { emoji: '🧔', title: '美食評論家', bg: 'bg-emerald-100 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-700' },
+            { emoji: '👩‍🎨', title: '插畫家',     bg: 'bg-orange-100 dark:bg-orange-950/60 border-orange-300 dark:border-orange-700' },
+            { emoji: '🧑‍🍳', title: '同業主廚',   bg: 'bg-yellow-100 dark:bg-yellow-950/60 border-yellow-300 dark:border-yellow-700' },
+            { emoji: '👩‍⚕️', title: '值班護理師', bg: 'bg-teal-100 dark:bg-teal-950/60 border-teal-300 dark:border-teal-700' },
+            { emoji: '🕵️', title: '神秘偵探',   bg: 'bg-slate-200 dark:bg-slate-800 border-slate-400 dark:border-slate-600' },
+            { emoji: '👸', title: '優雅千金',   bg: 'bg-fuchsia-100 dark:bg-fuchsia-950/60 border-fuchsia-300 dark:border-fuchsia-700' },
+            { emoji: '🧙‍♂️', title: '旅行魔術師', bg: 'bg-indigo-100 dark:bg-indigo-950/60 border-indigo-300 dark:border-indigo-700' },
             { emoji: '🦊', title: '小狐狸常客', bg: 'bg-amber-200 dark:bg-amber-900/60 border-amber-400 dark:border-amber-600' },
-            { emoji: '🐱', title: '貓咪紳士', bg: 'bg-stone-200 dark:bg-stone-800 border-stone-400 dark:border-stone-600' }
+            { emoji: '🐱', title: '貓咪紳士',   bg: 'bg-neutral-200 dark:bg-neutral-800 border-neutral-400 dark:border-neutral-600' }
         ];
 
         /**
@@ -767,13 +778,13 @@
          * 2. 存檔管理與 Web Audio 合成音效引擎
          * ============================================================================
          */
-        const SAVE_KEY = 'dessert_rush_master_save_v1';
+        const SAVE_KEY = 'dessert_rush_master_save_v2';
 
         let playerSave = {
-            version: '1.0',
+            version: '2.0',
             theme: 'dark',
             sound: true,
-            coins: 100, // 初始給 100 金幣體驗
+            coins: 80, // 初始啟動資金
             highScore: 0,
             masterRank: 1,
             storeUpgrades: {
@@ -881,11 +892,11 @@
             return 1 + rankInfo.coinMultiplier + displayBonus + tipBonus;
         }
 
-        function getSessionDuration() {
+        function getPatienceMultiplier() {
             const rankInfo = MASTER_RANKS.find(r => r.rank === playerSave.masterRank) || MASTER_RANKS[0];
-            const ovenBonuses = [0, 4, 8, 12, 18];
-            const ovenBonus = ovenBonuses[playerSave.storeUpgrades.ovenTimer] || 0;
-            return 60 + rankInfo.bonusTime + ovenBonus;
+            const sofaBonuses = [0, 0.10, 0.20, 0.32, 0.45];
+            const sofaBonus = sofaBonuses[playerSave.storeUpgrades.ovenTimer] || 0;
+            return 1 + rankInfo.patienceBonus + sofaBonus;
         }
 
         function getMaxOrderSlots() {
@@ -996,7 +1007,8 @@
             document.getElementById('statOrderSlots').textContent = `${getMaxOrderSlots()} 張`;
             const bonusPct = Math.round((getTotalCoinMultiplier() - 1) * 100);
             document.getElementById('statCoinBonus').textContent = `+${bonusPct}%`;
-            document.getElementById('statTimeBonus').textContent = `${getSessionDuration()} 秒`;
+            const patiencePct = Math.round((getPatienceMultiplier() - 1) * 100);
+            document.getElementById('statTimeBonus').textContent = `+${patiencePct}%`;
 
             // 檢查是否有可晉升大師或可購買新食譜提示紅點
             const canPromote = canPromoteMaster();
@@ -1090,7 +1102,7 @@
                                 <div class="h-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all" style="width: ${progressPct}%"></div>
                             </div>
                             <div class="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold mt-1.5">
-                                當前加成：售價 +${Math.round(current.coinBonus * 100)}% ${current.extraTime > 0 ? `｜出餐 +${current.extraTime}秒` : ''} ${current.shield ? '｜🛡️容錯保護' : ''}
+                                當前加成：售價 +${Math.round(current.coinBonus * 100)}% ${current.patienceBonus > 0 ? `｜客人耐心 +${Math.round(current.patienceBonus * 100)}%` : ''} ${current.shield ? '｜🛡️容錯保護' : ''}
                             </div>
                         </div>
                     `;
@@ -1305,15 +1317,16 @@
 
         /**
          * ============================================================================
-         * 5. 核心營業出餐遊戲迴圈與互動邏輯
+         * 5. 核心營業出餐遊戲迴圈與互動邏輯（50單結算＋越接近打烊客人越急＋報廢扣錢）
          * ============================================================================
          */
         let gameState = {
             active: false,
             paused: false,
-            timeLeft: 60,
             sessionCoins: 0,
             ordersServed: 0,
+            totalSpawned: 0,
+            complaints: 0,
             combo: 0,
             maxCombo: 0,
             orders: [],
@@ -1331,10 +1344,10 @@
             Object.values(INGREDIENTS).forEach(ing => {
                 const btn = document.createElement('button');
                 btn.onclick = () => addIngredient(ing.id);
-                btn.className = `py-2.5 px-1.5 rounded-2xl border-2 font-extrabold text-xs sm:text-sm flex flex-col items-center justify-center gap-0.5 shadow-sm transition active:scale-90 ${ing.color}`;
+                btn.className = `py-2.5 px-1 rounded-2xl border-2 font-black text-xs sm:text-sm flex flex-col items-center justify-center gap-0.5 shadow-sm transition active:scale-90 ${ing.color}`;
                 btn.innerHTML = `
-                    <span class="text-xl sm:text-2xl leading-none">${ing.icon}</span>
-                    <span class="truncate max-w-full text-[11px] sm:text-xs">${ing.name}</span>
+                    <span class="text-2xl sm:text-3xl leading-none drop-shadow-xs">${ing.icon}</span>
+                    <span class="truncate max-w-full text-[11px] sm:text-xs mt-0.5">${ing.name}</span>
                 `;
                 grid.appendChild(btn);
             });
@@ -1342,13 +1355,13 @@
 
         function startGame() {
             SFX.tap();
-            const duration = getSessionDuration();
             gameState = {
                 active: true,
                 paused: false,
-                timeLeft: duration,
                 sessionCoins: 0,
                 ordersServed: 0,
+                totalSpawned: 0,
+                complaints: 0,
                 combo: 0,
                 maxCombo: 0,
                 orders: [],
@@ -1361,8 +1374,10 @@
             };
 
             const storeInfo = STORE_APPEARANCE_NAMES[playerSave.storeUpgrades.storeAppearance] || STORE_APPEARANCE_NAMES[0];
-            document.getElementById('gameStoreBadgeIcon').textContent = storeInfo.icon;
-            document.getElementById('gameStoreBadgeName').textContent = `${storeInfo.title} 櫃台`;
+            const rushBadge = document.getElementById('rushHourBadge');
+            if (rushBadge) {
+                rushBadge.innerHTML = `<span id="gameStoreBadgeIcon">${storeInfo.icon}</span><span id="gameStoreBadgeName">${storeInfo.title}</span>`;
+            }
 
             document.getElementById('lobbyView').classList.add('hidden');
             document.getElementById('gameView').classList.remove('hidden');
@@ -1377,16 +1392,22 @@
             gameState.timerInterval = setInterval(gameTick, 100);
         }
 
+        // 計算打烊緊迫倍率：越接近 50 單打烊，客人越急（1.0x -> 1.95x 耐心消耗速度）
+        function getClosingUrgencyMultiplier() {
+            const progress = gameState.ordersServed / SHIFT_TARGET_ORDERS;
+            return 1 + progress * 0.95;
+        }
+
         function gameTick() {
             if (!gameState.active || gameState.paused) return;
 
-            gameState.timeLeft = Math.max(0, +(gameState.timeLeft - 0.1).toFixed(1));
+            const urgency = getClosingUrgencyMultiplier();
 
-            // 更新每張訂單的客人耐心條（僅計算還在等待中的客人）
+            // 更新每張訂單的客人耐心條（越接近打烊消耗越快）
             let expiredOrders = [];
             gameState.orders.forEach(ord => {
                 if (ord.status !== 'waiting') return;
-                ord.patience -= 0.1;
+                ord.patience -= 0.1 * urgency;
                 if (ord.patience <= 0) {
                     expiredOrders.push(ord);
                 }
@@ -1394,14 +1415,23 @@
 
             if (expiredOrders.length > 0) {
                 gameState.combo = 0;
+                gameState.complaints += expiredOrders.length;
                 SFX.error();
-                spawnFloatingText('⏰ 客人等太久搖頭離開了！連擊中斷', 'text-rose-500');
+                spawnFloatingText(`💢 客訴 +1！(${gameState.complaints}/${MAX_COMPLAINTS})`, 'text-rose-500');
                 expiredOrders.forEach(ord => {
                     ord.status = 'leaving_sad';
                 });
                 renderOrders();
+                updateGameHUD();
+
+                if (gameState.complaints >= MAX_COMPLAINTS) {
+                    setTimeout(() => endGame(false, 'complaints'), 500);
+                    return;
+                }
+
                 // 播放完轉身離開動畫後移除該客人並補進新客人
                 setTimeout(() => {
+                    if (!gameState.active) return;
                     gameState.orders = gameState.orders.filter(o => o.status !== 'leaving_sad');
                     fillOrdersToMax();
                 }, 520);
@@ -1409,10 +1439,6 @@
 
             updateGameHUD();
             updateOrdersPatienceUI();
-
-            if (gameState.timeLeft <= 0) {
-                endGame(false);
-            }
         }
 
         // 僅更新等待中客人的耐心進度條與表情，避免每 0.1 秒重繪整張 DOM 打斷進出店動畫
@@ -1426,7 +1452,7 @@
                 const pct = Math.max(0, Math.min(100, (ord.patience / ord.maxPatience) * 100));
                 barEl.style.width = `${pct}%`;
                 barEl.className = `h-full transition-all duration-100 ${pct > 50 ? 'bg-emerald-500' : pct > 25 ? 'bg-amber-500' : 'bg-rose-500'}`;
-                moodEl.textContent = pct > 50 ? ord.customer.emoji : pct > 25 ? '😅' : '💦';
+                moodEl.textContent = pct > 50 ? ord.customer.emoji : pct > 25 ? '😅' : '😡';
             });
         }
 
@@ -1434,7 +1460,8 @@
             const maxSlots = getMaxOrderSlots();
             const unlockedPool = RECIPES_CONFIG.filter(r => playerSave.recipes[r.id]?.unlocked);
 
-            while (gameState.orders.length < maxSlots) {
+            // 最多只會產生到達成 50 單所需的客人數量
+            while (gameState.orders.length < maxSlots && (gameState.ordersServed + gameState.orders.length) < SHIFT_TARGET_ORDERS) {
                 const recipe = unlockedPool[Math.floor(Math.random() * unlockedPool.length)];
                 const st = playerSave.recipes[recipe.id];
                 const { current } = getMasteryLevelInfo(st.count);
@@ -1444,8 +1471,9 @@
                 const customerPool = availCustomers.length > 0 ? availCustomers : CUSTOMER_AVATARS;
                 const customer = customerPool[Math.floor(Math.random() * customerPool.length)];
 
-                // 複雜層數給予多一點耐心時間
-                const basePatience = 16 + recipe.layers.length * 3;
+                // 基礎耐心受店面沙發與熟練度加成
+                const patienceMult = getPatienceMultiplier() * (1 + current.patienceBonus);
+                const basePatience = (15 + recipe.layers.length * 3) * patienceMult;
                 const newUid = gameState.orderUidCounter++;
                 gameState.orders.push({
                     uid: newUid,
@@ -1487,7 +1515,7 @@
         function renderOrders() {
             const container = document.getElementById('ordersContainer');
             const slots = getMaxOrderSlots();
-            container.className = `flex-1 grid gap-2 items-end relative z-10 ${slots <= 2 ? 'grid-cols-2' : slots === 3 ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-4'}`;
+            container.className = `flex-1 grid gap-1.5 sm:gap-2 items-end relative z-10 ${slots <= 2 ? 'grid-cols-2' : slots === 3 ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2 sm:grid-cols-4'}`;
             container.innerHTML = '';
 
             gameState.orders.forEach(ord => {
@@ -1500,73 +1528,72 @@
                 const pct = Math.max(0, Math.min(100, (ord.patience / ord.maxPatience) * 100));
                 const barColor = pct > 50 ? 'bg-emerald-500' : pct > 25 ? 'bg-amber-500' : 'bg-rose-500';
                 const isMasterRecipe = ord.masteryInfo.level >= 3;
-                const customerMood = isLeavingHappy ? '🤩' : isLeavingSad ? '😞' : (pct > 50 ? ord.customer.emoji : pct > 25 ? '😅' : '💦');
+                const customerMood = isLeavingHappy ? '🤩' : isLeavingSad ? '😡' : (pct > 50 ? ord.customer.emoji : pct > 25 ? '😅' : '😡');
 
-                // 決定進場、站立等待、拿著產品離開的動畫 class
                 let motionClass = '';
                 if (isEntering) motionClass = 'animate-walk-in';
                 else if (isLeavingHappy) motionClass = 'animate-walk-out-happy pointer-events-none';
                 else if (isLeavingSad) motionClass = 'animate-walk-out-sad pointer-events-none';
 
-                // 頭頂思考氣泡內的配方步驟（由下往上顯示順序）
-                const layersBadge = recipe.layers.map((lid, idx) => {
+                // 頭頂思考氣泡：進一步放大色彩方塊與食材圖示，手機上一眼就能看清！
+                const layersChips = recipe.layers.map((lid, idx) => {
                     const ing = INGREDIENTS[lid];
                     const isDone = isSelected && gameState.currentPlate[idx] === lid;
-                    return `<span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] sm:text-[11px] font-bold transition-colors ${isDone ? 'bg-emerald-500 text-white shadow-xs' : 'bg-stone-100 dark:bg-cocoa-900 text-stone-700 dark:text-stone-200'}">${ing.icon}${ing.name}</span>`;
-                }).join('<span class="text-[9px] text-stone-400">➔</span>');
+                    return `
+                        <div class="relative w-11 h-11 sm:w-12 sm:h-12 rounded-2xl border-2 flex items-center justify-center text-2xl sm:text-3xl shadow-sm transition-transform ${ing.chipColor} ${isDone ? 'ring-2 ring-emerald-400 scale-95 opacity-55' : ''}">
+                            <span class="leading-none drop-shadow-xs">${ing.icon}</span>
+                            ${isDone ? '<span class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-emerald-500 text-white text-[10px] flex items-center justify-center font-black shadow">✓</span>' : ''}
+                        </div>
+                    `;
+                }).join('');
 
-                // 客人與頭頂思考氣泡組合容器
                 const slotDiv = document.createElement('div');
                 slotDiv.onclick = () => selectOrder(ord.uid);
                 slotDiv.className = `cursor-pointer flex flex-col items-center justify-end transition-transform select-none ${motionClass} ${isSelected ? 'scale-[1.02] z-10' : 'opacity-95 hover:opacity-100'}`;
 
-                // 氣泡區塊：走進店裡站定位後顯示點餐氣泡；拿到餐點後變成「謝謝美味甜點！」感謝氣泡
                 let bubbleHtml = '';
                 if (isLeavingHappy) {
                     bubbleHtml = `
                         <div class="mb-2 px-3 py-1.5 rounded-2xl bg-emerald-500 text-white font-black text-xs shadow-lg flex items-center gap-1 animate-bounce">
-                            <span>太棒了！謝謝</span>
+                            <span>超好吃！謝謝</span>
                             <span>💖</span>
                         </div>
                     `;
                 } else if (isLeavingSad) {
                     bubbleHtml = `
-                        <div class="mb-2 px-2.5 py-1 rounded-2xl bg-rose-500 text-white font-bold text-[11px] shadow">
-                            等太久先走囉...
+                        <div class="mb-2 px-2.5 py-1 rounded-2xl bg-rose-600 text-white font-bold text-[11px] shadow">
+                            💢 等太久不買了！
                         </div>
                     `;
                 } else {
                     bubbleHtml = `
-                        <!-- 浮現在客人頭腦上方的思考點餐氣泡 -->
-                        <div class="w-full relative rounded-2xl p-2 border-2 transition-all animate-bubble-float ${
+                        <!-- 浮現在客人頭腦上方的高辨識度色彩大圖示氣泡 -->
+                        <div class="w-full relative rounded-2xl p-2 sm:p-2.5 border-2 transition-all animate-bubble-float ${
                             isSelected
-                                ? 'bg-white dark:bg-cocoa-800 border-amber-500 shadow-lg ring-2 ring-amber-400/30'
+                                ? 'bg-white dark:bg-cocoa-800 border-amber-500 shadow-lg ring-2 ring-amber-400/35'
                                 : isMasterRecipe
                                     ? 'bg-white/95 dark:bg-cocoa-800/95 border-amber-400/60 shadow-sm'
                                     : 'bg-white/90 dark:bg-cocoa-800/90 border-stone-200 dark:border-cocoa-600 shadow-sm'
                         }">
-                            <!-- 氣泡頂部：甜點名稱與熟練度 -->
-                            <div class="flex items-center justify-between gap-1">
-                                <div class="flex items-center gap-1 min-w-0">
-                                    <span class="text-sm sm:text-base shrink-0">${recipe.icon}</span>
-                                    <span class="font-extrabold text-[11px] sm:text-xs truncate text-stone-800 dark:text-cream-50">${recipe.name}</span>
-                                </div>
-                                <span class="text-[9px] sm:text-[10px] font-black px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-600 dark:text-amber-300 shrink-0">
+                            <!-- 氣泡頂部：成品圖示與等級標章 -->
+                            <div class="flex items-center justify-between gap-1 mb-1.5">
+                                <span class="text-lg sm:text-xl leading-none">${recipe.icon}</span>
+                                <span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-300">
                                     Lv.${ord.masteryInfo.level}
                                 </span>
                             </div>
 
-                            <!-- 氣泡中間：材料順序 -->
-                            <div class="flex flex-wrap items-center justify-center gap-0.5 mt-1">
-                                ${layersBadge}
+                            <!-- 氣泡中間：超大色彩方塊＋食材圖示（由左至右依序點擊） -->
+                            <div class="flex flex-wrap items-center justify-center gap-1.5">
+                                ${layersChips}
                             </div>
 
                             <!-- 氣泡底部：客人耐心條 -->
-                            <div class="w-full h-1.5 rounded-full bg-stone-200 dark:bg-cocoa-700 overflow-hidden mt-1.5">
+                            <div class="w-full h-1.5 rounded-full bg-stone-200 dark:bg-cocoa-700 overflow-hidden mt-2">
                                 <div id="patience-bar-${ord.uid}" class="h-full ${barColor} transition-all duration-100" style="width: ${pct}%"></div>
                             </div>
 
-                            <!-- 思考氣泡連向客人頭腦的兩顆小圓點 -->
+                            <!-- 思考氣泡連向客人頭腦的小圓點 -->
                             <div class="flex flex-col items-center mt-1 -mb-4 pointer-events-none">
                                 <span class="w-2.5 h-2.5 rounded-full bg-white dark:bg-cocoa-800 border border-stone-300 dark:border-cocoa-600"></span>
                                 <span class="w-1.5 h-1.5 rounded-full bg-white dark:bg-cocoa-800 border border-stone-300 dark:border-cocoa-600 mt-0.5"></span>
@@ -1578,19 +1605,18 @@
                 slotDiv.innerHTML = `
                     ${bubbleHtml}
 
-                    <!-- 站在櫃台前的客人角色（出餐後手上會捧著剛做好的甜點離開） -->
+                    <!-- 站在櫃台前的客人角色 -->
                     <div class="mt-2.5 flex flex-col items-center ${!isEntering && !isLeavingHappy && !isLeavingSad ? 'animate-customer-idle' : ''}">
                         <div class="relative w-11 h-11 sm:w-12 sm:h-12 rounded-full border-2 flex items-center justify-center text-2xl sm:text-3xl shadow-md transition-transform ${ord.customer.bg} ${isSelected ? 'ring-2 ring-amber-400 scale-105' : ''}">
                             <span id="customer-mood-${ord.uid}">${customerMood}</span>
                             ${isSelected ? '<span class="absolute -top-1.5 -right-1.5 text-xs bg-amber-500 text-white rounded-full w-4 h-4 flex items-center justify-center shadow">★</span>' : ''}
                             ${isLeavingHappy ? `
-                                <!-- 客人手上拿著剛做好的甜點產品 -->
                                 <span class="absolute -bottom-1 -left-3 text-xl sm:text-2xl bg-white dark:bg-cocoa-800 rounded-full p-0.5 border border-amber-400 shadow-md animate-bounce">
                                     ${ord.servedIcon}
                                 </span>
                             ` : ''}
                         </div>
-                        <span class="text-[10px] font-bold px-2 py-0.2 rounded-t-md bg-stone-800/75 text-cream-50 -mt-1 z-10">
+                        <span class="text-[10px] font-bold px-2 py-0.2 rounded-t-md bg-stone-800/80 text-cream-50 -mt-1 z-10">
                             ${ord.customer.title}
                         </span>
                     </div>
@@ -1647,17 +1673,22 @@
 
         function renderAssemblyPlate() {
             const plate = document.getElementById('assemblyPlate');
+            const discardBtn = document.getElementById('discardBtn');
             if (gameState.currentPlate.length === 0) {
-                plate.innerHTML = '<div class="text-stone-400 dark:text-stone-500 text-xs sm:text-sm font-medium">請點擊下方原料開始組裝（由下往上疊加）</div>';
+                plate.innerHTML = '<div class="text-stone-400 dark:text-stone-500 text-xs sm:text-sm font-medium">對照客人頭頂的顏色與圖示點擊下方原料</div>';
+                discardBtn.textContent = '🗑️ 報廢重做';
                 return;
             }
+            const penalty = gameState.currentPlate.length * DISCARD_COST_PER_LAYER;
+            discardBtn.textContent = `🗑️ 報廢重做 (-🪙${penalty})`;
+
             plate.innerHTML = '';
             gameState.currentPlate.forEach((ingId, idx) => {
                 const ing = INGREDIENTS[ingId];
                 const layerDiv = document.createElement('div');
                 layerDiv.className = `px-5 py-1.5 rounded-2xl border-2 font-extrabold text-xs sm:text-sm flex items-center gap-1.5 shadow-sm -mb-1 animate-bounce-short ${ing.color}`;
                 layerDiv.style.zIndex = idx + 1;
-                layerDiv.innerHTML = `<span>${ing.icon}</span><span>${ing.name}</span>`;
+                layerDiv.innerHTML = `<span class="text-base sm:text-lg">${ing.icon}</span><span>${ing.name}</span>`;
                 plate.appendChild(layerDiv);
             });
         }
@@ -1681,8 +1712,10 @@
         function clearPlate(byUser = false) {
             if (byUser && gameState.currentPlate.length > 0) {
                 SFX.clear();
+                const wastePenalty = gameState.currentPlate.length * DISCARD_COST_PER_LAYER;
+                gameState.sessionCoins = Math.max(0, gameState.sessionCoins - wastePenalty);
                 gameState.combo = 0;
-                spawnFloatingText('🗑️ 已清空製作台（連擊重置）', 'text-stone-400');
+                spawnFloatingText(`🗑️ 報廢食材懲罰 -🪙${wastePenalty}（連擊重置）`, 'text-rose-500');
                 updateGameHUD();
             }
             gameState.currentPlate = [];
@@ -1711,14 +1744,16 @@
 
             if (!matchedOrder) {
                 SFX.error();
+                const wastePenalty = gameState.currentPlate.length * DISCARD_COST_PER_LAYER;
+                gameState.sessionCoins = Math.max(0, gameState.sessionCoins - wastePenalty);
                 gameState.combo = 0;
-                spawnFloatingText('❌ 配方順序不對！連擊中斷', 'text-rose-500');
+                spawnFloatingText(`❌ 送錯餐報廢 -🪙${wastePenalty}！連擊中斷`, 'text-rose-500');
                 clearPlate(false);
                 updateGameHUD();
                 return;
             }
 
-            // 出餐成功！計算收益、Combo、熟練度與時間獎勵
+            // 出餐成功！計算收益、Combo、熟練度
             const recipe = RECIPES_CONFIG.find(r => r.id === matchedOrder.recipeId);
             const st = playerSave.recipes[recipe.id];
             const prevLevel = st.level;
@@ -1733,21 +1768,14 @@
             if (gameState.combo > gameState.maxCombo) gameState.maxCombo = gameState.combo;
 
             // 計算金幣：基礎價 * (1 + 食譜熟練加成) * 商店與大師總倍率 * Combo倍率
-            const comboMult = 1 + Math.min(1.5, (gameState.combo - 1) * 0.1);
+            const comboMult = 1 + Math.min(1.0, (gameState.combo - 1) * 0.05);
             const earnedCoins = Math.round(recipe.baseCoins * (1 + newMastery.coinBonus) * getTotalCoinMultiplier() * comboMult);
             gameState.sessionCoins += earnedCoins;
-
-            // 時間獎勵：極速出餐（耐心剩餘 > 70%）+ 熟練職人以上時間獎勵
-            const isFast = (matchedOrder.patience / matchedOrder.maxPatience) > 0.7;
-            const timeGain = (isFast ? 1.5 : 0.5) + newMastery.extraTime;
-            gameState.timeLeft = Math.min(getSessionDuration() + 15, +(gameState.timeLeft + timeGain).toFixed(1));
 
             SFX.serve();
             if (navigator.vibrate) navigator.vibrate([15, 30, 15]);
 
-            let floatMsg = `${recipe.icon} +🪙${earnedCoins} (${gameState.combo}x)`;
-            if (timeGain >= 1.5) floatMsg += ` ⏱️+${timeGain}s`;
-            spawnFloatingText(floatMsg, 'text-emerald-500 dark:text-emerald-400');
+            spawnFloatingText(`${recipe.icon} +🪙${earnedCoins} (${gameState.combo}x)`, 'text-emerald-500 dark:text-emerald-400');
 
             if (newMastery.level > prevLevel) {
                 setTimeout(() => {
@@ -1756,19 +1784,25 @@
                 }, 250);
             }
 
-            // 讓客人露出開心表情並拿著做好的甜點走出店門，動畫結束後補進下一位新客人
+            // 讓客人露出開心表情並拿著做好的甜點走出店門
             const servedUid = matchedOrder.uid;
             matchedOrder.status = 'leaving_happy';
             matchedOrder.servedIcon = recipe.icon;
 
-            // 預先將目標切換到下一位等待中的客人
             const nextWaiting = gameState.orders.find(o => o.uid !== servedUid && (o.status === 'waiting' || o.status === 'entering'));
             gameState.selectedOrderUid = nextWaiting ? nextWaiting.uid : null;
 
             clearPlate(false);
             updateGameHUD();
 
+            // 達成 50 次出餐目標，結束營業並發放全數完成額外獎金！
+            if (gameState.ordersServed >= SHIFT_TARGET_ORDERS) {
+                setTimeout(() => endGame(false, 'completed'), 620);
+                return;
+            }
+
             setTimeout(() => {
+                if (!gameState.active) return;
                 gameState.orders = gameState.orders.filter(o => o.uid !== servedUid);
                 fillOrdersToMax();
             }, 620);
@@ -1784,12 +1818,24 @@
         }
 
         function updateGameHUD() {
-            const timerEl = document.getElementById('gameTimer');
-            timerEl.textContent = `${gameState.timeLeft.toFixed(1)}s`;
-            timerEl.className = `text-lg sm:text-xl font-black tabular-nums ${gameState.timeLeft <= 10 ? 'text-rose-500 animate-pulse' : 'text-stone-800 dark:text-cream-50'}`;
+            document.getElementById('gameOrderProgress').textContent = `${gameState.ordersServed}/${SHIFT_TARGET_ORDERS}`;
+            const compEl = document.getElementById('gameComplaints');
+            compEl.textContent = `${gameState.complaints}/${MAX_COMPLAINTS}`;
+            compEl.className = `text-sm sm:text-base font-black tabular-nums ${gameState.complaints >= MAX_COMPLAINTS - 1 ? 'text-rose-500 animate-pulse' : 'text-rose-500'}`;
 
             document.getElementById('gameSessionCoins').textContent = gameState.sessionCoins.toLocaleString();
             document.getElementById('gameCombo').textContent = `${gameState.combo}x`;
+
+            // 越接近 50 單打烊，上方顯示接近打烊高峰提示
+            const rushBadge = document.getElementById('rushHourBadge');
+            const storeInfo = STORE_APPEARANCE_NAMES[playerSave.storeUpgrades.storeAppearance] || STORE_APPEARANCE_NAMES[0];
+            if (gameState.ordersServed >= 40) {
+                rushBadge.innerHTML = `<span class="text-rose-500 animate-pulse">🔥 接近打烊！客人超急</span>`;
+            } else if (gameState.ordersServed >= 25) {
+                rushBadge.innerHTML = `<span class="text-amber-600 dark:text-amber-400">⚡ 尖峰時段加速中</span>`;
+            } else {
+                rushBadge.innerHTML = `<span>${storeInfo.icon}</span><span>${storeInfo.title}</span>`;
+            }
         }
 
         function pauseGame() {
@@ -1803,10 +1849,17 @@
             document.getElementById('pauseModal').classList.add('hidden');
         }
 
-        function endGame(manualQuit = false) {
+        function endGame(manualQuit = false, reason = 'manual') {
             gameState.active = false;
             clearInterval(gameState.timerInterval);
             document.getElementById('pauseModal').classList.add('hidden');
+
+            // 順利出完 50 道提供 +25% 額外完成獎勵！
+            let completionBonus = 0;
+            if (reason === 'completed' && gameState.sessionCoins > 0) {
+                completionBonus = Math.round(gameState.sessionCoins * 0.25);
+                gameState.sessionCoins += completionBonus;
+            }
 
             // 結算金幣與最高分
             playerSave.coins += gameState.sessionCoins;
@@ -1823,6 +1876,18 @@
             document.getElementById('resCoins').textContent = gameState.sessionCoins.toLocaleString();
             document.getElementById('resOrders').textContent = gameState.ordersServed;
             document.getElementById('resMaxCombo').textContent = gameState.maxCombo;
+
+            const statusBox = document.getElementById('resShiftStatusBox');
+            if (reason === 'completed') {
+                statusBox.className = 'p-3 rounded-2xl text-xs sm:text-sm font-bold text-center bg-emerald-500/15 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300';
+                statusBox.innerHTML = `🎊 圓滿完成 50 份出餐！獲得全勤額外獎金 +🪙 ${completionBonus.toLocaleString()}！`;
+            } else if (reason === 'complaints') {
+                statusBox.className = 'p-3 rounded-2xl text-xs sm:text-sm font-bold text-center bg-rose-500/15 border border-rose-500/40 text-rose-700 dark:text-rose-300';
+                statusBox.innerHTML = `💢 累積客訴達 ${MAX_COMPLAINTS} 次，店面被迫提早打烊！`;
+            } else {
+                statusBox.className = 'p-3 rounded-2xl text-xs sm:text-sm font-bold text-center bg-stone-200/70 dark:bg-cocoa-800 text-stone-600 dark:text-stone-300';
+                statusBox.innerHTML = `📋 已提前結束本輪營業結算`;
+            }
 
             const alertBox = document.getElementById('resUnlockAlert');
             const alerts = [];
