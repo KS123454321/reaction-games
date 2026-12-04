@@ -132,6 +132,17 @@
                 OVERDRIVE 充能中
             </div>
         </div>
+
+        <!-- 畫面上方專屬 BOSS 血量條 (BOSS 登場時顯示) -->
+        <div id="bossHudBar" class="hidden mx-auto w-full max-w-lg bg-slate-950/90 border border-rose-500/60 rounded-2xl px-3.5 py-2 shadow-[0_0_24px_rgba(244,63,94,0.35)] backdrop-blur-md mt-0.5">
+            <div class="flex items-center justify-between text-xs font-sci font-black mb-1">
+                <span id="bossHudName" class="text-rose-400 tracking-wide">⚠️ WAVE 5 暴君 BOSS</span>
+                <span id="bossHudHpText" class="text-slate-200">1000 / 1000</span>
+            </div>
+            <div class="w-full h-3 bg-slate-900 border border-slate-700/80 rounded-full overflow-hidden p-0.5">
+                <div id="bossHudFill" class="h-full rounded-full bg-gradient-to-r from-rose-600 via-red-500 to-amber-400 transition-all duration-75" style="width: 100%"></div>
+            </div>
+        </div>
     </div>
 
     <!-- 手機觸控提示 (僅在觸控裝置或初期顯示) -->
@@ -198,9 +209,10 @@
 
     <!-- 遊戲結束結算視窗 -->
     <div id="gameOverModal" class="hidden fixed inset-0 z-30 flex items-center justify-center bg-slate-950/85 backdrop-blur-md p-4">
-        <div class="bg-slate-900/95 border border-rose-500/40 rounded-3xl max-w-md w-full p-6 sm:p-8 text-center shadow-2xl">
-            <div class="text-4xl mb-2">💀</div>
-            <h2 class="font-sci text-2xl sm:text-3xl font-black text-rose-400 mb-1">防線失守</h2>
+        <div id="gameOverCard" class="bg-slate-900/95 border border-rose-500/40 rounded-3xl max-w-md w-full p-6 sm:p-8 text-center shadow-2xl">
+            <div id="overIcon" class="text-4xl mb-2">💀</div>
+            <h2 id="overTitle" class="font-sci text-2xl sm:text-3xl font-black text-rose-400 mb-1">防線失守</h2>
+            <p id="overSubtitle" class="text-xs text-slate-400 mb-1">異形蟲群突破了太空站防線</p>
             <div id="overModeTag" class="hidden text-xs font-bold text-rose-300 mb-1">🩸 血戰模式戰績</div>
             <p id="newRecordBadge" class="hidden inline-block bg-amber-500/20 border border-amber-400 text-amber-300 text-xs font-bold px-3 py-0.5 rounded-full mb-3 animate-bounce">
                 🏆 刷新歷史最高紀錄！
@@ -429,6 +441,10 @@
             kills: 0,
             elapsedTime: 0,
             wave: 1,
+            maxWave: 20,
+            waveTimer: 0, // 累積推進波次的計時器（BOSS 存活時暫停推進）
+            bossSpawnedWaves: new Set(), // 紀錄已召喚過里程碑 BOSS 的波次
+            finalBossDefeated: false,
             feverCharge: 0,
             feverMax: 100,
             isFever: false,
@@ -480,6 +496,10 @@
             feverBar: document.getElementById('feverBar'),
             feverLabel: document.getElementById('feverLabel'),
             feverOverlay: document.getElementById('feverOverlay'),
+            bossHudBar: document.getElementById('bossHudBar'),
+            bossHudName: document.getElementById('bossHudName'),
+            bossHudHpText: document.getElementById('bossHudHpText'),
+            bossHudFill: document.getElementById('bossHudFill'),
             startModal: document.getElementById('startModal'),
             gameOverModal: document.getElementById('gameOverModal'),
             confirmHomeModal: document.getElementById('confirmHomeModal'),
@@ -537,7 +557,32 @@
                 ui.bestScore.textContent = state.bestScore.toLocaleString();
                 localStorage.setItem(STORAGE_KEY, state.bestScore.toString());
             }
-            ui.wave.textContent = `WAVE ${state.wave}`;
+
+            // 檢查場上是否有存活的 BOSS
+            const activeBoss = enemies.find(e => e.isMilestoneBoss && e.hp > 0);
+            if (activeBoss) {
+                ui.wave.textContent = `WAVE ${state.wave} • BOSS決戰`;
+                ui.wave.className = 'text-rose-400 font-black animate-pulse';
+
+                ui.bossHudBar.classList.remove('hidden');
+                ui.bossHudName.textContent = activeBoss.bossName || '⚠️ 強力 BOSS';
+                ui.bossHudHpText.textContent = `${Math.max(0, Math.ceil(activeBoss.hp)).toLocaleString()} / ${activeBoss.maxHp.toLocaleString()}`;
+                const bossPct = Math.max(0, Math.min(100, (activeBoss.hp / activeBoss.maxHp) * 100));
+                ui.bossHudFill.style.width = `${bossPct}%`;
+                if (activeBoss.type === 'final_boss') {
+                    ui.bossHudBar.className = 'mx-auto w-full max-w-lg bg-slate-950/90 border border-amber-400/80 rounded-2xl px-3.5 py-2 shadow-[0_0_28px_rgba(250,204,21,0.45)] backdrop-blur-md mt-0.5';
+                    ui.bossHudName.className = 'text-amber-300 tracking-wide';
+                    ui.bossHudFill.className = 'h-full rounded-full bg-gradient-to-r from-amber-500 via-yellow-400 to-rose-500 transition-all duration-75';
+                } else {
+                    ui.bossHudBar.className = 'mx-auto w-full max-w-lg bg-slate-950/90 border border-rose-500/60 rounded-2xl px-3.5 py-2 shadow-[0_0_24px_rgba(244,63,94,0.35)] backdrop-blur-md mt-0.5';
+                    ui.bossHudName.className = 'text-rose-400 tracking-wide';
+                    ui.bossHudFill.className = 'h-full rounded-full bg-gradient-to-r from-rose-600 via-red-500 to-amber-400 transition-all duration-75';
+                }
+            } else {
+                ui.bossHudBar.classList.add('hidden');
+                ui.wave.textContent = state.wave >= 20 ? `FINAL WAVE 20` : `WAVE ${state.wave}/20`;
+                ui.wave.className = state.wave >= 10 ? 'text-amber-400 font-bold' : 'text-emerald-400 font-semibold';
+            }
 
             const wInfo = WEAPONS[player.weapon];
             ui.weaponName.textContent = state.isFever ? `🔥 超載·${wInfo.name}` : wInfo.name;
@@ -715,6 +760,9 @@
             state.kills = 0;
             state.elapsedTime = 0;
             state.wave = 1;
+            state.waveTimer = 0;
+            state.bossSpawnedWaves = new Set();
+            state.finalBossDefeated = false;
             state.feverCharge = 0;
             state.isFever = false;
             state.feverTimer = 0;
@@ -737,34 +785,59 @@
             pickups = [];
             particles = [];
             floatingTexts = [];
-            spawnTimer = 0.15;
+            spawnTimer = 0.2;
 
+            ui.bloodHudBadge.classList.toggle('hidden', !state.bloodMode);
+            ui.bossHudBar.classList.add('hidden');
             ui.startModal.classList.add('hidden');
             ui.gameOverModal.classList.add('hidden');
             ui.gameOverModal.classList.remove('flex');
             ui.feverOverlay.classList.add('hidden');
-            ui.bloodHudBadge.classList.toggle('hidden', !state.bloodMode);
 
             updateHeartsUI();
             updateHUD();
 
-            // 開場立刻生成第一批異形（血戰模式開場直接湧出 18 隻蟲潮！）
-            const initialCount = state.bloodMode ? 18 : 6;
-            for (let i = 0; i < initialCount; i++) {
-                spawnEnemy();
+            const initCount = state.bloodMode ? 12 : 4;
+            for (let i = 0; i < initCount; i++) spawnEnemy();
+            if (state.bloodMode) {
+                addFloatingText(width / 2, height * 0.35, '🩸 血戰模式啟動！無盡蟲潮來襲！', '#f43f5e', 18);
             }
         }
 
-        function triggerGameOver() {
+        function triggerGameOver(isVictory = false) {
             state.status = 'gameover';
-            sfx.playHurt();
-            triggerShake(14, 0.4);
+            if (isVictory) {
+                sfx.playFever();
+                triggerShake(12, 0.45);
+            } else {
+                sfx.playHurt();
+                triggerShake(14, 0.4);
+            }
             ui.feverOverlay.classList.add('hidden');
-
+            ui.bossHudBar.classList.add('hidden');
             const prevBest = parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10);
             const isNewRecord = state.score > 0 && state.score >= prevBest;
             if (state.score > prevBest) {
                 localStorage.setItem(STORAGE_KEY, state.score.toString());
+            }
+
+            const card = document.getElementById('gameOverCard');
+            const overIcon = document.getElementById('overIcon');
+            const overTitle = document.getElementById('overTitle');
+            const overSubtitle = document.getElementById('overSubtitle');
+
+            if (isVictory) {
+                card.className = 'bg-slate-900/95 border-2 border-amber-400/70 rounded-3xl max-w-md w-full p-6 sm:p-8 text-center shadow-2xl';
+                overIcon.textContent = '👑';
+                overTitle.textContent = '任務通關！';
+                overTitle.className = 'font-sci text-2xl sm:text-3xl font-black bg-gradient-to-r from-amber-300 via-yellow-400 to-cyan-300 bg-clip-text text-transparent mb-1';
+                overSubtitle.textContent = '第 20 波最終母巢主宰已被徹底消滅！';
+            } else {
+                card.className = 'bg-slate-900/95 border border-rose-500/40 rounded-3xl max-w-md w-full p-6 sm:p-8 text-center shadow-2xl';
+                overIcon.textContent = '💀';
+                overTitle.textContent = '防線失守';
+                overTitle.className = 'font-sci text-2xl sm:text-3xl font-black text-rose-400 mb-1';
+                overSubtitle.textContent = `堅持到了第 ${state.wave} 波 • 異形突破了防線`;
             }
 
             document.getElementById('finalScore').textContent = state.score.toLocaleString();
@@ -810,7 +883,7 @@
         document.getElementById('confirmHomeBtn').addEventListener('click', goToHome);
 
         // ==========================================
-        // 6. 特效、飄字與敵人生成邏輯
+        // 6. 敵人與道具生成系統
         // ==========================================
         function triggerShake(intensity, duration) {
             state.shakeIntensity = Math.max(state.shakeIntensity, intensity);
@@ -818,83 +891,122 @@
         }
 
         function addFloatingText(x, y, text, color = '#ffffff', size = 14) {
-            floatingTexts.push({
-                x, y, text, color, size,
-                vy: -42,
-                life: 0.85,
-                maxLife: 0.85
-            });
+            floatingTexts.push({ x, y, text, color, size, life: 0.9, maxLife: 0.9, vy: -42 });
         }
 
         function spawnParticles(x, y, color, count = 10, speedScale = 1) {
             for (let i = 0; i < count; i++) {
                 const ang = Math.random() * Math.PI * 2;
-                const spd = (50 + Math.random() * 170) * speedScale;
+                const spd = (50 + Math.random() * 190) * speedScale;
                 particles.push({
                     x, y,
                     vx: Math.cos(ang) * spd,
                     vy: Math.sin(ang) * spd,
                     radius: 2 + Math.random() * 3.5,
                     color,
-                    life: 0.35 + Math.random() * 0.3,
-                    maxLife: 0.65
+                    life: 0.25 + Math.random() * 0.3,
+                    maxLife: 0.55
                 });
             }
         }
 
-        // 外星敵人生成 (隨波次強化體型與血量)
+        // 召喚里程碑強力 BOSS (每 5 波一隻，第 20 波為最終 BOSS)
+        function spawnMilestoneBoss(waveNum) {
+            const isFinal = waveNum >= 20;
+            const margin = 60;
+            let x, y;
+            const edge = Math.floor(Math.random() * 4);
+            if (edge === 0) { x = width / 2; y = -margin; }
+            else if (edge === 1) { x = width + margin; y = height / 2; }
+            else if (edge === 2) { x = width / 2; y = height + margin; }
+            else { x = -margin; y = height / 2; }
+
+            const bloodScale = state.bloodMode ? 1.35 : 1.0;
+            const baseHp = isFinal ? 3600 : (750 + waveNum * 110);
+            const hp = Math.round(baseHp * bloodScale);
+            const radius = isFinal ? 54 : (38 + Math.min(10, waveNum * 0.5));
+            const speed = isFinal ? 48 : 54;
+            const color = isFinal ? '#facc15' : '#f43f5e';
+            const score = isFinal ? 3000 : (500 + waveNum * 50);
+
+            enemies.push({
+                x, y,
+                type: isFinal ? 'final_boss' : 'boss',
+                isMilestoneBoss: true,
+                bossName: isFinal ? '👑 母巢終極主宰' : `⚠️ WAVE ${waveNum} 暴君 BOSS`,
+                hasEnteredArena: false,
+                teleportCooldown: 0,
+                radius,
+                hp, maxHp: hp,
+                speed, color, score,
+                feverGain: 35,
+                hitFlash: 0,
+                knockbackX: 0,
+                knockbackY: 0,
+                wobble: 0
+            });
+
+            sfx.playFever();
+            triggerShake(isFinal ? 14 : 10, 0.45);
+            addFloatingText(
+                width / 2,
+                height * 0.28,
+                isFinal ? '🚨 FINAL BOSS：母巢終極主宰降臨！ 🚨' : `⚠️ 警報！WAVE ${waveNum} 強力 BOSS 出現！`,
+                isFinal ? '#facc15' : '#f43f5e',
+                18
+            );
+        }
+
+        // 外星敵人生成 (第 10 波起小怪大幅變硬)
         function spawnEnemy() {
             const margin = 40;
-            let x, y;
+            let x = -margin;
+            let y = Math.random() * height;
             const edge = Math.floor(Math.random() * 4);
             if (edge === 0) { x = Math.random() * width; y = -margin; }
             else if (edge === 1) { x = width + margin; y = Math.random() * height; }
             else if (edge === 2) { x = Math.random() * width; y = height + margin; }
             else { x = -margin; y = Math.random() * height; }
 
-            // 隨時間與波次變大變強
-            const growthFactor = 1 + Math.min(0.85, (state.wave - 1) * 0.09);
+            // 隨時間與波次變大變強；第 1 波血量調低方便開場爽快擊殺，第 10 波開始小怪裝甲進化變硬！
+            const isWave1 = state.wave === 1;
+            const isHardened = state.wave >= 10;
+            const earlyEase = isWave1 ? 0.55 : 1.0;
+            const armorMult = isHardened ? (1.85 + (state.wave - 10) * 0.14) : earlyEase;
+            const growthFactor = (1 + Math.min(0.65, (state.wave - 1) * 0.06)) * (isHardened ? 1.15 : 1.0);
             const roll = Math.random();
 
             let type = 'swarmer'; // 星際跳蚤 (雜魚)
             let radius = 13 * growthFactor;
-            let hp = Math.round(18 * growthFactor);
-            let speed = 105 + Math.min(85, state.wave * 9);
-            let color = '#4ade80'; // 螢光綠
-            let score = 15;
+            let hp = Math.max(8, Math.round(18 * growthFactor * armorMult));
+            let speed = 105 + Math.min(85, state.wave * 7);
+            let color = isHardened ? '#10b981' : '#4ade80';
+            let score = isHardened ? 25 : 15;
             let feverGain = 4.5;
 
-            if (state.wave >= 4 && roll < 0.09) {
-                // 母艦菁英領主 (巨無霸)
-                type = 'boss';
-                radius = 34 * Math.min(1.35, growthFactor);
-                hp = Math.round(240 * growthFactor);
-                speed = 55 + Math.min(25, state.wave * 2);
-                color = '#f43f5e'; // 猩紅
-                score = 250;
-                feverGain = 22;
-            } else if (state.wave >= 2 && roll < 0.28) {
+            if (state.wave >= 3 && roll < 0.26) {
                 // 自爆能量體 (高速衝鋒)
                 type = 'bomber';
                 radius = 14 * growthFactor;
-                hp = Math.round(15 * growthFactor);
-                speed = 175 + Math.min(95, state.wave * 11);
-                color = '#fb923c'; // 亮橘紅
-                score = 30;
+                hp = Math.round(16 * growthFactor * armorMult);
+                speed = 175 + Math.min(90, state.wave * 8);
+                color = '#fb923c';
+                score = isHardened ? 45 : 30;
                 feverGain = 6;
-            } else if (roll < 0.52) {
+            } else if (roll < 0.50) {
                 // 裝甲異形 (重裝兵)
                 type = 'tank';
                 radius = 21 * growthFactor;
-                hp = Math.round(65 * growthFactor);
-                speed = 72 + Math.min(45, state.wave * 5);
-                color = '#a855f7'; // 霓虹紫
-                score = 50;
+                hp = Math.max(24, Math.round(68 * growthFactor * armorMult));
+                speed = 72 + Math.min(45, state.wave * 4);
+                color = isHardened ? '#c084fc' : '#a855f7';
+                score = isHardened ? 80 : 50;
                 feverGain = 8;
             }
 
             enemies.push({
                 x, y, type, radius,
+                isHardened,
                 hp, maxHp: hp,
                 speed, color, score, feverGain,
                 hitFlash: 0,
@@ -1001,12 +1113,13 @@
                         life: 0.14,
                         maxLife: 0.14
                     });
-                    // 線段碰撞傷害
+                    // 線段碰撞傷害（BOSS 具備霸體，擊退大幅減弱）
                     const beamHalfW = (isFever ? 22 : 14) * state.bulletScaleBonus;
                     enemies.forEach(e => {
                         const dist = pointToSegmentDist(e.x, e.y, player.x, player.y, endX, endY);
                         if (dist <= e.radius + beamHalfW) {
-                            damageEnemy(e, isFever ? 58 : 38, Math.cos(ang) * 120, Math.sin(ang) * 120);
+                            const kbForce = e.isMilestoneBoss ? 12 : 120;
+                            damageEnemy(e, isFever ? 58 : 38, Math.cos(ang) * kbForce, Math.sin(ang) * kbForce);
                         }
                     });
                 });
@@ -1108,22 +1221,25 @@
 
         function killEnemy(enemy) {
             state.kills++;
-            const scoreMult = (state.isFever ? 2 : 1) * (state.bloodMode ? 1.5 : 1);
-            const gained = Math.round(enemy.score * scoreMult);
+            const modeMult = state.bloodMode ? 1.5 : 1;
+            const feverMult = state.isFever ? 2 : 1;
+            const gained = Math.round(enemy.score * modeMult * feverMult);
             state.score += gained;
 
             // 累積 Fever 能量
             if (!state.isFever) {
-                // 血戰模式怪物多，微調單隻充能避免無限常駐無敵，仍維持超高頻率觸發
-                const feverMult = state.bloodMode ? 0.65 : 1.0;
-                state.feverCharge = Math.min(state.feverMax, state.feverCharge + enemy.feverGain * feverMult);
+                state.feverCharge = Math.min(state.feverMax, state.feverCharge + enemy.feverGain);
                 if (state.feverCharge >= state.feverMax) {
                     activateFever();
                 }
             }
 
-            sfx.playExplosion(enemy.type === 'boss' || enemy.type === 'bomber');
-            spawnParticles(enemy.x, enemy.y, enemy.color, enemy.type === 'boss' ? 28 : 11, enemy.type === 'boss' ? 1.5 : 1);
+            sfx.playExplosion(enemy.type === 'boss' || enemy.type === 'final_boss' || enemy.type === 'bomber');
+            spawnParticles(
+                enemy.x, enemy.y, enemy.color,
+                enemy.type === 'final_boss' ? 55 : (enemy.type === 'boss' ? 32 : 11),
+                enemy.type === 'final_boss' ? 2.0 : (enemy.type === 'boss' ? 1.5 : 1)
+            );
 
             // 自爆能量體死亡時引爆周圍外星人！
             if (enemy.type === 'bomber') {
@@ -1140,11 +1256,24 @@
                 });
             }
 
+            // 擊殺第 20 波最終 BOSS -> 直接勝利通關！
+            if (enemy.type === 'final_boss') {
+                state.finalBossDefeated = true;
+                addFloatingText(enemy.x, enemy.y - 24, `+${gained} 終極母巢殲滅！`, '#facc15', 20);
+                setTimeout(() => {
+                    if (state.status === 'playing') {
+                        triggerGameOver(true);
+                    }
+                }, 450);
+                return;
+            }
+
             // 掉落物判定
             if (enemy.type === 'boss') {
-                triggerShake(10, 0.25);
-                addFloatingText(enemy.x, enemy.y - 18, `+${gained} 菁英擊殺!`, '#f43f5e', 16);
-                spawnPickup(enemy.x, enemy.y, true);
+                triggerShake(11, 0.3);
+                addFloatingText(enemy.x, enemy.y - 18, `+${gained} BOSS 擊破! 下一波解鎖！`, '#f43f5e', 17);
+                spawnPickup(enemy.x - 16, enemy.y, true);
+                spawnPickup(enemy.x + 16, enemy.y, false);
             } else {
                 const dropChance = state.bloodMode ? 0.12 : 0.18;
                 if (Math.random() < dropChance) {
@@ -1197,8 +1326,25 @@
             if (state.status !== 'playing') return;
 
             state.elapsedTime += dt;
-            // 每 14 秒推進一個波次，節奏明快
-            state.wave = 1 + Math.floor(state.elapsedTime / 14);
+
+            // 檢查目前是否有存活的 BOSS；若有 BOSS 則暫停推進波次，必須擊敗 BOSS 才會進入下一波
+            const activeBoss = enemies.find(e => e.isMilestoneBoss && e.hp > 0);
+            if (!activeBoss) {
+                state.waveTimer += dt;
+                const nextWave = Math.min(state.maxWave, 1 + Math.floor(state.waveTimer / 10));
+                if (nextWave > state.wave) {
+                    state.wave = nextWave;
+                    if (state.wave === 10) {
+                        addFloatingText(width / 2, height * 0.24, '🛡️ WAVE 10：異形外殼進化變硬！', '#38bdf8', 17);
+                    }
+                }
+            }
+
+            // 每 5 波（5, 10, 15, 20）觸發一隻強力 BOSS
+            if (state.wave % 5 === 0 && !state.bossSpawnedWaves.has(state.wave)) {
+                state.bossSpawnedWaves.add(state.wave);
+                spawnMilestoneBoss(state.wave);
+            }
 
             // 震動衰減
             if (state.shakeTime > 0) {
@@ -1331,13 +1477,13 @@
                     continue;
                 }
 
-                // 子彈與敵人碰撞
+                // 子彈與敵人碰撞（BOSS 具備霸體，擊退力道大幅減小）
                 for (let j = 0; j < enemies.length; j++) {
                     const e = enemies[j];
                     if (e.hp <= 0) continue;
                     const dist = Math.hypot(b.x - e.x, b.y - e.y);
                     if (dist <= b.radius + e.radius) {
-                        const kbScale = e.type === 'boss' ? 0.15 : 0.45;
+                        const kbScale = e.isMilestoneBoss ? 0.015 : (e.isHardened ? 0.28 : 0.45);
                         damageEnemy(e, b.damage, b.vx * kbScale, b.vy * kbScale);
                         spawnParticles(b.x, b.y, b.color, 4, 0.6);
                         b.pierce--;
@@ -1370,12 +1516,40 @@
                 if (e.hitFlash > 0) e.hitFlash -= dt;
                 e.wobble += dt * 8;
 
-                // 朝玩家移動 + 擊退衰減
+                // 朝玩家移動 + 擊退衰減（BOSS 霸體更快恢復站姿）
                 const ang = Math.atan2(player.y - e.y, player.x - e.x);
                 e.x += (Math.cos(ang) * e.speed + e.knockbackX) * dt;
                 e.y += (Math.sin(ang) * e.speed + e.knockbackY) * dt;
-                e.knockbackX *= Math.pow(0.05, dt);
-                e.knockbackY *= Math.pow(0.05, dt);
+                const kbDecay = e.isMilestoneBoss ? 0.002 : 0.05;
+                e.knockbackX *= Math.pow(kbDecay, dt);
+                e.knockbackY *= Math.pow(kbDecay, dt);
+
+                // BOSS 進入場內後，若被擊退到畫面邊界外，會發動「空間瞬移」傳送到玩家身旁突襲！
+                if (e.isMilestoneBoss) {
+                    if (e.teleportCooldown > 0) e.teleportCooldown -= dt;
+                    const inScreen = e.x >= 20 && e.x <= width - 20 && e.y >= 60 && e.y <= height - 20;
+                    if (inScreen) {
+                        e.hasEnteredArena = true;
+                    } else if (e.hasEnteredArena && e.teleportCooldown <= 0) {
+                        const outOfBounds = e.x < -10 || e.x > width + 10 || e.y < 30 || e.y > height + 10;
+                        if (outOfBounds) {
+                            // 原地留下殘影粒子
+                            spawnParticles(Math.max(0, Math.min(width, e.x)), Math.max(50, Math.min(height, e.y)), '#f43f5e', 18, 1.3);
+                            // 瞬移至玩家身旁約 115px 處（保留極短反應空間）
+                            const tpAng = Math.random() * Math.PI * 2;
+                            const tpDist = e.radius + player.radius + 75;
+                            e.x = Math.max(e.radius + 16, Math.min(width - e.radius - 16, player.x + Math.cos(tpAng) * tpDist));
+                            e.y = Math.max(e.radius + 70, Math.min(height - e.radius - 16, player.y + Math.sin(tpAng) * tpDist));
+                            e.knockbackX = 0;
+                            e.knockbackY = 0;
+                            e.teleportCooldown = 2.2;
+                            sfx.playFever();
+                            triggerShake(8, 0.25);
+                            spawnParticles(e.x, e.y, '#f472b6', 26, 1.6);
+                            addFloatingText(e.x, e.y - e.radius - 14, '⚡ BOSS 空間瞬移突襲！', '#f472b6', 16);
+                        }
+                    }
+                }
 
                 // 敵人之間輕微推擠避免完全重疊
                 for (let j = i - 1; j >= 0; j--) {
@@ -1397,8 +1571,12 @@
                 const pDist = Math.hypot(e.x - player.x, e.y - player.y);
                 if (pDist < e.radius + player.radius - 2) {
                     if (state.isFever) {
-                        // Fever 期間無敵，直接把敵人撞死/撞飛！
-                        damageEnemy(e, 999, Math.cos(ang) * -500, Math.sin(ang) * -500);
+                        // Fever 期間無敵，撞擊一般敵人直接秒殺，對 BOSS 則造成高額撞擊傷害並輕微彈開
+                        if (e.isMilestoneBoss) {
+                            damageEnemy(e, 180 * dt * 10, Math.cos(ang) * -55, Math.sin(ang) * -55);
+                        } else {
+                            damageEnemy(e, 999, Math.cos(ang) * -500, Math.sin(ang) * -500);
+                        }
                     } else if (player.invulnTimer <= 0) {
                         if (player.hasShield) {
                             player.hasShield = false;
@@ -1407,12 +1585,13 @@
                             sfx.playExplosion(false);
                             triggerShake(6, 0.2);
                             addFloatingText(player.x, player.y - 25, '🛡️ 護盾抵擋傷害！', '#38bdf8', 15);
-                            // 震開周圍敵人
+                            // 震開周圍敵人（BOSS 霸體減免震退）
                             enemies.forEach(near => {
                                 const nd = Math.hypot(near.x - player.x, near.y - player.y);
                                 if (nd < 160 && nd > 0) {
-                                    near.knockbackX += ((near.x - player.x) / nd) * 450;
-                                    near.knockbackY += ((near.y - player.y) / nd) * 450;
+                                    const push = near.isMilestoneBoss ? 75 : 450;
+                                    near.knockbackX += ((near.x - player.x) / nd) * push;
+                                    near.knockbackY += ((near.y - player.y) / nd) * push;
                                 }
                             });
                         } else {
@@ -1426,12 +1605,13 @@
                                 sfx.playHurt();
                                 triggerShake(10, 0.28);
                                 addFloatingText(player.x, player.y - 25, '-1 ❤️', '#f43f5e', 16);
-                                // 震開周圍敵人避免連續秒殺
+                                // 震開周圍敵人避免連續秒殺（BOSS 霸體減免震退）
                                 enemies.forEach(near => {
                                     const nd = Math.hypot(near.x - player.x, near.y - player.y);
                                     if (nd < 180 && nd > 0) {
-                                        near.knockbackX += ((near.x - player.x) / nd) * 520;
-                                        near.knockbackY += ((near.y - player.y) / nd) * 520;
+                                        const push = near.isMilestoneBoss ? 85 : 520;
+                                        near.knockbackX += ((near.x - player.x) / nd) * push;
+                                        near.knockbackY += ((near.y - player.y) / nd) * push;
                                     }
                                 });
                             }
@@ -1606,26 +1786,34 @@
                 const ang = Math.atan2(player.y - e.y, player.x - e.x);
                 ctx.rotate(ang);
 
+                const isBoss = e.type === 'boss' || e.type === 'final_boss';
                 const drawColor = e.hitFlash > 0 ? '#ffffff' : e.color;
                 ctx.fillStyle = drawColor;
-                ctx.shadowBlur = e.type === 'boss' ? 18 : 8;
+                ctx.shadowBlur = isBoss ? 22 : 8;
                 ctx.shadowColor = e.color;
 
                 // 繪製外星生物觸角/利爪與本體
-                const legSwing = Math.sin(e.wobble) * 3;
+                const legSwing = Math.sin(e.wobble) * (isBoss ? 5 : 3);
                 ctx.strokeStyle = drawColor;
-                ctx.lineWidth = e.type === 'boss' ? 4 : 2.5;
+                ctx.lineWidth = isBoss ? 5 : 2.5;
                 ctx.beginPath();
                 ctx.moveTo(0, -e.radius * 0.6);
-                ctx.lineTo(e.radius * 0.7, -e.radius * 1.15 + legSwing);
+                ctx.lineTo(e.radius * 0.75, -e.radius * 1.18 + legSwing);
                 ctx.moveTo(0, e.radius * 0.6);
-                ctx.lineTo(e.radius * 0.7, e.radius * 1.15 - legSwing);
+                ctx.lineTo(e.radius * 0.75, e.radius * 1.18 - legSwing);
                 ctx.stroke();
 
                 // 身體輪廓
                 ctx.beginPath();
                 ctx.arc(0, 0, e.radius, 0, Math.PI * 2);
                 ctx.fill();
+
+                // 第 10 波起進化變硬的小怪或 BOSS 加上金屬裝甲外框
+                if (e.isHardened || isBoss) {
+                    ctx.strokeStyle = e.type === 'final_boss' ? '#fef08a' : 'rgba(226, 232, 240, 0.65)';
+                    ctx.lineWidth = isBoss ? 3.5 : 2;
+                    ctx.stroke();
+                }
 
                 // 邪惡發光雙眼
                 ctx.fillStyle = e.hitFlash > 0 ? '#0f172a' : '#fef08a';
@@ -1636,8 +1824,25 @@
 
                 ctx.restore();
 
-                // 血條 (重裝兵與菁英怪受傷時顯示)
-                if (e.hp < e.maxHp && (e.type === 'tank' || e.type === 'boss')) {
+                // BOSS 頭頂專屬血條與名稱（常駐顯示），重裝兵受傷時顯示
+                if (isBoss) {
+                    const barW = Math.max(96, e.radius * 2.4);
+                    const barH = 7;
+                    ctx.save();
+                    ctx.font = 'bold 11px Orbitron, Inter, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = e.type === 'final_boss' ? '#fde047' : '#fda4af';
+                    ctx.fillText(e.bossName || 'BOSS', e.x, e.y - e.radius - 16);
+
+                    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+                    ctx.fillRect(e.x - barW / 2, e.y - e.radius - 11, barW, barH);
+                    ctx.fillStyle = e.color;
+                    ctx.fillRect(e.x - barW / 2, e.y - e.radius - 11, barW * Math.max(0, e.hp / e.maxHp), barH);
+                    ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(e.x - barW / 2, e.y - e.radius - 11, barW, barH);
+                    ctx.restore();
+                } else if (e.hp < e.maxHp && (e.type === 'tank' || e.isHardened)) {
                     const barW = e.radius * 2;
                     const barH = 4;
                     ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
