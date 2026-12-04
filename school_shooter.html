@@ -494,11 +494,11 @@ const STAGES = [
         lightBgBottom: '#f0fdf4',
         lightGridColor: 'rgba(16, 185, 129, 0.18)',
         enemies: [
-            { label: '9×9', sub: '乘法表', shape: 'block', color: '#34d399', r: 19, hp: 42, speed: 120, pattern: 'straight', shootRate: 2.5 },
-            { label: 'ㄅㄆㄇ', sub: '注音怪', shape: 'circle', color: '#fbbf24', r: 18, hp: 36, speed: 138, pattern: 'sine', shootRate: 2.1 },
-            { label: '罰寫', sub: '紅字本', shape: 'paper', color: '#f87171', r: 21, hp: 62, speed: 105, pattern: 'zigzag', shootRate: 2.2 }
+            { label: '9×9', sub: '乘法表', shape: 'block', color: '#34d399', r: 19, hp: 22, speed: 118, pattern: 'straight', shootRate: 2.6 },
+            { label: 'ㄅㄆㄇ', sub: '注音怪', shape: 'circle', color: '#fbbf24', r: 18, hp: 19, speed: 135, pattern: 'sine', shootRate: 2.2 },
+            { label: '罰寫', sub: '紅字本', shape: 'paper', color: '#f87171', r: 21, hp: 34, speed: 105, pattern: 'zigzag', shootRate: 2.3 }
         ],
-        boss: { name: '嚴厲班導・聯絡簿魔王', label: '聯絡簿 ❌', shape: 'boss_book', color: '#fb7185', r: 48, hp: 2800 }
+        boss: { name: '嚴厲班導・聯絡簿魔王', label: '聯絡簿 ❌', shape: 'boss_book', color: '#fb7185', r: 48, hp: 4200 }
     },
     {
         name: '國中階段',
@@ -514,7 +514,7 @@ const STAGES = [
             { label: 'ABC', sub: '單字海', shape: 'paper', color: '#a78bfa', r: 18, hp: 70, speed: 162, pattern: 'side_sweep', shootRate: 1.95 },
             { label: 'H₂SO₄', sub: '理化試管', shape: 'flask', color: '#f472b6', r: 22, hp: 120, speed: 115, pattern: 'chase', shootRate: 1.7 }
         ],
-        boss: { name: '模擬考總司令・畫卡巨獸', label: '模擬考 A/B/C/D', shape: 'boss_card', color: '#38bdf8', r: 52, hp: 5200 }
+        boss: { name: '模擬考總司令・畫卡巨獸', label: '模擬考 A/B/C/D', shape: 'boss_card', color: '#38bdf8', r: 52, hp: 8200 }
     },
     {
         name: '高中階段',
@@ -530,7 +530,7 @@ const STAGES = [
             { label: '古文', sub: '出師表', shape: 'book', color: '#fbbf24', r: 25, hp: 240, speed: 98, pattern: 'straight', shootRate: 1.85 },
             { label: 'F=ma', sub: '物理受力', shape: 'triangle', color: '#fb923c', r: 20, hp: 155, speed: 170, pattern: 'side_rise', shootRate: 1.65 }
         ],
-        boss: { name: '學測倒數・指考大魔王', label: '倒數 0 天', shape: 'boss_clock', color: '#c084fc', r: 56, hp: 8500 }
+        boss: { name: '學測倒數・指考大魔王', label: '倒數 0 天', shape: 'boss_clock', color: '#c084fc', r: 56, hp: 13500 }
     },
     {
         name: '大學階段',
@@ -546,7 +546,7 @@ const STAGES = [
             { label: '原文書', sub: '精裝巨磚', shape: 'book', color: '#fbbf24', r: 27, hp: 380, speed: 92, pattern: 'straight', shootRate: 1.7 },
             { label: '雷隊友', sub: '已讀不回', shape: 'hex', color: '#94a3b8', r: 22, hp: 230, speed: 155, pattern: 'side_sweep', shootRate: 1.45 }
         ],
-        boss: { name: '期末雙頭龍・畢業論文怪', label: '退件重寫！', shape: 'boss_thesis', color: '#fbbf24', r: 58, hp: 12500 }
+        boss: { name: '期末雙頭龍・畢業論文怪', label: '退件重寫！', shape: 'boss_thesis', color: '#fbbf24', r: 58, hp: 20500 }
     },
     {
         name: '出社會階段',
@@ -563,7 +563,7 @@ const STAGES = [
             { label: '帳單', sub: '房租水電', shape: 'paper', color: '#38bdf8', r: 21, hp: 295, speed: 178, pattern: 'side_sweep', shootRate: 1.3 },
             { label: '背刺者', sub: '背後捅刀', shape: 'diamond', color: '#e11d48', r: 21, hp: 320, speed: 165, pattern: 'backstab', shootRate: 1.45 }
         ],
-        boss: { name: '慣老闆與 KPI 終極體', label: '共體時艱 KPI', shape: 'boss_kpi', color: '#f43f5e', r: 62, hp: 18500 }
+        boss: { name: '慣老闆與 KPI 終極體', label: '共體時艱 KPI', shape: 'boss_kpi', color: '#f43f5e', r: 62, hp: 30000 }
     }
 ];
 
@@ -1853,103 +1853,264 @@ function update(dt) {
 
         b.attackTimer -= dt;
         if (b.attackTimer <= 0) {
-            const skillCount = 3 + Math.min(2, Math.floor(game.stageIdx / 2));
-            b.patternIdx = (b.patternIdx + 1) % skillCount;
             const isEnraged = b.hp < b.maxHp * 0.5;
             const rage = isEnraged ? 0.72 : 1.0;
-            const bloodRate = isBloodMode ? 0.78 : 1.0;
-            b.attackTimer = Math.max(0.68, (1.42 - game.stageIdx * 0.1) * rage * bloodRate);
+            const bloodRate = isBloodMode ? 0.75 : 1.0;
+            b.patternIdx = (b.patternIdx + 1) % 3;
+            b.attackTimer = Math.max(0.62, (1.28 - game.stageIdx * 0.08) * rage * bloodRate);
 
-            if (b.patternIdx === 0) {
-                const count = 6 + game.stageIdx + (isBloodMode ? 3 : 0);
-                const spread = 1.3;
-                const baseAngle = Math.atan2(player.y - b.y, player.x - b.x);
-                for (let k = 0; k < count; k++) {
-                    const a = baseAngle - spread / 2 + (spread / (count - 1)) * k;
-                    const spd = 230 + game.stageIdx * 22;
-                    game.enemyBullets.push({
-                        x: b.x,
-                        y: b.y + b.r * 0.6,
-                        vx: Math.cos(a) * spd,
-                        vy: Math.sin(a) * spd,
-                        r: 7,
-                        color: '#fb7185',
-                        text: ['A', 'B', 'C', 'D'][k % 4]
-                    });
-                }
-            } else if (b.patternIdx === 1) {
-                const ringCount = 12 + game.stageIdx * 2 + (isBloodMode ? 4 : 0);
-                const layers = (game.stageIdx >= 2 || isEnraged) ? 2 : 1;
-                for (let layer = 0; layer < layers; layer++) {
-                    for (let k = 0; k < ringCount; k++) {
-                        const a = (Math.PI * 2 / ringCount) * k + b.age + layer * 0.25;
-                        const spd = 185 + game.stageIdx * 16 + layer * 42;
+            if (game.stageIdx === 0) {
+                if (b.patternIdx === 0) {
+                    const count = isBloodMode ? 9 : 6;
+                    for (let k = 0; k < count; k++) {
+                        const vx = ((k / (count - 1)) - 0.5) * 320;
                         game.enemyBullets.push({
                             x: b.x,
-                            y: b.y,
-                            vx: Math.cos(a) * spd,
-                            vy: Math.sin(a) * spd,
-                            r: 6,
-                            color: layer === 0 ? '#fbbf24' : '#f43f5e',
-                            text: '!'
-                        });
-                    }
-                }
-            } else if (b.patternIdx === 2) {
-                const shots = 2 + Math.floor(game.stageIdx / 2) + (isBloodMode ? 1 : 0);
-                for (let s = -1; s <= 1; s += 2) {
-                    const a = Math.atan2(player.y - b.y, player.x - (b.x + s * 34));
-                    const spd = 290 + game.stageIdx * 24;
-                    for (let stepSpd = 0; stepSpd < shots; stepSpd++) {
-                        game.enemyBullets.push({
-                            x: b.x + s * 34,
-                            y: b.y + 15,
-                            vx: Math.cos(a) * (spd - stepSpd * 38),
-                            vy: Math.sin(a) * (spd - stepSpd * 38),
-                            r: 7,
-                            color: '#38bdf8',
+                            y: b.y + 10,
+                            vx: vx,
+                            vy: -90 - (k % 2) * 55,
+                            ay: 310,
+                            r: 7.5,
+                            color: '#fb7185',
                             text: '❌'
                         });
                     }
+                } else if (b.patternIdx === 1) {
+                    const baseAngle = Math.atan2(player.y - b.y, player.x - b.x);
+                    const ways = isBloodMode ? 5 : 3;
+                    for (let w = 0; w < ways; w++) {
+                        const a = baseAngle + (w - (ways - 1) / 2) * 0.16;
+                        game.enemyBullets.push({
+                            x: b.x,
+                            y: b.y + b.r * 0.6,
+                            vx: Math.cos(a) * 285,
+                            vy: Math.sin(a) * 285,
+                            r: 7,
+                            color: '#fda4af',
+                            text: '罰'
+                        });
+                    }
+                } else {
+                    const cols = isBloodMode ? 6 : 4;
+                    const offset = (b.age * 40) % (W / cols);
+                    for (let c = 0; c < cols; c++) {
+                        game.enemyBullets.push({
+                            x: offset + (W / cols) * c,
+                            y: b.y + 20,
+                            vx: 0,
+                            vy: 230,
+                            r: 7,
+                            color: '#fbbf24',
+                            text: '簽'
+                        });
+                    }
                 }
-            } else if (b.patternIdx === 3) {
-                if (game.enemies.length < 8) {
+            } else if (game.stageIdx === 1) {
+                if (b.patternIdx === 0) {
+                    const count = isBloodMode ? 11 : 8;
+                    const spread = 1.45;
+                    const baseAngle = Math.atan2(player.y - b.y, player.x - b.x);
+                    for (let k = 0; k < count; k++) {
+                        const a = baseAngle - spread / 2 + (spread / (count - 1)) * k;
+                        game.enemyBullets.push({
+                            x: b.x,
+                            y: b.y + b.r * 0.6,
+                            vx: Math.cos(a) * 265,
+                            vy: Math.sin(a) * 265,
+                            r: 7,
+                            color: '#38bdf8',
+                            text: ['A', 'B', 'C', 'D'][k % 4]
+                        });
+                    }
+                } else if (b.patternIdx === 1) {
+                    const count = isBloodMode ? 8 : 6;
+                    for (let k = 0; k < count; k++) {
+                        const bx = ((k + 0.5) / count) * W;
+                        game.enemyBullets.push({
+                            x: bx,
+                            y: b.y + 18,
+                            vx: (k % 2 === 0 ? 1 : -1) * 75,
+                            vy: 255,
+                            r: 6.5,
+                            color: '#818cf8',
+                            text: '■'
+                        });
+                    }
+                } else if (game.enemies.length < 7) {
                     const tpl = stage.enemies[0];
                     for (const side of [-1, 1]) {
                         game.enemies.push({
                             id: entityIdCounter++,
-                            label: tpl.label,
-                            sub: '魔王護衛',
-                            shape: tpl.shape || 'block',
-                            color: b.color,
+                            label: '模考',
+                            sub: '題庫護衛',
+                            shape: 'triangle',
+                            color: '#38bdf8',
                             x: clamp(b.x + side * 65, 25, W - 25),
                             startX: clamp(b.x + side * 65, 25, W - 25),
                             y: b.y + 20,
                             r: tpl.r,
-                            hp: Math.round(tpl.hp * (1 + game.stageIdx * 0.25)),
-                            maxHp: Math.round(tpl.hp * (1 + game.stageIdx * 0.25)),
-                            speed: tpl.speed * 1.15,
+                            hp: 110,
+                            maxHp: 110,
+                            speed: 145,
                             pattern: 'zigzag',
                             dir: side,
                             age: 0,
-                            shootRate: 1.6,
-                            shootTimer: 0.7
+                            shootRate: 1.5,
+                            shootTimer: 0.6
+                        });
+                    }
+                }
+            } else if (game.stageIdx === 2) {
+                if (b.patternIdx === 0) {
+                    const ringCount = isBloodMode ? 18 : 14;
+                    const layers = isEnraged ? 2 : 1;
+                    for (let layer = 0; layer < layers; layer++) {
+                        for (let k = 0; k < ringCount; k++) {
+                            const a = (Math.PI * 2 / ringCount) * k + b.age + layer * 0.22;
+                            const spd = 215 + layer * 50;
+                            game.enemyBullets.push({
+                                x: b.x,
+                                y: b.y,
+                                vx: Math.cos(a) * spd,
+                                vy: Math.sin(a) * spd,
+                                r: 6.5,
+                                color: '#c084fc',
+                                text: '🔔'
+                            });
+                        }
+                    }
+                } else if (b.patternIdx === 1) {
+                    const shots = isBloodMode ? 5 : 3;
+                    const a = Math.atan2(player.y - b.y, player.x - b.x);
+                    for (let s = 0; s < shots; s++) {
+                        game.enemyBullets.push({
+                            x: b.x,
+                            y: b.y + 20,
+                            vx: Math.cos(a + (s - (shots - 1) / 2) * 0.08) * (340 - s * 22),
+                            vy: Math.sin(a + (s - (shots - 1) / 2) * 0.08) * (340 - s * 22),
+                            r: 7,
+                            color: '#f472b6',
+                            text: '0天'
+                        });
+                    }
+                } else {
+                    for (const side of [-1, 1]) {
+                        for (let row = 0; row < 4; row++) {
+                            game.enemyBullets.push({
+                                x: side === -1 ? 28 + row * 18 : W - 28 - row * 18,
+                                y: b.y + row * 16,
+                                vx: -side * 55,
+                                vy: 280,
+                                r: 7.5,
+                                color: '#fb923c',
+                                text: '落榜'
+                            });
+                        }
+                    }
+                }
+            } else if (game.stageIdx === 3) {
+                if (b.patternIdx === 0) {
+                    const streams = isBloodMode ? 6 : 4;
+                    for (const side of [-1, 1]) {
+                        const originX = b.x + side * 42;
+                        const baseA = Math.atan2(player.y - b.y, player.x - originX);
+                        for (let s = 0; s < streams; s++) {
+                            const a = baseA + (s - (streams - 1) / 2) * 0.22;
+                            game.enemyBullets.push({
+                                x: originX,
+                                y: b.y + 12,
+                                vx: Math.cos(a) * 305,
+                                vy: Math.sin(a) * 305,
+                                r: 7,
+                                color: '#fbbf24',
+                                text: '當'
+                            });
+                        }
+                    }
+                } else if (b.patternIdx === 1) {
+                    const arms = isBloodMode ? 8 : 6;
+                    for (let arm = 0; arm < arms; arm++) {
+                        const baseAngle = (Math.PI * 2 / arms) * arm + b.age * 1.4;
+                        for (let step = 0; step < 3; step++) {
+                            const spd = 195 + step * 48;
+                            game.enemyBullets.push({
+                                x: b.x,
+                                y: b.y,
+                                vx: Math.cos(baseAngle + step * 0.14) * spd,
+                                vy: Math.sin(baseAngle + step * 0.14) * spd,
+                                r: 6.5,
+                                color: '#f87171',
+                                text: '退'
+                            });
+                        }
+                    }
+                } else if (game.enemies.length < 8) {
+                    for (const side of [-1, 1]) {
+                        game.enemies.push({
+                            id: entityIdCounter++,
+                            label: '論文',
+                            sub: '重修巨磚',
+                            shape: 'book',
+                            color: '#fbbf24',
+                            x: clamp(b.x + side * 70, 30, W - 30),
+                            startX: clamp(b.x + side * 70, 30, W - 30),
+                            y: b.y + 22,
+                            r: 25,
+                            hp: 340,
+                            maxHp: 340,
+                            speed: 105,
+                            pattern: 'straight',
+                            dir: side,
+                            age: 0,
+                            shootRate: 1.45,
+                            shootTimer: 0.6
                         });
                     }
                 }
             } else {
-                const cols = 5 + (isBloodMode ? 2 : 0);
-                for (let c = 0; c < cols; c++) {
-                    const bx = (W / (cols + 1)) * (c + 1);
-                    game.enemyBullets.push({
-                        x: bx,
-                        y: b.y + 24,
-                        vx: (c % 2 === 0 ? 1 : -1) * 45,
-                        vy: 260 + game.stageIdx * 20,
-                        r: 7.5,
-                        color: '#c084fc',
-                        text: '死線'
-                    });
+                if (b.patternIdx === 0) {
+                    const count = isBloodMode ? 6 : 4;
+                    for (let k = 0; k < count; k++) {
+                        const spread = ((k / (count - 1)) - 0.5) * 2.2;
+                        game.enemyBullets.push({
+                            x: b.x,
+                            y: b.y + 10,
+                            vx: Math.sin(spread) * 240,
+                            vy: Math.cos(spread) * 240,
+                            homingTime: 1.6,
+                            r: 8,
+                            color: '#fbbf24',
+                            text: '畫餅'
+                        });
+                    }
+                } else if (b.patternIdx === 1) {
+                    const cols = isBloodMode ? 8 : 6;
+                    for (let c = 0; c < cols; c++) {
+                        const bx = (W / (cols + 1)) * (c + 1);
+                        game.enemyBullets.push({
+                            x: bx,
+                            y: b.y + 20,
+                            vx: (c % 2 === 0 ? 1 : -1) * 95,
+                            vy: 295,
+                            r: 7,
+                            color: '#f43f5e',
+                            text: '開會'
+                        });
+                    }
+                } else {
+                    const ring = isBloodMode ? 22 : 16;
+                    for (let k = 0; k < ring; k++) {
+                        const a = (Math.PI * 2 / ring) * k + b.age * 1.8;
+                        game.enemyBullets.push({
+                            x: b.x,
+                            y: b.y,
+                            vx: Math.cos(a) * 270,
+                            vy: Math.sin(a) * 270,
+                            r: 6.5,
+                            color: '#fb7185',
+                            text: 'KPI'
+                        });
+                    }
                 }
             }
         }
@@ -1961,10 +2122,25 @@ function update(dt) {
 
     for (let i = game.enemyBullets.length - 1; i >= 0; i--) {
         const eb = game.enemyBullets[i];
+        if (eb.ay) {
+            eb.vy += eb.ay * dt;
+        }
+        if (eb.homingTime && eb.homingTime > 0) {
+            eb.homingTime -= dt;
+            const desired = Math.atan2(player.y - eb.y, player.x - eb.x);
+            const curr = Math.atan2(eb.vy, eb.vx);
+            let diff = desired - curr;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            const turn = clamp(diff, -2.6 * dt, 2.6 * dt);
+            const spd = Math.hypot(eb.vx, eb.vy);
+            eb.vx = Math.cos(curr + turn) * spd;
+            eb.vy = Math.sin(curr + turn) * spd;
+        }
         eb.x += eb.vx * dt;
         eb.y += eb.vy * dt;
 
-        if (eb.x < -20 || eb.x > W + 20 || eb.y < -20 || eb.y > H + 20) {
+        if (eb.x < -30 || eb.x > W + 30 || eb.y < -160 || eb.y > H + 30) {
             game.enemyBullets.splice(i, 1);
             continue;
         }
