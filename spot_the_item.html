@@ -195,7 +195,7 @@
         }
     </style>
 </head>
-<body class="h-[100dvh] w-screen flex flex-col items-center justify-between pt-2 px-2 sm:pt-3 sm:px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-amber-50 dark:bg-slate-950 transition-colors duration-300">
+<body class="h-[100dvh] w-screen flex flex-col items-center justify-between pt-2 px-2 sm:pt-3 sm:px-3 pb-[calc(2.75rem+env(safe-area-inset-bottom))] sm:pb-6 bg-amber-50 dark:bg-slate-950 transition-colors duration-300">
 
     <!-- ==================== 頂部資訊與題目列 ==================== -->
     <header class="w-full max-w-6xl bg-white dark:bg-slate-900 rounded-2xl shadow-md p-2.5 sm:px-5 flex flex-wrap items-center justify-between gap-2 border-2 border-amber-200 dark:border-slate-700 z-10 shrink-0 transition-colors">
@@ -280,9 +280,9 @@
     </main>
 
     <!-- ==================== 底部頁尾安全保留區 (不當遊戲區，防止手機底部遮擋) ==================== -->
-    <footer class="w-full max-w-6xl bg-white/90 dark:bg-slate-900/90 rounded-xl px-4 py-1.5 sm:py-2 border border-amber-200/80 dark:border-slate-800 flex items-center justify-between text-[11px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 shrink-0 z-10">
+    <footer class="w-full max-w-6xl bg-white/90 dark:bg-slate-900/90 rounded-xl px-4 py-2 border border-amber-200/80 dark:border-slate-800 flex items-center justify-between text-[11px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 shrink-0 z-10 mb-2 sm:mb-0">
         <span>🔍 眼力大考驗：尋寶特攻隊</span>
-        <span class="text-amber-700 dark:text-amber-400">v1.2 · 更新日期：2026-12-10</span>
+        <span class="text-amber-700 dark:text-amber-400">v1.3 · 更新日期：2026-12-10</span>
     </footer>
 
     <!-- ==================== 開始選單遮罩 (Modal) ==================== -->
@@ -343,7 +343,7 @@
             </button>
 
             <div class="text-[11px] font-bold text-slate-400 dark:text-slate-500 pt-1">
-                版本資訊：v1.2 · 更新日期：2026-12-10
+                版本資訊：v1.3 · 更新日期：2026-12-10
             </div>
         </div>
     </div>
@@ -904,10 +904,10 @@
                 const size = Math.round(effectiveBaseSize * scaleFactor);
                 const radius = size / 2;
 
-                // 安全邊界內隨機抽樣座標 (底部預留額外緩衝避免貼底)
+                // 安全邊界內隨機抽樣座標 (底部預留充足緩衝避免手機工具列遮擋)
                 const paddingX = radius + 6;
                 const paddingTop = radius + 6;
-                const paddingBottom = radius + 12;
+                const paddingBottom = radius + 36;
                 const maxX = Math.max(paddingX + 6, width - paddingX);
                 const maxY = Math.max(paddingTop + 6, height - paddingBottom);
 
