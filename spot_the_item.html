@@ -195,10 +195,10 @@
         }
     </style>
 </head>
-<body class="h-screen w-screen flex flex-col items-center justify-between p-2 sm:p-3 bg-amber-50 dark:bg-slate-950 transition-colors duration-300">
+<body class="h-[100dvh] w-screen flex flex-col items-center justify-between pt-2 px-2 sm:pt-3 sm:px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-amber-50 dark:bg-slate-950 transition-colors duration-300">
 
     <!-- ==================== 頂部資訊與題目列 ==================== -->
-    <header class="w-full max-w-6xl bg-white dark:bg-slate-900 rounded-2xl shadow-md p-2.5 sm:px-5 flex flex-wrap items-center justify-between gap-2 border-2 border-amber-200 dark:border-slate-700 z-10 transition-colors">
+    <header class="w-full max-w-6xl bg-white dark:bg-slate-900 rounded-2xl shadow-md p-2.5 sm:px-5 flex flex-wrap items-center justify-between gap-2 border-2 border-amber-200 dark:border-slate-700 z-10 shrink-0 transition-colors">
         <!-- 左側：題目指示區 -->
         <div class="flex items-center gap-3">
             <div id="target-preview" class="w-12 h-12 sm:w-14 sm:h-14 bg-amber-100 dark:bg-slate-800 rounded-xl flex items-center justify-center border-2 border-amber-300 dark:border-amber-500/50 shadow-inner p-1.5">
@@ -265,7 +265,7 @@
     </header>
 
     <!-- ==================== 主要遊戲散落區 ==================== -->
-    <main class="w-full max-w-6xl flex-1 my-2 flex flex-col relative">
+    <main class="w-full max-w-6xl flex-1 min-h-0 my-1.5 sm:my-2 flex flex-col relative">
         <div id="game-arena" class="w-full h-full">
             <!-- 散落的圖案會透過 JavaScript 動態生成在此處 -->
         </div>
@@ -278,6 +278,12 @@
             </div>
         </div>
     </main>
+
+    <!-- ==================== 底部頁尾安全保留區 (不當遊戲區，防止手機底部遮擋) ==================== -->
+    <footer class="w-full max-w-6xl bg-white/90 dark:bg-slate-900/90 rounded-xl px-4 py-1.5 sm:py-2 border border-amber-200/80 dark:border-slate-800 flex items-center justify-between text-[11px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 shrink-0 z-10">
+        <span>🔍 眼力大考驗：尋寶特攻隊</span>
+        <span class="text-amber-700 dark:text-amber-400">v1.2 · 更新日期：2026-12-10</span>
+    </footer>
 
     <!-- ==================== 開始選單遮罩 (Modal) ==================== -->
     <div id="start-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
@@ -335,6 +341,10 @@
             <button onclick="startGame()" class="w-full btn-3d bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black text-xl py-4 rounded-2xl shadow-lg tracking-wider">
                 開始尋寶挑戰！
             </button>
+
+            <div class="text-[11px] font-bold text-slate-400 dark:text-slate-500 pt-1">
+                版本資訊：v1.2 · 更新日期：2026-12-10
+            </div>
         </div>
     </div>
 
@@ -894,13 +904,15 @@
                 const size = Math.round(effectiveBaseSize * scaleFactor);
                 const radius = size / 2;
 
-                // 安全邊界內隨機抽樣座標 (貼近邊緣讓畫面更飽滿)
-                const padding = radius + 4;
-                const maxX = Math.max(padding + 6, width - padding);
-                const maxY = Math.max(padding + 6, height - padding);
+                // 安全邊界內隨機抽樣座標 (底部預留額外緩衝避免貼底)
+                const paddingX = radius + 6;
+                const paddingTop = radius + 6;
+                const paddingBottom = radius + 12;
+                const maxX = Math.max(paddingX + 6, width - paddingX);
+                const maxY = Math.max(paddingTop + 6, height - paddingBottom);
 
-                let bestX = padding;
-                let bestY = padding;
+                let bestX = paddingX;
+                let bestY = paddingTop;
                 let minAllowedRatio = config.minDistRatio;
 
                 // 最多嘗試 100 次尋找不違反最小距離的座標；若畫面極滿則逐步放寬距離限制確保完整鋪滿
@@ -908,8 +920,8 @@
                     if (attempt === 45) minAllowedRatio *= 0.86;
                     if (attempt === 75) minAllowedRatio *= 0.82;
 
-                    const candidateX = randFloat(padding, maxX);
-                    const candidateY = randFloat(padding, maxY);
+                    const candidateX = randFloat(paddingX, maxX);
+                    const candidateY = randFloat(paddingTop, maxY);
 
                     let tooClose = false;
                     for (let j = 0; j < placedObjects.length; j++) {
