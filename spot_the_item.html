@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>眼力大考驗：尋寶特攻隊</title>
+    <!-- 引入 Tailwind CSS 並啟用 class 模式深色主題 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        };
+
+        // 深色模式控制函式，確保按鈕點擊時立即可用
+        window.initTheme = function() {
+            try {
+                const savedTheme = localStorage.getItem('spot_item_theme');
+                const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+                    document.documentElement.classList.add('dark');
+                }
+            } catch (e) {
+                console.warn('無法讀取主題偏好設定:', e);
+            }
+        };
+
+        window.updateThemeUI = function() {
+            const isDark = document.documentElement.classList.contains('dark');
+            document.querySelectorAll('.theme-icon').forEach(el => el.textContent = isDark ? '☀️' : '🌙');
+            document.querySelectorAll('.theme-text').forEach(el => el.textContent = isDark ? '明亮模式' : '深色模式');
+        };
+
+        window.toggleDarkMode = function() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            try {
+                localStorage.setItem('spot_item_theme', isDark ? 'dark' : 'light');
+            } catch (e) {}
+            window.updateThemeUI();
+        };
+
+        // 立即套用主題避免畫面閃爍
+        window.initTheme();
+    </script>
+    <!-- 引入 Google Fonts 字體 -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        /* 自訂全域樣式與遊戲特效 */
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            overflow: hidden; /* 防止手機端下拉重整或捲動 */
+            touch-action: manipulation;
+        }
+
+        /* 遊戲畫布容器：明亮模式柔和米色桌面 */
+        #game-arena {
+            background-color: #fffdf7;
+            background-image: radial-gradient(#e5dec9 1.5px, transparent 1.5px);
+            background-size: 24px 24px;
+            box-shadow: inset 0 4px 15px rgba(0, 0, 0, 0.08);
+            position: relative;
+            overflow: hidden;
+            border-radius: 1.5rem;
+            border: 4px solid #e2d9c5;
+            transition: background-color 0.3s, border-color 0.3s;
+        }
+
+        /* 遊戲畫布容器：深色模式深邃護眼桌面 */
+        html.dark #game-arena {
+            background-color: #1e293b;
+            background-image: radial-gradient(#334155 1.5px, transparent 1.5px);
+            box-shadow: inset 0 4px 20px rgba(0, 0, 0, 0.45);
+            border-color: #475569;
+        }
+
+        /* 散落物件的基礎樣式 */
+        .scatter-item {
+            position: absolute;
+            transform-origin: center center;
+            cursor: pointer;
+            transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            filter: drop-shadow(2px 4px 5px rgba(0, 0, 0, 0.18));
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html.dark .scatter-item {
+            filter: drop-shadow(2px 5px 6px rgba(0, 0, 0, 0.55));
+        }
+
+        .scatter-item:hover {
+            filter: drop-shadow(3px 6px 10px rgba(0, 0, 0, 0.3)) brightness(1.06);
+            z-index: 50 !important;
+        }
+
+        /* 確保 SVG 完整填滿容器 */
+        .scatter-item svg, #target-preview svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .scatter-item:active {
+            transform: scale(0.9) !important;
+        }
+
+        /* 答對時的標記狀態 */
+        .scatter-item.found {
+            pointer-events: none;
+            animation: popSuccess 0.35s ease-out forwards;
+        }
+
+        .scatter-item.found::after {
+            content: '✔';
+            position: absolute;
+            inset: -4px;
+            border: 4px solid #10b981;
+            background-color: rgba(16, 185, 129, 0.25);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #059669;
+            font-weight: 900;
+            font-size: 1.5rem;
+            text-shadow: 0 0 6px #ffffff;
+        }
+
+        html.dark .scatter-item.found::after {
+            color: #34d399;
+            text-shadow: 0 0 8px #064e3b;
+        }
+
+        @keyframes popSuccess {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.22); filter: drop-shadow(0 0 14px rgba(16, 185, 129, 0.9)); }
+            100% { transform: scale(1.04); opacity: 0.88; }
+        }
+
+        /* 答錯時的搖晃與紅光回饋 */
+        .scatter-item.wrong {
+            animation: shakeWrong 0.4s ease-in-out;
+            filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.9)) !important;
+        }
+
+        @keyframes shakeWrong {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px) rotate(-8deg); }
+            40% { transform: translateX(8px) rotate(8deg); }
+            60% { transform: translateX(-6px) rotate(-5deg); }
+            80% { transform: translateX(6px) rotate(5deg); }
+        }
+
+        /* 練習模式：提示發光動畫 */
+        .scatter-item.hint-glow {
+            animation: pulseHint 1s infinite alternate;
+            z-index: 60 !important;
+        }
+
+        @keyframes pulseHint {
+            0% { filter: drop-shadow(0 0 6px #f59e0b); transform: scale(1); }
+            100% { filter: drop-shadow(0 0 22px #f59e0b) brightness(1.2); transform: scale(1.18); }
+        }
+
+        /* 浮動文字提示（如 -3秒 或 +100） */
+        .floating-feedback {
+            position: absolute;
+            font-weight: 900;
+            font-size: 1.35rem;
+            pointer-events: none;
+            z-index: 100;
+            animation: floatUpFade 0.8s ease-out forwards;
+            text-shadow: 0 2px 4px rgba(255, 255, 255, 0.9);
+        }
+
+        html.dark .floating-feedback {
+            text-shadow: 0 2px 6px rgba(15, 23, 42, 0.95);
+        }
+
+        @keyframes floatUpFade {
+            0% { opacity: 1; transform: translateY(0) scale(0.8); }
+            100% { opacity: 0; transform: translateY(-35px) scale(1.2); }
+        }
+
+        /* 3D 質感按鈕 */
+        .btn-3d {
+            transition: all 0.1s;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.18);
+        }
+        .btn-3d:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(0,0,0,0.18);
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col items-center justify-between p-2 sm:p-3 bg-amber-50 dark:bg-slate-950 transition-colors duration-300">
+
+    <!-- ==================== 頂部資訊與題目列 ==================== -->
+    <header class="w-full max-w-6xl bg-white dark:bg-slate-900 rounded-2xl shadow-md p-2.5 sm:px-5 flex flex-wrap items-center justify-between gap-2 border-2 border-amber-200 dark:border-slate-700 z-10 transition-colors">
+        <!-- 左側：題目指示區 -->
+        <div class="flex items-center gap-3">
+            <div id="target-preview" class="w-12 h-12 sm:w-14 sm:h-14 bg-amber-100 dark:bg-slate-800 rounded-xl flex items-center justify-center border-2 border-amber-300 dark:border-amber-500/50 shadow-inner p-1.5">
+                <!-- 目標圖示動態插入處 -->
+            </div>
+            <div>
+                <div class="text-xs sm:text-sm font-bold text-amber-600 dark:text-amber-400 tracking-wider">本關尋寶任務</div>
+                <div class="text-lg sm:text-2xl font-black text-gray-800 dark:text-slate-100 flex items-center gap-2">
+                    <span>找出</span>
+                    <span id="target-count-text" class="text-rose-600 dark:text-rose-400 text-2xl sm:text-3xl">0</span>
+                    <span id="target-name-text">物品</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 中間：進度與狀態 -->
+        <div class="flex items-center gap-2 sm:gap-4">
+            <!-- 尋獲進度 -->
+            <div class="text-center bg-emerald-50 dark:bg-emerald-950/60 px-3 py-1 rounded-xl border border-emerald-200 dark:border-emerald-800">
+                <div class="text-[11px] sm:text-xs font-bold text-emerald-700 dark:text-emerald-400">已找到</div>
+                <div class="text-base sm:text-xl font-black text-emerald-600 dark:text-emerald-300">
+                    <span id="found-count">0</span> / <span id="total-target-count">0</span>
+                </div>
+            </div>
+
+            <!-- 時間或練習標示 -->
+            <div id="timer-box" class="text-center bg-sky-50 dark:bg-sky-950/60 px-3 py-1 rounded-xl border border-sky-200 dark:border-sky-800 min-w-[76px]">
+                <div class="text-[11px] sm:text-xs font-bold text-sky-700 dark:text-sky-400" id="mode-label">剩餘時間</div>
+                <div class="text-base sm:text-xl font-black text-sky-600 dark:text-sky-300" id="timer-display">60s</div>
+            </div>
+
+            <!-- 分數 / 題數 -->
+            <div class="text-center bg-purple-50 dark:bg-purple-950/60 px-3 py-1 rounded-xl border border-purple-200 dark:border-purple-800 hidden md:block">
+                <div class="text-xs font-bold text-purple-700 dark:text-purple-400">完成題數 / 分數</div>
+                <div class="text-lg sm:text-xl font-black text-purple-600 dark:text-purple-300">
+                    <span id="solved-count">0</span> 題 (<span id="score-display">0</span>)
+                </div>
+            </div>
+        </div>
+
+        <!-- 右側：功能控制與導覽按鈕 -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+            <!-- 練習模式專屬：提示按鈕 -->
+            <button id="hint-btn" onclick="triggerHint()" class="hidden btn-3d bg-amber-400 hover:bg-amber-500 text-amber-950 font-bold px-2.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1">
+                <span>💡</span><span class="hidden sm:inline">提示</span>
+            </button>
+            <!-- 深色模式切換 -->
+            <button onclick="toggleDarkMode()" class="btn-3d bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-amber-300 font-bold p-2 rounded-xl text-sm" title="切換深色/明亮模式">
+                <span class="theme-icon">🌙</span>
+            </button>
+            <!-- 音效開關 -->
+            <button id="sound-btn" onclick="toggleSound()" class="btn-3d bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold p-2 rounded-xl text-sm" title="切換音效">
+                🔊
+            </button>
+            <!-- 回到本遊戲首頁 (spot_the_item.html) -->
+            <button onclick="goToGameHome()" class="btn-3d bg-amber-100 hover:bg-amber-200 dark:bg-amber-900/50 dark:hover:bg-amber-800/70 text-amber-800 dark:text-amber-200 font-bold px-2.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm" title="回到本遊戲首頁">
+                遊戲首頁
+            </button>
+            <!-- 回到全齡遊戲網首頁 (index.html) -->
+            <a href="index.html" class="btn-3d bg-indigo-100 hover:bg-indigo-200 dark:bg-indigo-900/50 dark:hover:bg-indigo-800/70 text-indigo-800 dark:text-indigo-200 font-bold px-2.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1" title="返回全齡反應遊戲大廳">
+                <span>🏠</span><span class="hidden lg:inline">全齡遊戲網</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- ==================== 主要遊戲散落區 ==================== -->
+    <main class="w-full max-w-6xl flex-1 my-2 flex flex-col relative">
+        <div id="game-arena" class="w-full h-full">
+            <!-- 散落的圖案會透過 JavaScript 動態生成在此處 -->
+        </div>
+
+        <!-- 過關過場提示橫幅 -->
+        <div id="stage-clear-banner" class="hidden absolute inset-0 bg-white/70 dark:bg-slate-900/75 backdrop-blur-xs flex items-center justify-center z-50 rounded-3xl pointer-events-none">
+            <div class="bg-emerald-500 text-white px-8 py-4 rounded-2xl shadow-2xl transform scale-110 flex items-center gap-3 border-4 border-white dark:border-slate-800">
+                <span class="text-3xl">🎉</span>
+                <span class="text-2xl sm:text-3xl font-black tracking-wider">太棒了！全部找齊！</span>
+            </div>
+        </div>
+    </main>
+
+    <!-- ==================== 開始選單遮罩 (Modal) ==================== -->
+    <div id="start-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border-4 border-amber-300 dark:border-amber-500/60 text-center space-y-5 relative transition-colors">
+            <!-- 頂部快捷列：返回全齡遊戲網 & 深色模式切換 -->
+            <div class="flex items-center justify-between">
+                <a href="index.html" class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-indigo-600 dark:text-indigo-400 hover:underline bg-indigo-50 dark:bg-indigo-950/60 px-3 py-1.5 rounded-xl border border-indigo-200 dark:border-indigo-800">
+                    <span>🏠</span><span>返回全齡遊戲網</span>
+                </a>
+                <button type="button" onclick="toggleDarkMode()" class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-slate-700 dark:text-amber-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                    <span class="theme-icon">🌙</span><span class="theme-text">深色模式</span>
+                </button>
+            </div>
+
+            <div>
+                <div class="inline-block bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 text-xs font-black px-3 py-1 rounded-full mb-2">全齡專注力與視覺搜尋訓練</div>
+                <h1 class="text-3xl sm:text-4xl font-black text-gray-800 dark:text-white tracking-tight">🔍 眼力大考驗</h1>
+                <p class="text-gray-500 dark:text-slate-400 text-sm sm:text-base mt-1.5">在雜亂的物品堆中，精準找出指定數量的目標物！</p>
+            </div>
+
+            <!-- 選擇遊戲模式 -->
+            <div class="space-y-2 text-left">
+                <label class="text-sm font-bold text-gray-700 dark:text-slate-300 block">1. 選擇遊玩模式：</label>
+                <div class="grid grid-cols-2 gap-3">
+                    <button type="button" onclick="selectMode('timed')" id="mode-timed" class="mode-btn p-3 rounded-2xl border-2 border-amber-500 bg-amber-50 dark:bg-amber-950/50 text-left transition">
+                        <div class="font-black text-amber-900 dark:text-amber-300 text-base sm:text-lg">⏱️ 限時挑戰</div>
+                        <div class="text-xs text-amber-700 dark:text-amber-400/80 mt-0.5">60秒倒數，點錯扣3秒</div>
+                    </button>
+                    <button type="button" onclick="selectMode('practice')" id="mode-practice" class="mode-btn p-3 rounded-2xl border-2 border-gray-200 dark:border-slate-700 hover:border-amber-300 text-left transition">
+                        <div class="font-black text-gray-800 dark:text-slate-200 text-base sm:text-lg">🧘 輕鬆練習</div>
+                        <div class="text-xs text-gray-500 dark:text-slate-400 mt-0.5">不限時間、可無限用提示</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 選擇難度等級 -->
+            <div class="space-y-2 text-left">
+                <label class="text-sm font-bold text-gray-700 dark:text-slate-300 block">2. 選擇挑戰難度：</label>
+                <div class="grid grid-cols-3 gap-2 sm:gap-3">
+                    <button type="button" onclick="selectDifficulty('easy')" id="diff-easy" class="diff-btn p-2.5 sm:p-3 rounded-2xl border-2 border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-center transition">
+                        <div class="font-black text-emerald-900 dark:text-emerald-300 text-sm sm:text-base">🌱 簡單</div>
+                        <div class="text-[11px] text-emerald-700 dark:text-emerald-400/80 mt-1">20~30個物件<br>形狀鮮明無重疊</div>
+                    </button>
+                    <button type="button" onclick="selectDifficulty('medium')" id="diff-medium" class="diff-btn p-2.5 sm:p-3 rounded-2xl border-2 border-gray-200 dark:border-slate-700 hover:border-amber-300 text-center transition">
+                        <div class="font-black text-gray-800 dark:text-slate-200 text-sm sm:text-base">🔥 中等</div>
+                        <div class="text-[11px] text-gray-500 dark:text-slate-400 mt-1">約50個物件<br>相似干擾、微重疊</div>
+                    </button>
+                    <button type="button" onclick="selectDifficulty('hard')" id="diff-hard" class="diff-btn p-2.5 sm:p-3 rounded-2xl border-2 border-gray-200 dark:border-slate-700 hover:border-rose-300 text-center transition">
+                        <div class="font-black text-gray-800 dark:text-slate-200 text-sm sm:text-base">👑 困難</div>
+                        <div class="text-[11px] text-gray-500 dark:text-slate-400 mt-1">80~100個物件<br>極相似細節、多遮擋</div>
+                    </button>
+                </div>
+            </div>
+
+            <button onclick="startGame()" class="w-full btn-3d bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black text-xl py-4 rounded-2xl shadow-lg tracking-wider">
+                開始尋寶挑戰！
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== 結算畫面遮罩 (Modal) ==================== -->
+    <div id="gameover-modal" class="hidden fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border-4 border-sky-300 dark:border-sky-600 text-center space-y-6">
+            <div>
+                <div class="text-5xl mb-2" id="result-emoji">🏆</div>
+                <h2 class="text-3xl font-black text-gray-800 dark:text-white" id="result-title">時間到！</h2>
+                <p class="text-gray-500 dark:text-slate-400 text-sm mt-1" id="result-subtitle">來看看你的尋寶戰績吧！</p>
+            </div>
+
+            <div class="bg-slate-50 dark:bg-slate-800 rounded-2xl p-4 grid grid-cols-2 gap-4 border border-slate-200 dark:border-slate-700">
+                <div>
+                    <div class="text-xs font-bold text-gray-500 dark:text-slate-400">完成題數</div>
+                    <div class="text-3xl font-black text-sky-600 dark:text-sky-400 mt-1"><span id="final-solved">0</span> <span class="text-base">題</span></div>
+                </div>
+                <div>
+                    <div class="text-xs font-bold text-gray-500 dark:text-slate-400">最終總分</div>
+                    <div class="text-3xl font-black text-amber-600 dark:text-amber-400 mt-1"><span id="final-score">0</span> <span class="text-base">分</span></div>
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                <button onclick="startGame()" class="w-full btn-3d bg-emerald-500 hover:bg-emerald-600 text-white font-black text-lg py-3.5 rounded-2xl">
+                    🔄 再玩一局
+                </button>
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="goToGameHome()" class="btn-3d bg-amber-100 hover:bg-amber-200 dark:bg-amber-900/50 dark:hover:bg-amber-800/70 text-amber-900 dark:text-amber-200 font-bold py-3 rounded-2xl text-sm">
+                        🔍 遊戲首頁
+                    </button>
+                    <a href="index.html" class="btn-3d bg-indigo-100 hover:bg-indigo-200 dark:bg-indigo-900/50 dark:hover:bg-indigo-800/70 text-indigo-900 dark:text-indigo-200 font-bold py-3 rounded-2xl text-sm flex items-center justify-center gap-1">
+                        <span>🏠</span><span>全齡遊戲網</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 遊戲核心邏輯與題目池 ==================== -->
+    <script>
+        /**
+         * 0. 頁面載入後同步更新深色模式按鈕圖示
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            if (typeof window.updateThemeUI === 'function') {
+                window.updateThemeUI();
+            }
+        });
+
+        /**
+         * 1. 可擴充的圖案題目池 (ITEM_POOL)
+         * group: 相同 group 代表外型相近，高難度會優先從同 group 挑選干擾項
+         */
+        const ITEM_POOL = [
+            // --- 紅色圓形蔬果組 ---
+            {
+                id: 'red_apple',
+                name: '紅蘋果',
+                unit: '顆',
+                group: 'round_fruit',
+                svg: `<svg viewBox="0 0 64 64"><path d="M32 16c-6-6-16-4-19 5-4 11 2 28 13 33 4 2 6 0 6 0s2 2 6 0c11-5 17-22 13-33-3-9-13-11-19-5z" fill="#ef4444"/><path d="M31 15c0-6 3-10 7-11" stroke="#78350f" stroke-width="3.5" stroke-linecap="round" fill="none"/><path d="M32 13c5-5 12-4 13 0-4 3-9 3-13 0z" fill="#22c55e"/><ellipse cx="22" cy="24" rx="3" ry="6" transform="rotate(-20 22 24)" fill="#fca5a5" opacity="0.7"/></svg>`
+            },
+            {
+                id: 'green_apple',
+                name: '青蘋果',
+                unit: '顆',
+                group: 'round_fruit',
+                svg: `<svg viewBox="0 0 64 64"><path d="M32 16c-6-6-16-4-19 5-4 11 2 28 13 33 4 2 6 0 6 0s2 2 6 0c11-5 17-22 13-33-3-9-13-11-19-5z" fill="#84cc16"/><path d="M31 15c0-6 3-10 7-11" stroke="#78350f" stroke-width="3.5" stroke-linecap="round" fill="none"/><path d="M32 13c5-5 12-4 13 0-4 3-9 3-13 0z" fill="#15803d"/><ellipse cx="22" cy="24" rx="3" ry="6" transform="rotate(-20 22 24)" fill="#ecfccb" opacity="0.8"/></svg>`
+            },
+            {
+                id: 'tomato',
+                name: '紅番茄',
+                unit: '顆',
+                group: 'round_fruit',
+                svg: `<svg viewBox="0 0 64 64"><ellipse cx="32" cy="35" rx="22" ry="19" fill="#dc2626"/><path d="M32 18l-4-7-5 7-9-2 6 7-5 6 9-1 4 7 4-7 9 1-5-6 6-7-9 2z" fill="#16a34a"/><ellipse cx="22" cy="30" rx="4" ry="2.5" transform="rotate(-25 22 30)" fill="#fecaca" opacity="0.7"/></svg>`
+            },
+            {
+                id: 'peach',
+                name: '水蜜桃',
+                unit: '顆',
+                group: 'round_fruit',
+                svg: `<svg viewBox="0 0 64 64"><path d="M32 17c-8-5-19 0-20 12-1 13 11 24 20 28 9-4 21-15 20-28-1-12-12-17-20-12z" fill="#fb7185"/><path d="M32 17c-3 8-2 22 0 40" stroke="#e11d48" stroke-width="2.5" fill="none"/><path d="M32 16c6-7 14-5 16 0-5 4-11 4-16 0z" fill="#22c55e"/></svg>`
+            },
+
+            // --- 黃色彎月與水果組 ---
+            {
+                id: 'banana',
+                name: '黃香蕉',
+                unit: '根',
+                group: 'yellow_curve',
+                svg: `<svg viewBox="0 0 64 64"><path d="M14 14c2 22 18 36 38 36 3 0 5-3 3-6-14-3-26-14-31-31-1-3-9-2-10 1z" fill="#facc15" stroke="#eab308" stroke-width="2"/><path d="M14 13l3-3 3 3" stroke="#78350f" stroke-width="3" stroke-linecap="round"/><path d="M52 47l3 2" stroke="#78350f" stroke-width="3" stroke-linecap="round"/></svg>`
+            },
+            {
+                id: 'crescent_moon',
+                name: '彎月亮',
+                unit: '個',
+                group: 'yellow_curve',
+                svg: `<svg viewBox="0 0 64 64"><path d="M44 12A22 22 0 1 0 52 46 18 18 0 1 1 44 12z" fill="#fde047" stroke="#ca8a04" stroke-width="2"/></svg>`
+            },
+            {
+                id: 'lemon',
+                name: '黃檸檬',
+                unit: '顆',
+                group: 'yellow_curve',
+                svg: `<svg viewBox="0 0 64 64"><path d="M12 32c0-10 9-17 20-17s20 7 20 17-9 17-20 17-20-7-20-17z" fill="#fef08a" stroke="#eab308" stroke-width="2"/><circle cx="10" cy="32" r="3" fill="#eab308"/><circle cx="54" cy="32" r="3" fill="#eab308"/><circle cx="24" cy="28" r="1.5" fill="#ca8a04"/><circle cx="30" cy="35" r="1.5" fill="#ca8a04"/></svg>`
+            },
+
+            // --- 星星幾何組 (細節差異干擾) ---
+            {
+                id: 'star_5',
+                name: '五角星',
+                unit: '顆',
+                group: 'stars',
+                svg: `<svg viewBox="0 0 64 64"><polygon points="32,6 39,24 58,24 43,36 48,55 32,44 16,55 21,36 6,24 25,24" fill="#f59e0b" stroke="#b45309" stroke-width="2" stroke-linejoin="round"/></svg>`
+            },
+            {
+                id: 'star_6',
+                name: '六角星',
+                unit: '顆',
+                group: 'stars',
+                svg: `<svg viewBox="0 0 64 64"><polygon points="32,6 39,20 55,20 46,32 55,44 39,44 32,58 25,44 9,44 18,32 9,20 25,20" fill="#fbbf24" stroke="#b45309" stroke-width="2" stroke-linejoin="round"/></svg>`
+            },
+            {
+                id: 'star_4',
+                name: '四角星',
+                unit: '顆',
+                group: 'stars',
+                svg: `<svg viewBox="0 0 64 64"><polygon points="32,4 40,24 60,32 40,40 32,60 24,40 4,32 24,24" fill="#fcd34d" stroke="#d97706" stroke-width="2" stroke-linejoin="round"/></svg>`
+            },
+
+            // --- 甜點蛋糕組 ---
+            {
+                id: 'strawberry_cake',
+                name: '草莓蛋糕',
+                unit: '塊',
+                group: 'sweets',
+                svg: `<svg viewBox="0 0 64 64"><polygon points="10,48 54,48 54,28 10,34" fill="#fde68a"/><rect x="10" y="37" width="44" height="4" fill="#f43f5e"/><path d="M10 34l44-6-16-12-28 18z" fill="#fff1f2"/><circle cx="34" cy="21" r="5" fill="#e11d48"/><path d="M34 16l2-4" stroke="#16a34a" stroke-width="2"/></svg>`
+            },
+            {
+                id: 'donut',
+                name: '粉紅甜甜圈',
+                unit: '個',
+                group: 'sweets',
+                svg: `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="22" fill="#d97706"/><path d="M12 28c4-12 36-12 40 0 2 6-4 8-8 5-4-3-8 4-12 4s-8-7-12-4c-4 3-10 1-8-5z" fill="#f472b6"/><circle cx="32" cy="32" r="7" fill="#fffdf7"/><rect x="22" y="18" width="4" height="2" rx="1" fill="#fef08a"/><rect x="38" y="20" width="4" height="2" rx="1" fill="#38bdf8"/></svg>`
+            },
+            {
+                id: 'ice_cream',
+                name: '雙球冰淇淋',
+                unit: '支',
+                group: 'sweets',
+                svg: `<svg viewBox="0 0 64 64"><polygon points="22,34 42,34 32,58" fill="#d97706"/><circle cx="32" cy="20" r="10" fill="#f43f5e"/><circle cx="25" cy="29" r="9" fill="#38bdf8"/><circle cx="39" cy="29" r="9" fill="#fde047"/></svg>`
+            },
+
+            // --- 海洋生物組 ---
+            {
+                id: 'orange_fish',
+                name: '小丑魚',
+                unit: '條',
+                group: 'sea',
+                svg: `<svg viewBox="0 0 64 64"><ellipse cx="30" cy="32" rx="18" ry="12" fill="#f97316"/><polygon points="46,32 58,20 58,44" fill="#f97316"/><path d="M24 20v24M34 21v22" stroke="#ffffff" stroke-width="4"/><circle cx="19" cy="29" r="2.5" fill="#1e293b"/></svg>`
+            },
+            {
+                id: 'blue_fish',
+                name: '藍熱帶魚',
+                unit: '條',
+                group: 'sea',
+                svg: `<svg viewBox="0 0 64 64"><ellipse cx="30" cy="32" rx="18" ry="13" fill="#0ea5e9"/><polygon points="46,32 58,22 58,42" fill="#facc15"/><path d="M22 25c6 4 12 4 18 0" stroke="#1e293b" stroke-width="3" fill="none"/><circle cx="19" cy="29" r="2.5" fill="#1e293b"/></svg>`
+            },
+            {
+                id: 'octopus',
+                name: '紅章魚',
+                unit: '隻',
+                group: 'sea',
+                svg: `<svg viewBox="0 0 64 64"><path d="M18 28a14 14 0 0 1 28 0c0 6-3 10-3 10h-22s-3-4-3-10z" fill="#ec4899"/><path d="M20 38c-2 8-6 12-4 14M28 38c-1 9-2 14 0 15M36 38c1 9 2 14 0 15M44 38c2 8 6 12 4 14" stroke="#ec4899" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="27" cy="27" r="2.5" fill="#1e293b"/><circle cx="37" cy="27" r="2.5" fill="#1e293b"/></svg>`
+            },
+
+            // --- 花朵植物組 ---
+            {
+                id: 'sunflower',
+                name: '向日葵',
+                unit: '朵',
+                group: 'flowers',
+                svg: `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="22" fill="#facc15" stroke="#eab308" stroke-width="3" stroke-dasharray="6 4"/><circle cx="32" cy="32" r="11" fill="#78350f"/></svg>`
+            },
+            {
+                id: 'pink_flower',
+                name: '粉櫻花',
+                unit: '朵',
+                group: 'flowers',
+                svg: `<svg viewBox="0 0 64 64"><circle cx="32" cy="18" r="10" fill="#f472b6"/><circle cx="45" cy="28" r="10" fill="#f472b6"/><circle cx="40" cy="44" r="10" fill="#f472b6"/><circle cx="24" cy="44" r="10" fill="#f472b6"/><circle cx="19" cy="28" r="10" fill="#f472b6"/><circle cx="32" cy="32" r="7" fill="#fef08a"/></svg>`
+            },
+            {
+                id: 'clover',
+                name: '四葉草',
+                unit: '株',
+                group: 'flowers',
+                svg: `<svg viewBox="0 0 64 64"><circle cx="24" cy="24" r="9" fill="#22c55e"/><circle cx="40" cy="24" r="9" fill="#22c55e"/><circle cx="24" cy="40" r="9" fill="#22c55e"/><circle cx="40" cy="40" r="9" fill="#22c55e"/><path d="M32 32c2 12 6 20 12 24" stroke="#15803d" stroke-width="3.5" stroke-linecap="round" fill="none"/></svg>`
+            },
+
+            // --- 交通與日常物件組 ---
+            {
+                id: 'red_car',
+                name: '紅汽車',
+                unit: '輛',
+                group: 'vehicles',
+                svg: `<svg viewBox="0 0 64 64"><path d="M14 34l6-12h24l6 12h4v12H10V34h4z" fill="#ef4444"/><rect x="21" y="25" width="22" height="8" rx="2" fill="#bae6fd"/><circle cx="20" cy="46" r="6" fill="#1e293b"/><circle cx="44" cy="46" r="6" fill="#1e293b"/></svg>`
+            },
+            {
+                id: 'blue_car',
+                name: '藍汽車',
+                unit: '輛',
+                group: 'vehicles',
+                svg: `<svg viewBox="0 0 64 64"><path d="M14 34l6-12h24l6 12h4v12H10V34h4z" fill="#3b82f6"/><rect x="21" y="25" width="22" height="8" rx="2" fill="#bae6fd"/><circle cx="20" cy="46" r="6" fill="#1e293b"/><circle cx="44" cy="46" r="6" fill="#1e293b"/></svg>`
+            },
+            {
+                id: 'mushroom',
+                name: '紅點蘑菇',
+                unit: '朵',
+                group: 'nature',
+                svg: `<svg viewBox="0 0 64 64"><path d="M25 34h14v18a4 4 0 0 1-4 4h-6a4 4 0 0 1-4-4V34z" fill="#fef3c7"/><path d="M12 34c0-13 9-22 20-22s20 9 20 22H12z" fill="#ef4444"/><circle cx="24" cy="24" r="3.5" fill="#ffffff"/><circle cx="38" cy="22" r="4" fill="#ffffff"/><circle cx="32" cy="30" r="3" fill="#ffffff"/></svg>`
+            },
+            {
+                id: 'acorn',
+                name: '小橡果',
+                unit: '顆',
+                group: 'nature',
+                svg: `<svg viewBox="0 0 64 64"><path d="M18 26c0 14 6 24 14 28 8-4 14-14 14-28H18z" fill="#d97706"/><path d="M15 26c0-7 7-11 17-11s17 4 17 11H15z" fill="#78350f"/><path d="M32 15V9" stroke="#78350f" stroke-width="3.5" stroke-linecap="round"/></svg>`
+            },
+            {
+                id: 'heart',
+                name: '紅愛心',
+                unit: '顆',
+                group: 'shapes',
+                svg: `<svg viewBox="0 0 64 64"><path d="M32 54S10 39 10 23a12 12 0 0 1 22-6 12 12 0 0 1 22 6c0 16-22 31-22 31z" fill="#f43f5e"/></svg>`
+            },
+            {
+                id: 'diamond',
+                name: '藍鑽石',
+                unit: '顆',
+                group: 'shapes',
+                svg: `<svg viewBox="0 0 64 64"><polygon points="20,14 44,14 56,28 32,54 8,28" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/><polyline points="8,28 56,28" stroke="#bae6fd" stroke-width="2"/><polyline points="20,14 32,28 44,14" stroke="#bae6fd" stroke-width="2" fill="none"/></svg>`
+            }
+        ];
+
+        /**
+         * 2. 遊戲狀態與難度參數設定
+         */
+        const gameState = {
+            mode: 'timed',          // 'timed' (限時) 或 'practice' (練習)
+            difficulty: 'easy',     // 'easy', 'medium', 'hard'
+            isPlaying: false,
+            soundEnabled: true,
+            timeLeft: 60,
+            timerInterval: null,
+            score: 0,
+            solvedStages: 0,
+            currentTarget: null,
+            targetTotal: 0,
+            targetFound: 0,
+            lastTargetId: null,     // 避免連續兩題出現一模一樣的目標
+            isTransitioning: false  // 防止過關動畫期間重複點擊
+        };
+
+        // 難度參數配置表 (大圖示設定，盡量填滿遊戲畫面)
+        const DIFFICULTY_CONFIG = {
+            easy: {
+                minItems: 22,
+                maxItems: 28,
+                targetMin: 3,
+                targetMax: 5,
+                baseSize: 84,         // 大尺寸圖示，清晰填滿畫面
+                sizeVariance: 0.16,   // 大小隨機微調幅度 (±16%)
+                minDistRatio: 0.88,   // 不重疊且分佈飽滿
+                similarRatio: 0.2     // 干擾項來自同群組的比例
+            },
+            medium: {
+                minItems: 48,
+                maxItems: 54,
+                targetMin: 5,
+                targetMax: 8,
+                baseSize: 70,         // 中等大尺寸
+                sizeVariance: 0.22,
+                minDistRatio: 0.66,   // 允許輕微重疊
+                similarRatio: 0.55    // 一半以上為相近干擾物
+            },
+            hard: {
+                minItems: 82,
+                maxItems: 96,
+                targetMin: 7,
+                targetMax: 11,
+                baseSize: 58,         // 高密度大尺寸，豐富遮擋層次
+                sizeVariance: 0.26,
+                minDistRatio: 0.50,   // 較多重疊與遮擋
+                similarRatio: 0.85    // 高度相似物品干擾
+            }
+        };
+
+        /**
+         * 3. Web Audio API 簡易合成音效系統 (無需外部音檔)
+         */
+        let audioCtx = null;
+
+        function playTone(type) {
+            if (!gameState.soundEnabled) return;
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                const now = audioCtx.currentTime;
+
+                if (type === 'correct') {
+                    // 清脆高音叮咚
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(587.33, now); // D5
+                    osc.frequency.exponentialRampToValueAtTime(880, now + 0.12); // A5
+                    gain.gain.setValueAtTime(0.25, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
+                    osc.start(now);
+                    osc.stop(now + 0.18);
+                } else if (type === 'wrong') {
+                    // 低沉錯誤噗聲
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(160, now);
+                    osc.frequency.linearRampToValueAtTime(110, now + 0.2);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+                    osc.start(now);
+                    osc.stop(now + 0.22);
+                } else if (type === 'clear') {
+                    // 過關和弦琶音
+                    const notes = [523.25, 659.25, 783.99, 1046.50];
+                    notes.forEach((freq, idx) => {
+                        const o = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        o.type = 'triangle';
+                        o.connect(g);
+                        g.connect(audioCtx.destination);
+                        o.frequency.setValueAtTime(freq, now + idx * 0.07);
+                        g.gain.setValueAtTime(0.2, now + idx * 0.07);
+                        g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.07 + 0.25);
+                        o.start(now + idx * 0.07);
+                        o.stop(now + idx * 0.07 + 0.25);
+                    });
+                }
+            } catch (e) {
+                console.warn('Audio playback skipped:', e);
+            }
+        }
+
+        window.toggleSound = function() {
+            gameState.soundEnabled = !gameState.soundEnabled;
+            document.getElementById('sound-btn').textContent = gameState.soundEnabled ? '🔊' : '🔇';
+        };
+
+        /**
+         * 4. 選單互動與遊戲流程控制 (明確掛載於 window)
+         */
+        window.selectMode = function(mode) {
+            gameState.mode = mode;
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.classList.remove('border-amber-500', 'bg-amber-50', 'dark:bg-amber-950/50');
+                btn.classList.add('border-gray-200', 'dark:border-slate-700');
+            });
+            const activeBtn = document.getElementById(`mode-${mode}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('border-gray-200', 'dark:border-slate-700');
+                activeBtn.classList.add('border-amber-500', 'bg-amber-50', 'dark:bg-amber-950/50');
+            }
+        };
+
+        window.selectDifficulty = function(diff) {
+            gameState.difficulty = diff;
+            document.querySelectorAll('.diff-btn').forEach(btn => {
+                btn.classList.remove(
+                    'border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/50',
+                    'border-amber-500', 'bg-amber-50', 'dark:bg-amber-950/50',
+                    'border-rose-500', 'bg-rose-50', 'dark:bg-rose-950/50'
+                );
+                btn.classList.add('border-gray-200', 'dark:border-slate-700');
+            });
+            const colorMap = { easy: 'emerald', medium: 'amber', hard: 'rose' };
+            const c = colorMap[diff];
+            const activeBtn = document.getElementById(`diff-${diff}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('border-gray-200', 'dark:border-slate-700');
+                activeBtn.classList.add(`border-${c}-500`, `bg-${c}-50`, `dark:bg-${c}-950/50`);
+            }
+        };
+
+        window.startGame = function() {
+            // 初始化數據
+            gameState.isPlaying = true;
+            gameState.isTransitioning = false;
+            gameState.score = 0;
+            gameState.solvedStages = 0;
+            gameState.timeLeft = 60;
+            gameState.lastTargetId = null;
+
+            // 隱藏彈窗
+            document.getElementById('start-modal').classList.add('hidden');
+            document.getElementById('gameover-modal').classList.add('hidden');
+
+            // 根據模式調整頂部 UI
+            const hintBtn = document.getElementById('hint-btn');
+            const modeLabel = document.getElementById('mode-label');
+            const timerDisplay = document.getElementById('timer-display');
+
+            clearInterval(gameState.timerInterval);
+
+            if (gameState.mode === 'practice') {
+                hintBtn.classList.remove('hidden');
+                modeLabel.textContent = '遊玩模式';
+                timerDisplay.textContent = '無限練習';
+                timerDisplay.classList.remove('text-rose-600', 'dark:text-rose-400');
+            } else {
+                hintBtn.classList.add('hidden');
+                modeLabel.textContent = '剩餘時間';
+                updateTimerUI();
+                gameState.timerInterval = setInterval(() => {
+                    if (!gameState.isPlaying || gameState.isTransitioning) return;
+                    gameState.timeLeft--;
+                    updateTimerUI();
+                    if (gameState.timeLeft <= 0) {
+                        gameState.timeLeft = 0;
+                        updateTimerUI();
+                        endGame(false);
+                    }
+                }, 1000);
+            }
+
+            updateScoreUI();
+            generateNewStage();
+        };
+
+        function updateTimerUI() {
+            const timerDisplay = document.getElementById('timer-display');
+            timerDisplay.textContent = `${Math.max(0, gameState.timeLeft)}s`;
+            if (gameState.timeLeft <= 10) {
+                timerDisplay.classList.add('text-rose-600', 'dark:text-rose-400', 'animate-pulse');
+            } else {
+                timerDisplay.classList.remove('text-rose-600', 'dark:text-rose-400', 'animate-pulse');
+            }
+        }
+
+        function updateScoreUI() {
+            document.getElementById('solved-count').textContent = gameState.solvedStages;
+            document.getElementById('score-display').textContent = gameState.score;
+        }
+
+        // 回到本遊戲首頁 (spot_the_item.html 初始畫面)
+        window.goToGameHome = function() {
+            gameState.isPlaying = false;
+            clearInterval(gameState.timerInterval);
+            document.getElementById('gameover-modal').classList.add('hidden');
+            document.getElementById('stage-clear-banner').classList.add('hidden');
+            document.getElementById('game-arena').innerHTML = '';
+            document.getElementById('start-modal').classList.remove('hidden');
+        };
+
+        function endGame(isManualQuit) {
+            gameState.isPlaying = false;
+            clearInterval(gameState.timerInterval);
+
+            document.getElementById('result-emoji').textContent = isManualQuit ? '🏳️' : (gameState.solvedStages >= 5 ? '🏆' : '⏰');
+            document.getElementById('result-title').textContent = isManualQuit ? '已結束本局' : '時間到！';
+            document.getElementById('result-subtitle').textContent = `難度：${getDifficultyLabel(gameState.difficulty)} ｜ 模式：${gameState.mode === 'timed' ? '限時挑戰' : '輕鬆練習'}`;
+            document.getElementById('final-solved').textContent = gameState.solvedStages;
+            document.getElementById('final-score').textContent = gameState.score;
+
+            document.getElementById('gameover-modal').classList.remove('hidden');
+        }
+
+        function getDifficultyLabel(diff) {
+            return { easy: '簡單', medium: '中等', hard: '困難' }[diff] || '簡單';
+        }
+
+        /**
+         * 5. 核心演算法：生成新關卡與不規則隨機散落佈局
+         */
+        function generateNewStage() {
+            const arena = document.getElementById('game-arena');
+            arena.innerHTML = '';
+            gameState.isTransitioning = false;
+            document.getElementById('stage-clear-banner').classList.add('hidden');
+
+            const config = DIFFICULTY_CONFIG[gameState.difficulty];
+            const rect = arena.getBoundingClientRect();
+            // 確保取得有效的畫布寬高
+            const width = rect.width || window.innerWidth - 32;
+            const height = rect.height || window.innerHeight - 140;
+
+            // 1. 隨機抽取目標物品 (避免與上一題重複)
+            let candidateTargets = ITEM_POOL.filter(item => item.id !== gameState.lastTargetId);
+            const targetItem = candidateTargets[Math.floor(Math.random() * candidateTargets.length)];
+            gameState.lastTargetId = targetItem.id;
+            gameState.currentTarget = targetItem;
+
+            // 決定目標數量與總物件數量
+            const targetCount = randInt(config.targetMin, config.targetMax);
+            const totalCount = randInt(config.minItems, config.maxItems);
+            const distractorCount = totalCount - targetCount;
+
+            gameState.targetTotal = targetCount;
+            gameState.targetFound = 0;
+
+            // 更新頂部題目提示 UI
+            document.getElementById('target-preview').innerHTML = targetItem.svg;
+            document.getElementById('target-count-text').textContent = `${targetCount} ${targetItem.unit}`;
+            document.getElementById('target-name-text').textContent = targetItem.name;
+            document.getElementById('found-count').textContent = '0';
+            document.getElementById('total-target-count').textContent = targetCount;
+
+            // 2. 建構待生成的物品清單 (目標物 + 干擾物)
+            const spawnList = [];
+            for (let i = 0; i < targetCount; i++) {
+                spawnList.push({ item: targetItem, isTarget: true });
+            }
+
+            // 分類干擾物池：同群組(相似) vs 其他群組
+            const similarPool = ITEM_POOL.filter(i => i.id !== targetItem.id && i.group === targetItem.group);
+            const otherPool = ITEM_POOL.filter(i => i.id !== targetItem.id && i.group !== targetItem.group);
+
+            for (let i = 0; i < distractorCount; i++) {
+                let chosenDistractor;
+                if (similarPool.length > 0 && Math.random() < config.similarRatio) {
+                    chosenDistractor = similarPool[Math.floor(Math.random() * similarPool.length)];
+                } else {
+                    const fallbackPool = otherPool.length > 0 ? otherPool : ITEM_POOL.filter(x => x.id !== targetItem.id);
+                    chosenDistractor = fallbackPool[Math.floor(Math.random() * fallbackPool.length)];
+                }
+                spawnList.push({ item: chosenDistractor, isTarget: false });
+            }
+
+            // 打亂生成順序，讓目標物與干擾物的圖層前後關係(z-index)自然交錯
+            shuffleArray(spawnList);
+
+            // 3. 隨機座標抽樣與距離檢測演算法
+            const placedObjects = []; // 記錄已放置物件的 { x, y, radius }
+            // 依據畫布面積動態計算最佳縮放比，確保大小螢幕都能大圖示填滿畫面
+            const areaRatio = Math.sqrt((width * height) / (960 * 580));
+            const screenScale = Math.min(1.25, Math.max(0.62, areaRatio));
+            const effectiveBaseSize = config.baseSize * screenScale;
+
+            spawnList.forEach((entry, index) => {
+                // 隨機微調大小
+                const scaleFactor = 1 + (Math.random() * 2 - 1) * config.sizeVariance;
+                const size = Math.round(effectiveBaseSize * scaleFactor);
+                const radius = size / 2;
+
+                // 安全邊界內隨機抽樣座標 (貼近邊緣讓畫面更飽滿)
+                const padding = radius + 4;
+                const maxX = Math.max(padding + 6, width - padding);
+                const maxY = Math.max(padding + 6, height - padding);
+
+                let bestX = padding;
+                let bestY = padding;
+                let minAllowedRatio = config.minDistRatio;
+
+                // 最多嘗試 100 次尋找不違反最小距離的座標；若畫面極滿則逐步放寬距離限制確保完整鋪滿
+                for (let attempt = 0; attempt < 100; attempt++) {
+                    if (attempt === 45) minAllowedRatio *= 0.86;
+                    if (attempt === 75) minAllowedRatio *= 0.82;
+
+                    const candidateX = randFloat(padding, maxX);
+                    const candidateY = randFloat(padding, maxY);
+
+                    let tooClose = false;
+                    for (let j = 0; j < placedObjects.length; j++) {
+                        const other = placedObjects[j];
+                        const dx = candidateX - other.x;
+                        const dy = candidateY - other.y;
+                        const dist = Math.hypot(dx, dy);
+                        const minRequiredDist = (radius + other.radius) * minAllowedRatio;
+
+                        if (dist < minRequiredDist) {
+                            tooClose = true;
+                            break;
+                        }
+                    }
+
+                    if (!tooClose) {
+                        bestX = candidateX;
+                        bestY = candidateY;
+                        break;
+                    }
+                    // 記錄最後一次抽樣作為備案
+                    bestX = candidateX;
+                    bestY = candidateY;
+                }
+
+                placedObjects.push({ x: bestX, y: bestY, radius: radius });
+
+                // 4. 建立 DOM 元素並賦予隨機旋轉角度
+                const el = document.createElement('div');
+                el.className = 'scatter-item';
+                el.style.width = `${size}px`;
+                el.style.height = `${size}px`;
+                el.style.left = `${bestX - radius}px`;
+                el.style.top = `${bestY - radius}px`;
+                el.style.zIndex = index + 1;
+
+                // 隨機旋轉 (-35度 ~ +35度)，增加自然散落感
+                const rotation = randInt(-35, 35);
+                el.style.transform = `rotate(${rotation}deg)`;
+                el.dataset.rotation = rotation;
+                el.dataset.isTarget = entry.isTarget ? 'true' : 'false';
+                el.innerHTML = entry.item.svg;
+
+                // 支援滑鼠與觸控點擊
+                el.addEventListener('pointerdown', (e) => {
+                    e.preventDefault();
+                    handleItemClick(el, bestX, bestY);
+                });
+
+                arena.appendChild(el);
+            });
+        }
+
+        /**
+         * 6. 玩家點擊物件處理與回饋
+         */
+        function handleItemClick(el, x, y) {
+            if (!gameState.isPlaying || gameState.isTransitioning) return;
+            if (el.classList.contains('found')) return;
+
+            const isTarget = el.dataset.isTarget === 'true';
+
+            if (isTarget) {
+                // --- 點對了！ ---
+                playTone('correct');
+                el.classList.remove('hint-glow');
+                el.classList.add('found');
+                // 保持原本旋轉角度並微幅放大
+                el.style.transform = `rotate(${el.dataset.rotation}deg) scale(1.06)`;
+
+                gameState.targetFound++;
+                const diffMultiplier = { easy: 10, medium: 20, hard: 35 }[gameState.difficulty];
+                gameState.score += diffMultiplier;
+
+                document.getElementById('found-count').textContent = gameState.targetFound;
+                updateScoreUI();
+                spawnFloatingText(x, y, `+${diffMultiplier}`, '#10b981');
+
+                // 檢查是否全部找齊
+                if (gameState.targetFound >= gameState.targetTotal) {
+                    handleStageClear();
+                }
+            } else {
+                // --- 點錯了！ ---
+                playTone('wrong');
+                el.classList.remove('wrong');
+                void el.offsetWidth; // 觸發 DOM 重繪以重新播放搖晃動畫
+                el.classList.add('wrong');
+
+                if (gameState.mode === 'timed') {
+                    // 限時模式扣 3 秒
+                    gameState.timeLeft = Math.max(0, gameState.timeLeft - 3);
+                    updateTimerUI();
+                    spawnFloatingText(x, y, '-3秒', '#ef4444');
+                    if (gameState.timeLeft <= 0) {
+                        endGame(false);
+                    }
+                } else {
+                    // 練習模式僅提示不扣分
+                    spawnFloatingText(x, y, '不是這個喔！', '#f97316');
+                }
+            }
+        }
+
+        /**
+         * 7. 過關處理與練習模式提示功能
+         */
+        function handleStageClear() {
+            gameState.isTransitioning = true;
+            gameState.solvedStages++;
+            // 過關額外獎勵分數
+            const clearBonus = { easy: 50, medium: 100, hard: 200 }[gameState.difficulty];
+            gameState.score += clearBonus;
+            updateScoreUI();
+
+            playTone('clear');
+            document.getElementById('stage-clear-banner').classList.remove('hidden');
+
+            // 延遲 1.1 秒後自動進入下一題
+            setTimeout(() => {
+                if (gameState.isPlaying) {
+                    generateNewStage();
+                }
+            }, 1100);
+        }
+
+        // 練習模式專屬：提示功能 (高亮顯示一個尚未找到的目標物)
+        window.triggerHint = function() {
+            if (!gameState.isPlaying || gameState.mode !== 'practice' || gameState.isTransitioning) return;
+            const unfoundTargets = Array.from(document.querySelectorAll('.scatter-item[data-is-target="true"]:not(.found)'));
+            if (unfoundTargets.length > 0) {
+                const randomTarget = unfoundTargets[Math.floor(Math.random() * unfoundTargets.length)];
+                randomTarget.classList.add('hint-glow');
+                playTone('correct');
+            }
+        };
+
+        // 在點擊位置產生浮動提示文字
+        function spawnFloatingText(x, y, text, color) {
+            const arena = document.getElementById('game-arena');
+            const badge = document.createElement('div');
+            badge.className = 'floating-feedback';
+            badge.textContent = text;
+            badge.style.color = color;
+            badge.style.left = `${x - 20}px`;
+            badge.style.top = `${y - 20}px`;
+            arena.appendChild(badge);
+
+            setTimeout(() => {
+                badge.remove();
+            }, 800);
+        }
+
+        /**
+         * 8. 數學與陣列工具函式
+         */
+        function randInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function randFloat(min, max) {
+            return Math.random() * (max - min) + min;
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+    </script>
+</body>
+</html>
