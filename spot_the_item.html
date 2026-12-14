@@ -343,7 +343,7 @@
             </button>
 
             <div class="text-[11px] font-bold text-slate-400 dark:text-slate-500 pt-1">
-                版本資訊：v1.4 · 更新日期：2026-12-11
+                版本資訊：v1.5 · 更新日期：2026-12-14
             </div>
         </div>
     </div>
@@ -867,9 +867,12 @@
         /**
          * 5. 核心演算法：生成新關卡與不規則隨機散落佈局
          */
+        let currentStageItems = []; // 儲存當前關卡所有物件的座標與DOM參考，用於寬容點擊判定
+
         function generateNewStage() {
             const arena = document.getElementById('game-arena');
             arena.innerHTML = '';
+            currentStageItems = [];
             gameState.isTransitioning = false;
             document.getElementById('stage-clear-banner').classList.add('hidden');
 
@@ -1004,10 +1007,13 @@
                 el.dataset.isTarget = entry.isTarget ? 'true' : 'false';
                 el.innerHTML = entry.item.svg;
 
-                // 支援滑鼠與觸控點擊
-                el.addEventListener('pointerdown', (e) => {
-                    e.preventDefault();
-                    handleItemClick(el, bestX, bestY);
+                // 記錄物件資訊以供寬容範圍判定使用
+                currentStageItems.push({
+                    el: el,
+                    x: bestX,
+                    y: bestY,
+                    radius: radius,
+                    isTarget: entry.isTarget
                 });
 
                 arena.appendChild(el);
@@ -1015,8 +1021,58 @@
         }
 
         /**
-         * 6. 玩家點擊物件處理與回饋
+         * 6. 玩家點擊畫布與寬容判定處理 (解決重疊時容易點到旁邊干擾項的問題)
          */
+        document.getElementById('game-arena').addEventListener('pointerdown', (e) => {
+            if (!gameState.isPlaying || gameState.isTransitioning) return;
+            e.preventDefault();
+
+            const arena = document.getElementById('game-arena');
+            const rect = arena.getBoundingClientRect();
+            const clickX = e.clientX - rect.left;
+            const clickY = e.clientY - rect.top;
+
+            // 1. 優先檢查點擊位置周圍「寬容範圍」內是否有尚未找到的目標物
+            // 寬容半徑 = 物件半徑 * 1.15 + 14px 觸控緩衝區
+            let closestTarget = null;
+            let minTargetDist = Infinity;
+
+            for (const item of currentStageItems) {
+                if (!item.isTarget || item.el.classList.contains('found')) continue;
+                const dist = Math.hypot(clickX - item.x, clickY - item.y);
+                const forgivingRadius = item.radius * 1.15 + 14;
+
+                if (dist <= forgivingRadius && dist < minTargetDist) {
+                    minTargetDist = dist;
+                    closestTarget = item;
+                }
+            }
+
+            // 只要寬容範圍內有目標物，一律優先判定答對！
+            if (closestTarget) {
+                handleItemClick(closestTarget.el, closestTarget.x, closestTarget.y);
+                return;
+            }
+
+            // 2. 若附近沒有任何目標物，再檢查是否直接點中了干擾物 (維持正常點擊半徑)
+            let hitDistractor = null;
+            let minDistractorDist = Infinity;
+
+            for (const item of currentStageItems) {
+                if (item.isTarget) continue;
+                const dist = Math.hypot(clickX - item.x, clickY - item.y);
+                // 干擾物判定略微縮小至 0.85 倍半徑，避免誤觸邊緣
+                if (dist <= item.radius * 0.85 && dist < minDistractorDist) {
+                    minDistractorDist = dist;
+                    hitDistractor = item;
+                }
+            }
+
+            if (hitDistractor) {
+                handleItemClick(hitDistractor.el, hitDistractor.x, hitDistractor.y);
+            }
+        });
+
         function handleItemClick(el, x, y) {
             if (!gameState.isPlaying || gameState.isTransitioning) return;
             if (el.classList.contains('found')) return;
