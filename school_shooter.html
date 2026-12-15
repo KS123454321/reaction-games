@@ -7,49 +7,36 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
     <style>
-        * {
-            box-sizing: border-box;
-            user-select: none;
-            -webkit-user-select: none;
-            -webkit-tap-highlight-color: transparent;
-        }
         html, body {
             font-family: 'Noto Sans TC', sans-serif;
             margin: 0;
             padding: 0;
-            background-color: var(--bg-outer, #0f172a);
-            color: var(--text-main, #f8fafc);
-            overflow: hidden;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
+            width: 100%;
             height: 100dvh;
-            width: 100vw;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            background-color: #0b1120;
+            color: #f8fafc;
             transition: background-color 0.25s ease, color 0.25s ease;
         }
         body.light-mode {
-            --bg-outer: #e2e8f0;
-            --text-main: #0f172a;
+            background-color: #e2e8f0;
+            color: #0f172a;
         }
         #game-wrapper {
             position: relative;
             width: 100%;
             max-width: 520px;
-            height: 100%;
-            max-height: 920px;
-            background: #1e293b;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75);
+            height: 100dvh;
+            margin: 0 auto;
             overflow: hidden;
-            border-left: 1px solid #334155;
-            border-right: 1px solid #334155;
-            transition: background-color 0.25s ease, border-color 0.25s ease;
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.65);
+            background: #0f172a;
         }
         body.light-mode #game-wrapper {
             background: #f8fafc;
-            border-left-color: #cbd5e1;
-            border-right-color: #cbd5e1;
-            box-shadow: 0 20px 40px -12px rgba(15, 23, 42, 0.2);
+            box-shadow: 0 0 30px rgba(15, 23, 42, 0.18);
         }
         canvas {
             display: block;
@@ -57,1684 +44,1795 @@
             height: 100%;
             touch-action: none;
         }
-        .btn-arcade {
-            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
-            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.4);
-            touch-action: manipulation;
+        .overlay-screen {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 12px 14px 20px;
+            background: rgba(11, 17, 32, 0.94);
+            backdrop-filter: blur(8px);
+            z-index: 30;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
         }
-        .btn-arcade:active {
-            transform: translateY(3px);
-            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
+        body.light-mode .overlay-screen {
+            background: rgba(248, 250, 252, 0.95);
+            color: #0f172a;
         }
-        @keyframes pulseGlow {
-            0%, 100% { box-shadow: 0 0 12px rgba(250, 204, 21, 0.6); }
-            50% { box-shadow: 0 0 24px rgba(250, 204, 21, 1); }
+        .hidden {
+            display: none !important;
+        }
+        .top-action-btn {
+            background: rgba(30, 41, 59, 0.88);
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            color: #f1f5f9;
+        }
+        body.light-mode .top-action-btn {
+            background: #ffffff;
+            border: 1px solid rgba(100, 116, 139, 0.35);
+            color: #1e293b;
+        }
+        .char-card {
+            background: rgba(30, 41, 59, 0.85);
+            border: 2px solid rgba(148, 163, 184, 0.25);
+            border-radius: 14px;
+            padding: 10px 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.16s ease;
+        }
+        .char-card:hover {
+            transform: translateY(-2px);
+            border-color: rgba(56, 189, 248, 0.6);
+        }
+        .char-card.selected {
+            border-color: #38bdf8;
+            background: rgba(14, 116, 144, 0.35);
+            box-shadow: 0 0 16px rgba(56, 189, 248, 0.35);
+        }
+        body.light-mode .char-card {
+            background: #ffffff;
+            border-color: rgba(148, 163, 184, 0.4);
+            color: #0f172a;
+        }
+        body.light-mode .char-card.selected {
+            border-color: #0284c7;
+            background: #e0f2fe;
+            box-shadow: 0 0 14px rgba(2, 132, 199, 0.25);
+        }
+        .card-tag {
+            font-size: 0.68rem;
+            font-weight: 700;
+            color: #fbbf24;
+            margin-top: 2px;
+        }
+        body.light-mode .card-tag {
+            color: #d97706;
+        }
+        .perk-card {
+            background: rgba(30, 41, 59, 0.92);
+            border: 2px solid rgba(99, 102, 241, 0.45);
+            border-radius: 14px;
+            padding: 12px 14px;
+            cursor: pointer;
+            transition: all 0.18s ease;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-align: left;
+            color: #f8fafc;
+        }
+        .perk-card:hover, .perk-card:active {
+            transform: translateY(-2px);
+            border-color: #fbbf24;
+            background: rgba(51, 65, 85, 0.95);
+            box-shadow: 0 8px 20px rgba(251, 191, 36, 0.25);
+        }
+        body.light-mode .perk-card {
+            background: #ffffff;
+            border-color: rgba(99, 102, 241, 0.35);
+            color: #0f172a;
+        }
+        body.light-mode .perk-card:hover {
+            border-color: #f59e0b;
+            background: #fffbeb;
+        }
+        .student-id-card {
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.96), rgba(15, 23, 42, 0.98));
+            border: 2px solid rgba(56, 189, 248, 0.45);
+            border-radius: 18px;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+            color: #f8fafc;
+        }
+        body.light-mode .student-id-card {
+            background: linear-gradient(135deg, #ffffff, #f0f9ff);
+            border-color: rgba(2, 132, 199, 0.4);
+            color: #0f172a;
+        }
+        @keyframes pulseBell {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.06); }
         }
         .bomb-ready {
-            animation: pulseGlow 1.5s infinite;
-        }
-        .scrollbar-hide {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
-            touch-action: pan-y;
-        }
-        .scrollbar-hide::-webkit-scrollbar {
-            display: none;
+            animation: pulseBell 1.3s infinite ease-in-out;
         }
     </style>
 </head>
 <body>
-
 <div id="game-wrapper">
     <!-- 遊戲主畫布 -->
     <canvas id="gameCanvas"></canvas>
 
-    <!-- 頂部狀態欄 HUD (遊戲中顯示) -->
-    <div id="hud-top" class="hidden absolute top-0 left-0 w-full p-2.5 pointer-events-none flex flex-col gap-1.5 z-10">
-        <div class="flex justify-between items-start gap-2">
-            <!-- 左側：生命值、護盾、裝甲 -->
-            <div class="bg-slate-900/85 backdrop-blur-sm border border-slate-700/80 rounded-xl px-2.5 py-1.5 flex flex-col gap-1 shadow-lg">
-                <div class="flex items-center gap-1 text-sm" id="hud-hearts" title="生命值"></div>
-                <div class="flex items-center gap-2 text-xs font-bold">
-                    <span id="hud-shield" class="text-cyan-300 flex items-center gap-0.5">🛡️ 0</span>
-                    <span id="hud-armor" class="text-amber-300 flex items-center gap-0.5">🎒 Lv.0</span>
-                </div>
+    <!-- 遊戲中頂部狀態列 -->
+    <div id="hud-top" class="hidden absolute top-0 left-0 right-0 z-10 p-2.5 pointer-events-none flex justify-between items-start">
+        <div class="flex flex-col gap-1">
+            <div class="flex items-center gap-1.5 bg-slate-900/75 backdrop-blur px-2.5 py-1 rounded-xl border border-slate-700/60">
+                <span id="hud-hp" class="text-sm tracking-tight">❤️❤️❤️❤️❤️</span>
+                <span id="hud-shield" class="text-sm">🛡️</span>
+                <span id="hud-armor" class="text-sm"></span>
             </div>
-
-            <!-- 中央：目前學歷階段與進度 -->
-            <div class="bg-slate-900/85 backdrop-blur-sm border border-slate-700/80 rounded-xl px-3 py-1.5 flex flex-col items-center shadow-lg flex-1 max-w-[190px]">
-                <div class="flex items-center gap-1.5">
-                    <span id="hud-stage-badge" class="text-xs font-black px-2 py-0.5 rounded-full bg-indigo-600 text-white">小學階段</span>
-                    <span id="hud-score" class="text-xs font-mono font-bold text-yellow-300">0</span>
-                </div>
-                <div class="w-full bg-slate-700 h-2 rounded-full mt-1.5 overflow-hidden">
-                    <div id="hud-stage-bar" class="bg-gradient-to-r from-emerald-400 to-cyan-400 h-full transition-all duration-200" style="width: 0%"></div>
-                </div>
-            </div>
-
-            <!-- 右側：暫停按鈕與武器等級 -->
-            <div class="flex flex-col items-end gap-1">
-                <button id="btn-pause" type="button" class="pointer-events-auto bg-slate-900/85 hover:bg-slate-800 border border-slate-600 text-white rounded-xl w-9 h-9 flex items-center justify-center text-sm font-bold shadow-lg">
-                    ⏸️
-                </button>
-                <div class="bg-slate-900/85 border border-slate-700/80 rounded-lg px-2 py-0.5 text-[11px] font-bold text-pink-300 shadow">
-                    <span id="hud-weapon-lv">主 Lv.1</span> | <span id="hud-sub-lv">友 Lv.0</span>
-                </div>
+            <div class="flex items-center gap-2 text-xs font-bold px-2.5 py-1 rounded-xl bg-slate-900/75 backdrop-blur border border-slate-700/60 text-slate-200">
+                <span id="hud-stage-badge" class="text-amber-400">🏫 小學階段</span>
+                <span>•</span>
+                <span id="hud-weapon-lv" class="text-sky-300">主武 Lv.1</span>
+                <span id="hud-sub-lv" class="text-emerald-300 hidden">僚機 Lv.1</span>
             </div>
         </div>
 
-        <!-- BOSS 血條 (出現 BOSS 時顯示) -->
-        <div id="hud-boss-box" class="hidden w-full bg-slate-950/90 border-2 border-rose-500/80 rounded-xl p-2 shadow-xl">
-            <div class="flex justify-between items-center text-xs font-black mb-1">
-                <span id="hud-boss-name" class="text-rose-400 flex items-center gap-1">⚠️ 嚴厲班導・聯絡簿魔王</span>
-                <span id="hud-boss-hp-text" class="text-slate-300 font-mono">100%</span>
+        <div class="flex flex-col items-end gap-1">
+            <div class="bg-slate-900/75 backdrop-blur px-3 py-1 rounded-xl border border-slate-700/60 text-right">
+                <div class="text-[10px] text-slate-400 font-bold leading-none">學分積分</div>
+                <div id="hud-score" class="text-base font-black text-amber-400 leading-tight">0</div>
             </div>
-            <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
-                <div id="hud-boss-bar" class="bg-gradient-to-r from-rose-600 via-red-500 to-amber-400 h-full transition-all duration-100" style="width: 100%"></div>
+            <div id="hud-combo-box" class="hidden bg-rose-500/25 border border-rose-400/50 px-2 py-0.5 rounded-lg text-[11px] font-black text-rose-300">
+                🔥 <span id="hud-combo">0</span> COMBO
             </div>
         </div>
     </div>
 
-    <!-- 右側垂直學歷進度條 -->
-    <div id="hud-ladder" class="hidden absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none flex flex-col items-center gap-1 bg-slate-900/70 backdrop-blur-sm border border-slate-700/60 rounded-full py-2 px-1.5 z-10 text-[10px] font-bold">
-        <span id="lad-4" class="opacity-40 transition-all">社</span>
-        <div class="w-0.5 h-2.5 bg-slate-600"></div>
-        <span id="lad-3" class="opacity-40 transition-all">大</span>
-        <div class="w-0.5 h-2.5 bg-slate-600"></div>
-        <span id="lad-2" class="opacity-40 transition-all">高</span>
-        <div class="w-0.5 h-2.5 bg-slate-600"></div>
-        <span id="lad-1" class="opacity-40 transition-all">國</span>
-        <div class="w-0.5 h-2.5 bg-slate-600"></div>
-        <span id="lad-0" class="text-emerald-400 scale-110 transition-all">小</span>
+    <!-- 右側垂直人生升學進度階梯 -->
+    <div id="hud-ladder" class="hidden absolute right-2 top-1/2 -translate-y-1/2 z-10 pointer-events-none flex flex-col items-center gap-1.5 bg-slate-900/65 backdrop-blur px-1.5 py-2.5 rounded-full border border-slate-700/50 text-[11px] font-black">
+        <div id="step-4" class="w-6 h-6 rounded-full flex items-center justify-center bg-slate-800 text-slate-400 transition-all">社</div>
+        <div class="w-0.5 h-2 bg-slate-600"></div>
+        <div id="step-3" class="w-6 h-6 rounded-full flex items-center justify-center bg-slate-800 text-slate-400 transition-all">大</div>
+        <div class="w-0.5 h-2 bg-slate-600"></div>
+        <div id="step-2" class="w-6 h-6 rounded-full flex items-center justify-center bg-slate-800 text-slate-400 transition-all">高</div>
+        <div class="w-0.5 h-2 bg-slate-600"></div>
+        <div id="step-1" class="w-6 h-6 rounded-full flex items-center justify-center bg-slate-800 text-slate-400 transition-all">國</div>
+        <div class="w-0.5 h-2 bg-slate-600"></div>
+        <div id="step-0" class="w-6 h-6 rounded-full flex items-center justify-center bg-amber-400 text-slate-950 scale-110 transition-all">小</div>
     </div>
 
-    <!-- 底部救命援助大招按鈕 (遊戲中顯示) -->
-    <div id="hud-bottom" class="hidden absolute bottom-3 left-0 w-full px-3 flex justify-between items-end pointer-events-none z-10">
-        <div class="bg-slate-900/80 border border-slate-700/70 rounded-xl px-2.5 py-1 text-[10px] text-slate-300">
-            <div>拖曳 / 方向鍵移動 (自動連射)</div>
-            <div class="text-slate-400">援助清全場彈幕與小怪</div>
+    <!-- 遊戲中底部援助大招按鈕 -->
+    <div id="hud-bottom" class="hidden absolute bottom-3 left-3 right-3 z-10 pointer-events-none flex justify-between items-end">
+        <div class="bg-slate-900/75 backdrop-blur px-2.5 py-1.5 rounded-xl border border-slate-700/60 text-[11px] text-slate-300">
+            <div>⚡ 擦彈充能：<span id="hud-graze" class="font-bold text-amber-300">0/25</span></div>
+            <div class="text-[10px] text-slate-400">黃金發光敵機必掉道具</div>
         </div>
-        <button id="btn-bomb" type="button" class="pointer-events-auto btn-arcade bomb-ready bg-gradient-to-br from-amber-400 to-orange-600 text-slate-950 font-black rounded-2xl px-3.5 py-2 flex items-center gap-1.5 border-2 border-yellow-200 shadow-xl">
-            <span class="text-xl">🔔</span>
+        <button id="btn-bomb" class="pointer-events-auto bomb-ready flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black text-sm shadow-lg shadow-amber-500/30 border-2 border-amber-200 active:scale-95 transition cursor-pointer">
+            <span class="text-lg">🔔</span>
             <div class="text-left leading-tight">
-                <div class="text-xs">下課鐘援助</div>
-                <div class="text-xs" id="hud-bomb-count">剩餘: 3 次</div>
+                <div>下課鐘聲</div>
+                <div id="hud-bombs" class="text-[11px] font-extrabold">剩餘 2 次</div>
             </div>
         </button>
     </div>
 
-    <!-- 開始與選角畫面 -->
-    <div id="screen-start" class="theme-panel absolute inset-0 bg-slate-900/95 backdrop-blur-md flex flex-col justify-between p-3.5 z-20 overflow-y-auto scrollbar-hide transition-colors">
-        <div>
-            <!-- 頂部工具列：左側返回首頁 + 右側深淺色切換 -->
-            <div class="flex justify-between items-center mb-1.5">
-                <a href="index.html" class="theme-nav-btn bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-bold shadow flex items-center gap-1 transition-all">
-                    <span>🏠</span>
-                    <span>返回首頁</span>
-                </a>
-                <button id="btn-theme-toggle" type="button" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 rounded-xl px-2.5 py-1.5 text-xs font-bold shadow flex items-center gap-1 transition-all" title="切換深色/淺色模式">
-                    <span id="theme-icon">🌙</span>
-                    <span id="theme-label">深色</span>
+    <!-- 開始畫面（選角與設定） -->
+    <div id="start-screen" class="overlay-screen">
+        <!-- 頂部功能列：返回首頁、學生證、深淺色切換 -->
+        <div class="w-full flex items-center justify-between gap-2 mb-2 shrink-0">
+            <a href="index.html" class="top-action-btn text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1 transition no-underline">
+                <span>🏠</span>
+                <span>返回首頁</span>
+            </a>
+            <div class="flex items-center gap-1.5">
+                <button id="btn-student-id" class="top-action-btn text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1 transition cursor-pointer">
+                    <span>🪪</span>
+                    <span>學生證</span>
+                </button>
+                <button id="btn-theme-toggle" class="top-action-btn text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1 transition cursor-pointer">
+                    <span id="theme-icon">☀️</span>
+                    <span id="theme-label">淺色模式</span>
                 </button>
             </div>
+        </div>
 
-            <div class="text-center">
-                <div class="inline-block bg-amber-500/20 border border-amber-400/50 text-amber-300 text-[11px] font-bold px-2.5 py-0.5 rounded-full mb-0.5">
-                    縱向捲軸升學彈幕射擊
+        <!-- 標題區 -->
+        <div class="text-center mb-2.5 shrink-0">
+            <div class="inline-block px-3 py-0.5 rounded-full bg-sky-500/20 text-sky-400 text-[11px] font-bold mb-1">
+                🏫 小學 ➔ 國中 ➔ 高中 ➔ 大學 ➔ 出社會 🏢
+            </div>
+            <h1 class="text-2xl font-black tracking-tight bg-gradient-to-r from-sky-400 via-amber-300 to-rose-400 bg-clip-text text-transparent">
+                升學突圍戰
+            </h1>
+            <p class="text-xs opacity-75 mt-0.5">拖曳移動自動連射・吃同類道具升級至 Lv.10！</p>
+        </div>
+
+        <!-- 8 位學生選角網格 -->
+        <div id="char-grid" class="grid grid-cols-2 gap-2 w-full mb-2.5 shrink-0"></div>
+
+        <!-- 當前選中角色說明卡 -->
+        <div id="char-detail" class="w-full rounded-xl p-2.5 mb-2.5 bg-slate-800/75 border border-slate-600/40 text-xs shrink-0">
+            <div class="flex items-center justify-between font-black text-sky-400 mb-0.5">
+                <span id="detail-name">🤓 重點學霸・螢光追蹤彈</span>
+                <span id="detail-tag" class="text-[11px] text-amber-400">前方自動鎖定</span>
+            </div>
+            <p id="detail-desc" class="opacity-85 leading-relaxed text-[11px]"></p>
+        </div>
+
+        <!-- 血戰模式勾選框 -->
+        <label class="w-full flex items-center justify-between px-3.5 py-2.5 mb-3 rounded-xl bg-rose-950/50 border border-rose-500/40 cursor-pointer shrink-0">
+            <div class="flex items-center gap-2">
+                <span class="text-lg">🔥</span>
+                <div>
+                    <div class="text-xs font-black text-rose-400">地獄血戰模式</div>
+                    <div class="text-[10px] opacity-80">考卷與彈幕數量倍增・BOSS 更狂暴・積分雙倍</div>
                 </div>
-                <h1 class="text-2xl font-black tracking-tight bg-gradient-to-r from-yellow-300 via-emerald-300 to-cyan-300 bg-clip-text text-transparent">
-                    升學突圍戰
-                </h1>
-                <p class="theme-subtext text-xs text-slate-300">從小學一路往上衝，擊敗科目魔王出社會！</p>
             </div>
-        </div>
+            <input id="chk-blood-mode" type="checkbox" class="w-5 h-5 accent-rose-500 cursor-pointer">
+        </label>
 
-        <!-- 角色選擇區 -->
-        <div class="my-1.5 flex-1 min-h-0 flex flex-col">
-            <div class="text-xs font-bold text-slate-400 mb-1 flex justify-between items-center">
-                <span>選擇學生流派（共 8 位・最高 Lv.10）：</span>
-                <span class="text-emerald-400">自動連射</span>
-            </div>
-            <div id="char-grid" class="grid grid-cols-2 gap-2 overflow-y-auto pr-0.5 scrollbar-hide flex-1">
-                <!-- 由 JS 動態生成 8 個角色卡片 -->
-            </div>
-        </div>
+        <!-- 開始按鈕 -->
+        <button id="btn-start" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 via-indigo-500 to-purple-600 text-white font-black text-base shadow-lg shadow-indigo-500/30 hover:brightness-110 active:scale-98 transition cursor-pointer shrink-0">
+            背上書包・開始升學衝刺 🚀
+        </button>
+    </div>
 
-        <!-- 道具圖鑑與寫實掉落規則說明 -->
-        <div class="theme-card bg-slate-800/80 border border-slate-700 rounded-xl p-2 text-xs space-y-1 transition-colors mb-1.5">
-            <div class="theme-title font-bold text-slate-200 flex justify-between items-center">
-                <span>🎒 成長與現實掉落規則：</span>
-                <span class="text-[10px] text-amber-400">越長大越靠自己</span>
+    <!-- 階段升學三選一學分選修視窗 -->
+    <div id="perk-screen" class="overlay-screen hidden" style="justify-content: center;">
+        <div class="w-full max-w-sm rounded-2xl p-4 border-2 border-amber-400/60 bg-slate-900/95 shadow-2xl text-center">
+            <div class="inline-block px-3 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold mb-1">
+                🎉 階段突破！學分選修時間
             </div>
-            <div class="theme-subtext grid grid-cols-2 gap-x-2 gap-y-0.5 text-[11px] text-slate-300">
-                <div><span class="text-pink-400 font-bold">[主]</span> 主武器升級 (最高Lv.10)</div>
-                <div><span class="text-purple-400 font-bold">[友]</span> 朋友僚機 (出社會無)</div>
-                <div><span class="text-cyan-400 font-bold">[盾]</span> 書套護盾 (高中起無)</div>
-                <div><span class="text-amber-400 font-bold">[甲]</span> 厚重書包 (大學起無)</div>
-                <div class="col-span-2"><span class="text-rose-400 font-bold">[奶]</span> 珍奶補血 ｜ <span class="text-yellow-300 font-bold">[🔔]</span> 下課鐘清彈幕大招</div>
-            </div>
+            <h2 id="perk-stage-title" class="text-xl font-black text-white mb-1">恭喜升上國中階段！</h2>
+            <p class="text-xs text-slate-300 mb-3">請選擇一項本學期修習的「學生特質」強化能力：</p>
+            <div id="perk-options" class="flex flex-col gap-2.5"></div>
         </div>
+    </div>
 
-        <!-- 血戰模式勾選框 + 開始按鈕 -->
-        <div class="space-y-2">
-            <label for="chk-blood-mode" class="theme-card flex items-center justify-between bg-slate-800/90 border border-rose-500/40 rounded-xl px-3 py-2 cursor-pointer">
+    <!-- 學生證系統彈窗 -->
+    <div id="student-id-modal" class="overlay-screen hidden" style="justify-content: center;">
+        <div class="student-id-card w-full max-w-sm p-4">
+            <div class="flex items-center justify-between border-b border-slate-500/30 pb-2.5 mb-3">
                 <div class="flex items-center gap-2">
-                    <input type="checkbox" id="chk-blood-mode" class="w-4 h-4 accent-rose-500 rounded cursor-pointer">
-                    <div>
-                        <div class="text-xs font-black text-rose-400">🔥 血戰模式（地獄升學考）</div>
-                        <div class="theme-subtext text-[10px] text-slate-400">敵人數量大幅增加、彈幕更密集狂暴！</div>
+                    <span class="text-2xl">🪪</span>
+                    <div class="text-left">
+                        <div class="text-[11px] font-bold text-sky-400 tracking-wider">NATIONAL GRADUATION ID</div>
+                        <h3 class="text-base font-black leading-tight">升學突圍・榮譽學生證</h3>
                     </div>
                 </div>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40">高難度</span>
-            </label>
+                <button id="btn-close-student-id" class="top-action-btn text-xs font-bold px-2.5 py-1 rounded-lg cursor-pointer">✕ 關閉</button>
+            </div>
 
-            <button id="btn-start-game" type="button" class="btn-arcade w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-base tracking-wider border-2 border-emerald-200">
-                背上書包，開始升學！ 🚀
+            <div class="grid grid-cols-3 gap-2 text-center mb-3">
+                <div class="rounded-xl p-2 bg-slate-800/60 border border-slate-600/30">
+                    <div class="text-[10px] text-slate-400">歷史最高分</div>
+                    <div id="id-best-score" class="text-sm font-black text-amber-400">0</div>
+                </div>
+                <div class="rounded-xl p-2 bg-slate-800/60 border border-slate-600/30">
+                    <div class="text-[10px] text-slate-400">通關畢業數</div>
+                    <div id="id-clear-count" class="text-sm font-black text-emerald-400">0 / 16</div>
+                </div>
+                <div class="rounded-xl p-2 bg-slate-800/60 border border-slate-600/30">
+                    <div class="text-[10px] text-slate-400">最高到達學歷</div>
+                    <div id="id-max-stage" class="text-sm font-black text-sky-400">小學</div>
+                </div>
+            </div>
+
+            <div class="text-xs font-bold opacity-80 mb-2 flex items-center justify-between">
+                <span>各流派畢業核章紀錄</span>
+                <span class="text-[11px] opacity-75">🎓一般 ｜ 🔥血戰</span>
+            </div>
+            <div id="student-id-roster" class="grid grid-cols-2 gap-2 max-h-64 overflow-y-auto pr-0.5"></div>
+        </div>
+    </div>
+
+    <!-- 結束／畢業結算畫面 -->
+    <div id="end-screen" class="overlay-screen hidden" style="justify-content: center;">
+        <div class="w-full max-w-sm rounded-3xl p-5 bg-slate-900/95 border-2 border-slate-700/70 shadow-2xl text-center">
+            <div id="end-badge" class="text-5xl mb-2">🎓</div>
+            <h2 id="end-title" class="text-2xl font-black text-amber-400 mb-1">恭喜畢業・成功出社會！</h2>
+            <p id="end-subtitle" class="text-xs text-slate-300 mb-4 leading-relaxed">你突破了層層考驗！</p>
+
+            <div class="grid grid-cols-2 gap-2.5 mb-3 text-center">
+                <div class="rounded-2xl p-3 bg-slate-800/80 border border-slate-700/60">
+                    <div class="text-[11px] text-slate-400">最終學分積分</div>
+                    <div id="end-score" class="text-lg font-black text-amber-400">0</div>
+                </div>
+                <div class="rounded-2xl p-3 bg-slate-800/80 border border-slate-700/60">
+                    <div class="text-[11px] text-slate-400">最終到達階段</div>
+                    <div id="end-stage" class="text-lg font-black text-sky-400">出社會</div>
+                </div>
+            </div>
+
+            <div class="rounded-2xl p-3 mb-4 bg-gradient-to-r from-indigo-950/80 to-purple-950/80 border border-indigo-500/40">
+                <div class="text-[10px] text-indigo-300 font-bold mb-0.5">📜 畢業證書・第一份職業稱號</div>
+                <div id="end-job" class="text-sm font-black text-white">科技業爆肝工程師</div>
+            </div>
+
+            <button id="btn-restart" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-black text-base shadow-lg hover:brightness-110 transition cursor-pointer">
+                再讀一次（重新挑戰）🔄
             </button>
-        </div>
-    </div>
-
-    <!-- 暫停視窗 -->
-    <div id="screen-pause" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col justify-center items-center p-6 z-30">
-        <div class="bg-slate-900 border-2 border-slate-700 rounded-2xl p-6 w-full max-w-xs text-center shadow-2xl">
-            <h2 class="text-2xl font-black text-white mb-2">⏸️ 下課休息時間</h2>
-            <p class="text-xs text-slate-400 mb-6">深呼吸一下，準備好再繼續應付考試！</p>
-            <div class="flex flex-col gap-3">
-                <button id="btn-resume" type="button" class="btn-arcade w-full py-3 rounded-xl bg-emerald-500 text-slate-950 font-black">
-                    繼續挑戰
-                </button>
-                <button id="btn-quit" type="button" class="btn-arcade w-full py-3 rounded-xl bg-slate-700 text-white font-bold">
-                    放棄重選角色
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- 結算畫面 (通關畢業 或 失敗重修) -->
-    <div id="screen-gameover" class="hidden absolute inset-0 bg-slate-950/92 backdrop-blur-md flex flex-col justify-center items-center p-5 z-30">
-        <div class="bg-slate-900 border-2 border-amber-400/60 rounded-3xl p-5 w-full max-w-sm text-center shadow-2xl">
-            <div id="end-badge" class="inline-block px-3 py-1 rounded-full text-xs font-black bg-amber-500/20 text-amber-300 border border-amber-400/50 mb-2">
-                🎓 畢業證書
-            </div>
-            <h2 id="end-title" class="text-2xl font-black text-white mb-1">順利出社會！</h2>
-            <p id="end-subtitle" class="text-xs text-slate-300 mb-4">你成功擊敗了所有科目與慣老闆！</p>
-
-            <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-3.5 mb-4 text-left space-y-2 text-xs">
-                <div class="flex justify-between">
-                    <span class="text-slate-400">使用流派：</span>
-                    <span id="end-char" class="font-bold text-white">-</span>
-                </div>
-                <div class="flex justify-between">
-                    <span class="text-slate-400">最高到達階段：</span>
-                    <span id="end-stage" class="font-bold text-emerald-400">-</span>
-                </div>
-                <div class="flex justify-between">
-                    <span class="text-slate-400">最終學習積分：</span>
-                    <span id="end-score" class="font-mono font-black text-yellow-300 text-sm">0</span>
-                </div>
-                <div class="pt-2 border-t border-slate-700">
-                    <span class="text-slate-400 block mb-1">獲得人生稱號：</span>
-                    <div id="end-rank-title" class="text-center font-black text-sm py-1.5 px-2 rounded-lg bg-gradient-to-r from-indigo-600/50 to-purple-600/50 border border-indigo-400/40 text-amber-200">
-                        【爆肝全勤新鮮人】
-                    </div>
-                </div>
-            </div>
-
-            <div class="flex flex-col gap-2.5">
-                <button id="btn-restart" type="button" class="btn-arcade w-full py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-base border-2 border-yellow-200">
-                    再挑戰一次人生 🔄
-                </button>
-                <a href="index.html" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-xs block">
-                    🏠 返回遊戲大廳首頁
-                </a>
-            </div>
         </div>
     </div>
 </div>
 
 <script>
-const canvas = document.getElementById('gameCanvas');
-const ctx = canvas.getContext('2d');
-const wrapper = document.getElementById('game-wrapper');
+(() => {
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const wrapper = document.getElementById('game-wrapper');
 
-const MAX_WEAPON_LV = 10;
-const MAX_SUB_LV = 5;
+    let W = 380;
+    let H = 680;
 
-let W = 480;
-let H = 800;
-function resizeCanvas() {
-    const rect = wrapper.getBoundingClientRect();
-    W = Math.max(300, rect.width || window.innerWidth || 480);
-    H = Math.max(460, rect.height || window.innerHeight || 800);
-    canvas.width = W;
-    canvas.height = H;
-}
-window.addEventListener('resize', resizeCanvas);
-resizeCanvas();
+    function resizeCanvas() {
+        try {
+            const rect = wrapper.getBoundingClientRect();
+            W = Math.max(300, Math.floor(rect.width));
+            H = Math.max(460, Math.floor(rect.height));
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = W * dpr;
+            canvas.height = H * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            if (player) {
+                player.x = clamp(player.x, 24, W - 24);
+                player.y = clamp(player.y, 60, H - 40);
+            }
+        } catch (e) {
+            console.error('Resize error:', e);
+        }
+    }
 
-function drawRoundRect(ctx, x, y, width, height, radius) {
-    if (typeof ctx.roundRect === 'function') {
-        ctx.roundRect(x, y, width, height, radius);
-    } else {
-        const r = Math.min(radius, width / 2, height / 2);
-        ctx.moveTo(x + r, y);
-        ctx.arcTo(x + width, y, x + width, y + height, r);
-        ctx.arcTo(x + width, y + height, x, y + height, r);
-        ctx.arcTo(x, y + height, x, y, r);
-        ctx.arcTo(x, y, x + width, y, r);
+    function clamp(val, min, max) {
+        return Math.max(min, Math.min(max, val));
+    }
+
+    // 相容性圓角矩形繪製
+    function drawRoundRect(x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
         ctx.closePath();
     }
-}
 
-class SoundFX {
-    constructor() {
-        this.ctx = null;
-    }
-    init() {
-        if (!this.ctx) {
-            const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            if (AudioCtx) this.ctx = new AudioCtx();
+    // Web Audio 合成音效模組（無外部檔案依賴）
+    const sfx = (() => {
+        let audioCtx = null;
+        function getCtx() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) audioCtx = new AudioContext();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+            return audioCtx;
         }
-        if (this.ctx && this.ctx.state === 'suspended') {
-            this.ctx.resume().catch(() => {});
+        function playTone(freq, type, duration, vol = 0.08, endFreq = null) {
+            try {
+                const ac = getCtx();
+                if (!ac) return;
+                const osc = ac.createOscillator();
+                const gain = ac.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, ac.currentTime);
+                if (endFreq) {
+                    osc.frequency.exponentialRampToValueAtTime(endFreq, ac.currentTime + duration);
+                }
+                gain.gain.setValueAtTime(vol, ac.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(ac.destination);
+                osc.start();
+                osc.stop(ac.currentTime + duration);
+            } catch (e) {}
         }
-    }
-    playTone(freq, type = 'sine', duration = 0.08, vol = 0.05, slideTo = null) {
-        if (!this.ctx) return;
+        return {
+            shoot: () => playTone(560, 'triangle', 0.05, 0.03, 320),
+            hit: () => playTone(220, 'square', 0.05, 0.04, 140),
+            explosion: () => playTone(140, 'sawtooth', 0.22, 0.09, 38),
+            powerup: () => {
+                playTone(523, 'sine', 0.1, 0.08, 784);
+                setTimeout(() => playTone(784, 'sine', 0.14, 0.08, 1046), 70);
+            },
+            hurt: () => playTone(160, 'sawtooth', 0.28, 0.12, 55),
+            bell: () => {
+                playTone(880, 'sine', 0.55, 0.14, 875);
+                setTimeout(() => playTone(1174, 'sine', 0.65, 0.12, 1168), 110);
+            },
+            victory: () => {
+                [523, 659, 784, 1046].forEach((f, idx) => {
+                    setTimeout(() => playTone(f, 'triangle', 0.22, 0.1), idx * 110);
+                });
+            }
+        };
+    })();
+
+    const MAX_WEAPON_LV = 10;
+
+    // 8 位學生角色資料
+    const CHARACTERS = [
+        {
+            id: 'scholar',
+            name: '重點學霸',
+            icon: '🤓',
+            weaponName: '螢光追蹤彈',
+            tag: '前方鎖定・精準畫線',
+            color: '#38bdf8',
+            bulletColor: '#7dd3fc',
+            speed: 340,
+            fireRate: 0.18,
+            desc: '自動鎖定前方考卷弱點畫線，飛越敵機後不再回頭，走位最省心！'
+        },
+        {
+            id: 'art',
+            name: '美術手作狂',
+            icon: '🎨',
+            weaponName: '立可白散彈',
+            tag: '近身爆發・扇形塗白',
+            color: '#f43f5e',
+            bulletColor: '#fda4af',
+            speed: 350,
+            fireRate: 0.24,
+            desc: '近距離噴射大量立可白顆粒，貼臉輸出能瞬間融化厚重原文書！'
+        },
+        {
+            id: 'science',
+            name: '理工實驗宅',
+            icon: '🔬',
+            weaponName: '圓規雷射光束',
+            tag: '直線貫穿・高能射線',
+            color: '#10b981',
+            bulletColor: '#6ee7b7',
+            speed: 330,
+            fireRate: 0.22,
+            desc: '發射高能量貫穿雷射，直接穿透整排障礙物與疊羅漢題庫！'
+        },
+        {
+            id: 'coffee',
+            name: '熬夜咖啡戰士',
+            icon: '☕',
+            weaponName: '咖啡因連鎖閃電',
+            tag: '群體跳躍・電擊清場',
+            color: '#eab308',
+            bulletColor: '#fde047',
+            speed: 365,
+            fireRate: 0.21,
+            desc: '命中敵機後電流會在鄰近考卷之間跳躍連鎖，專治成群單字海！'
+        },
+        {
+            id: 'sports',
+            name: '體育躲避球王',
+            icon: '🏐',
+            weaponName: '超彈性躲避球',
+            tag: '邊界反彈・二次打擊',
+            color: '#fb923c',
+            bulletColor: '#fdba74',
+            speed: 375,
+            fireRate: 0.23,
+            desc: '球體碰到左右牆壁會高速反彈折返，在密集陣型中打出多次連擊！'
+        },
+        {
+            id: 'slacker',
+            name: '後排摸魚天才',
+            icon: '✈️',
+            weaponName: '粉筆灰轟炸紙飛機',
+            tag: '範圍爆裂・持續粉塵',
+            color: '#a855f7',
+            bulletColor: '#d8b4fe',
+            speed: 340,
+            fireRate: 0.27,
+            desc: '命中後炸出大範圍粉筆灰雲霧，對密集敵群造成廣域爆破傷害！'
+        },
+        {
+            id: 'beauty',
+            name: '風雲校花',
+            icon: '👑',
+            weaponName: '魅力愛心光波',
+            tag: '高速連發・應援貫穿',
+            color: '#ec4899',
+            bulletColor: '#f9a8d4',
+            speed: 380,
+            fireRate: 0.15,
+            desc: '超高攻速發射扇形愛心光波，升級後具貫穿力，全場粉絲應援清場！'
+        },
+        {
+            id: 'band',
+            name: '熱音社主唱',
+            icon: '🎸',
+            weaponName: '重金屬音波砲',
+            tag: '超寬貫穿・音浪震盪',
+            color: '#f97316',
+            bulletColor: '#fb923c',
+            speed: 345,
+            fireRate: 0.25,
+            desc: '釋放寬幅音浪震盪波，穿透多排考卷並造成持續重擊！'
+        }
+    ];
+
+    // 階段過關三選一學分特質池
+    const PERK_POOL = [
+        {
+            id: 'cram_school',
+            icon: '⚡',
+            title: '補習班夜間衝刺',
+            desc: '主武器射擊速度永久提升 +18%',
+            apply: () => { player.fireRateMult *= 0.82; }
+        },
+        {
+            id: 'exam_focus',
+            icon: '🎯',
+            title: '考前重點精準猜題',
+            desc: '全武器攻擊傷害永久提升 +22%',
+            apply: () => { player.dmgMult *= 1.22; }
+        },
+        {
+            id: 'infirmary',
+            icon: '🏥',
+            title: '保健室VIP常客',
+            desc: '最大生命上限 +1 並立即回復所有生命',
+            apply: () => {
+                player.maxHp = Math.min(8, player.maxHp + 1);
+                player.hp = player.maxHp;
+            }
+        },
+        {
+            id: 'magnet_bag',
+            icon: '🧲',
+            title: '強力磁吸書包',
+            desc: '道具自動吸附範圍大幅擴大 +150px',
+            apply: () => { player.magnetRange += 150; }
+        },
+        {
+            id: 'graze_master',
+            icon: '✨',
+            title: '學霸極限專注力',
+            desc: '擦彈補充援助大招所需次數減半（僅需 12 發）',
+            apply: () => { player.grazeThreshold = Math.max(10, Math.floor(player.grazeThreshold * 0.5)); }
+        },
+        {
+            id: 'extra_bell',
+            icon: '🔔',
+            title: '教務處廣播故障',
+            desc: '立即補充 +1 次「下課鐘聲」清屏大招',
+            apply: () => { player.bombs = Math.min(4, player.bombs + 1); }
+        },
+        {
+            id: 'instant_upgrade',
+            icon: '📚',
+            title: '學長姐秘傳筆記',
+            desc: '主武器等級直接 +1 級（若已滿級則大幅加分）',
+            apply: () => {
+                if (player.weaponLv < MAX_WEAPON_LV) player.weaponLv++;
+                else game.score += 5000;
+            }
+        },
+        {
+            id: 'iron_will',
+            icon: '🛡️',
+            title: '鋼鐵求生意志',
+            desc: '立即獲得 +1 層防護護盾與 +1 層書包裝甲',
+            apply: () => {
+                player.shield = Math.min(player.maxShield, player.shield + 1);
+                player.armor = Math.min(3, player.armor + 1);
+            }
+        }
+    ];
+
+    // 學生證本地存檔系統
+    const STORAGE_KEY = 'school_shooter_student_id_v1';
+
+    function loadStudentRecord() {
         try {
-            if (this.ctx.state === 'suspended') {
-                this.ctx.resume().catch(() => {});
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                return {
+                    bestScore: parsed.bestScore || 0,
+                    maxStageIdx: parsed.maxStageIdx || 0,
+                    clears: parsed.clears || {}
+                };
             }
-            const osc = this.ctx.createOscillator();
-            const gain = this.ctx.createGain();
-            osc.type = type;
-            osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
-            if (slideTo) {
-                osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + duration);
-            }
-            gain.gain.setValueAtTime(vol, this.ctx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
-            osc.connect(gain);
-            gain.connect(this.ctx.destination);
-            osc.start();
-            osc.stop(this.ctx.currentTime + duration);
+        } catch (e) {}
+        return { bestScore: 0, maxStageIdx: 0, clears: {} };
+    }
+
+    function saveStudentRecord(record) {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(record));
         } catch (e) {}
     }
-    shoot(type) {
-        if (type === 'beam') this.playTone(880, 'sawtooth', 0.05, 0.02, 420);
-        else if (type === 'shotgun') this.playTone(260, 'square', 0.06, 0.025, 110);
-        else if (type === 'chain') this.playTone(1040, 'triangle', 0.05, 0.025, 620);
-        else if (type === 'bounce') this.playTone(440, 'sine', 0.06, 0.03, 660);
-        else if (type === 'bomber') this.playTone(320, 'triangle', 0.07, 0.03, 180);
-        else if (type === 'idol') this.playTone(760, 'sine', 0.05, 0.025, 980);
-        else if (type === 'rocker') this.playTone(190, 'sawtooth', 0.08, 0.03, 95);
-        else this.playTone(640, 'sine', 0.04, 0.02, 820);
+
+    function updateStudentRecordOnFinish(isVictory) {
+        const rec = loadStudentRecord();
+        if (game.score > rec.bestScore) rec.bestScore = game.score;
+        if (game.stageIdx > rec.maxStageIdx) rec.maxStageIdx = game.stageIdx;
+        if (isVictory) {
+            if (!rec.clears[selectedChar.id]) {
+                rec.clears[selectedChar.id] = { normal: false, blood: false };
+            }
+            if (isBloodMode) rec.clears[selectedChar.id].blood = true;
+            else rec.clears[selectedChar.id].normal = true;
+        }
+        saveStudentRecord(rec);
     }
-    hit() {
-        this.playTone(210, 'triangle', 0.04, 0.02, 120);
-    }
-    explosion() {
-        this.playTone(150, 'sawtooth', 0.22, 0.055, 40);
-    }
-    powerup() {
-        this.playTone(523, 'sine', 0.08, 0.05);
-        setTimeout(() => this.playTone(659, 'sine', 0.08, 0.05), 60);
-        setTimeout(() => this.playTone(784, 'sine', 0.14, 0.06), 120);
-    }
-    damage() {
-        this.playTone(180, 'sawtooth', 0.25, 0.075, 65);
-    }
-    bomb() {
-        this.playTone(659.25, 'triangle', 0.28, 0.09);
-        setTimeout(() => this.playTone(523.25, 'triangle', 0.28, 0.09), 220);
-        setTimeout(() => this.playTone(587.33, 'triangle', 0.28, 0.09), 440);
-        setTimeout(() => this.playTone(392.00, 'triangle', 0.48, 0.10), 660);
-    }
-}
 
-const CHARACTERS = [
-    {
-        id: 'homing',
-        name: '重點學霸',
-        icon: '🤓',
-        weaponName: '追蹤螢光筆',
-        color: '#34d399',
-        maxHp: 5,
-        speed: 345,
-        fireRate: 0.24,
-        desc: '子彈自動追蹤弱點目標，隨等級增加追蹤彈數量與轉向精度。'
-    },
-    {
-        id: 'shotgun',
-        name: '美術手作狂',
-        icon: '🎨',
-        weaponName: '立可白散彈',
-        color: '#f472b6',
-        maxHp: 5,
-        speed: 355,
-        fireRate: 0.34,
-        desc: '扇形大範圍塗白噴射，等級越高彈丸越多、貼臉爆發極高。'
-    },
-    {
-        id: 'beam',
-        name: '理工數理宅',
-        icon: '📐',
-        weaponName: '貫穿雷射筆',
-        color: '#38bdf8',
-        maxHp: 5,
-        speed: 335,
-        fireRate: 0.25,
-        desc: '高速幾何光束，等級提升可同時發射多道粗光束貫穿敵群。'
-    },
-    {
-        id: 'chain',
-        name: '咖啡因戰士',
-        icon: '☕',
-        weaponName: '連鎖靈感電擊',
-        color: '#fbbf24',
-        maxHp: 5,
-        speed: 370,
-        fireRate: 0.27,
-        desc: '擊中後電流在敵群間連鎖跳躍，等級越高電擊跳躍次數越多。'
-    },
-    {
-        id: 'bounce',
-        name: '體育躲避球王',
-        icon: '🏐',
-        weaponName: '彈跳躲避球',
-        color: '#fb923c',
-        maxHp: 6,
-        speed: 380,
-        fireRate: 0.29,
-        desc: '碰到左右邊界反彈折返，升級增加球數與彈跳次數，血量較高。'
-    },
-    {
-        id: 'bomber',
-        name: '後排摸魚天才',
-        icon: '✈️',
-        weaponName: '爆裂紙飛機',
-        color: '#a78bfa',
-        maxHp: 5,
-        speed: 350,
-        fireRate: 0.35,
-        desc: '命中炸出粉筆灰範圍傷害，高等級可連發多架大範圍轟炸機。'
-    },
-    {
-        id: 'idol',
-        name: '風雲校花',
-        icon: '👑',
-        weaponName: '魅力愛心光波',
-        color: '#fb7185',
-        maxHp: 5,
-        speed: 385,
-        fireRate: 0.21,
-        desc: '移動敏捷、射速極快，發射高穿透愛心光波與螺旋魅力子彈。'
-    },
-    {
-        id: 'rocker',
-        name: '熱音社主唱',
-        icon: '🎸',
-        weaponName: '重金屬音波砲',
-        color: '#2dd4bf',
-        maxHp: 6,
-        speed: 340,
-        fireRate: 0.32,
-        desc: '發射超寬幅震盪音波，可橫掃並貫穿整排考卷與敵人。'
-    }
-];
+    function renderStudentIdModal() {
+        const rec = loadStudentRecord();
+        document.getElementById('id-best-score').textContent = rec.bestScore.toLocaleString();
+        const stageNames = ['小學', '國中', '高中', '大學', '出社會'];
+        document.getElementById('id-max-stage').textContent = stageNames[clamp(rec.maxStageIdx, 0, 4)];
 
-const STAGES = [
-    {
-        name: '小學階段',
-        duration: 45,
-        bgTop: '#064e3b',
-        bgBottom: '#0f172a',
-        gridColor: 'rgba(52, 211, 153, 0.12)',
-        lightBgTop: '#d1fae5',
-        lightBgBottom: '#f0fdf4',
-        lightGridColor: 'rgba(16, 185, 129, 0.18)',
-        enemies: [
-            { label: '9×9', sub: '乘法表', shape: 'block', color: '#34d399', r: 19, hp: 22, speed: 118, pattern: 'straight', shootRate: 2.6 },
-            { label: 'ㄅㄆㄇ', sub: '注音怪', shape: 'circle', color: '#fbbf24', r: 18, hp: 19, speed: 135, pattern: 'sine', shootRate: 2.2 },
-            { label: '罰寫', sub: '紅字本', shape: 'paper', color: '#f87171', r: 21, hp: 34, speed: 105, pattern: 'zigzag', shootRate: 2.3 }
-        ],
-        boss: { name: '嚴厲班導・聯絡簿魔王', label: '聯絡簿 ❌', shape: 'boss_book', color: '#fb7185', r: 48, hp: 4200 }
-    },
-    {
-        name: '國中階段',
-        duration: 50,
-        bgTop: '#1e3a8a',
-        bgBottom: '#0f172a',
-        gridColor: 'rgba(56, 189, 248, 0.12)',
-        lightBgTop: '#dbeafe',
-        lightBgBottom: '#eff6ff',
-        lightGridColor: 'rgba(59, 130, 246, 0.18)',
-        enemies: [
-            { label: 'sinθ', sub: '三角函數', shape: 'triangle', color: '#38bdf8', r: 21, hp: 85, speed: 138, pattern: 'sine', shootRate: 1.8 },
-            { label: 'ABC', sub: '單字海', shape: 'paper', color: '#a78bfa', r: 18, hp: 70, speed: 162, pattern: 'side_sweep', shootRate: 1.95 },
-            { label: 'H₂SO₄', sub: '理化試管', shape: 'flask', color: '#f472b6', r: 22, hp: 120, speed: 115, pattern: 'chase', shootRate: 1.7 }
-        ],
-        boss: { name: '模擬考總司令・畫卡巨獸', label: '模擬考 A/B/C/D', shape: 'boss_card', color: '#38bdf8', r: 52, hp: 8200 }
-    },
-    {
-        name: '高中階段',
-        duration: 55,
-        bgTop: '#4c1d95',
-        bgBottom: '#0f172a',
-        gridColor: 'rgba(167, 139, 250, 0.12)',
-        lightBgTop: '#ede9fe',
-        lightBgBottom: '#f5f3ff',
-        lightGridColor: 'rgba(139, 92, 246, 0.18)',
-        enemies: [
-            { label: '∫dx', sub: '微積分', shape: 'diamond', color: '#c084fc', r: 21, hp: 145, speed: 152, pattern: 'sine', shootRate: 1.6 },
-            { label: '古文', sub: '出師表', shape: 'book', color: '#fbbf24', r: 25, hp: 240, speed: 98, pattern: 'straight', shootRate: 1.85 },
-            { label: 'F=ma', sub: '物理受力', shape: 'triangle', color: '#fb923c', r: 20, hp: 155, speed: 170, pattern: 'side_rise', shootRate: 1.65 }
-        ],
-        boss: { name: '學測倒數・指考大魔王', label: '倒數 0 天', shape: 'boss_clock', color: '#c084fc', r: 56, hp: 13500 }
-    },
-    {
-        name: '大學階段',
-        duration: 58,
-        bgTop: '#78350f',
-        bgBottom: '#0f172a',
-        gridColor: 'rgba(251, 191, 36, 0.12)',
-        lightBgTop: '#fef3c7',
-        lightBgBottom: '#fffbeb',
-        lightGridColor: 'rgba(245, 158, 11, 0.18)',
-        enemies: [
-            { label: '08:00', sub: '早八鬧鐘', shape: 'clock', color: '#f87171', r: 20, hp: 195, speed: 195, pattern: 'chase', shootRate: 1.5 },
-            { label: '原文書', sub: '精裝巨磚', shape: 'book', color: '#fbbf24', r: 27, hp: 380, speed: 92, pattern: 'straight', shootRate: 1.7 },
-            { label: '雷隊友', sub: '已讀不回', shape: 'hex', color: '#94a3b8', r: 22, hp: 230, speed: 155, pattern: 'side_sweep', shootRate: 1.45 }
-        ],
-        boss: { name: '期末雙頭龍・畢業論文怪', label: '退件重寫！', shape: 'boss_thesis', color: '#fbbf24', r: 58, hp: 20500 }
-    },
-    {
-        name: '出社會階段',
-        duration: 62,
-        bgTop: '#881337',
-        bgBottom: '#090d16',
-        gridColor: 'rgba(251, 113, 133, 0.14)',
-        lightBgTop: '#ffe4e6',
-        lightBgBottom: '#fff1f2',
-        lightGridColor: 'rgba(244, 63, 94, 0.18)',
-        enemies: [
-            { label: '99+', sub: '未讀訊息', shape: 'circle', color: '#fb7185', r: 20, hp: 275, speed: 190, pattern: 'chase', shootRate: 1.35 },
-            { label: '加班', sub: '責任制', shape: 'clock', color: '#f43f5e', r: 25, hp: 460, speed: 122, pattern: 'side_rise', shootRate: 1.4 },
-            { label: '帳單', sub: '房租水電', shape: 'paper', color: '#38bdf8', r: 21, hp: 295, speed: 178, pattern: 'side_sweep', shootRate: 1.3 },
-            { label: '背刺者', sub: '背後捅刀', shape: 'diamond', color: '#e11d48', r: 21, hp: 320, speed: 165, pattern: 'backstab', shootRate: 1.45 }
-        ],
-        boss: { name: '慣老闆與 KPI 終極體', label: '共體時艱 KPI', shape: 'boss_kpi', color: '#f43f5e', r: 62, hp: 30000 }
-    }
-];
+        let totalStamps = 0;
+        const rosterEl = document.getElementById('student-id-roster');
+        rosterEl.innerHTML = '';
 
-const sfx = new SoundFX();
+        CHARACTERS.forEach(c => {
+            const info = rec.clears[c.id] || { normal: false, blood: false };
+            if (info.normal) totalStamps++;
+            if (info.blood) totalStamps++;
 
-let selectedCharId = 'homing';
-let gameState = 'START';
-let lastTime = 0;
-let isDarkMode = true;
-let isBloodMode = false;
-
-const player = {
-    char: CHARACTERS[0],
-    x: 240,
-    y: 650,
-    r: 14,
-    maxHp: 5,
-    hp: 5,
-    shield: 1,
-    maxShield: 3,
-    armor: 0,
-    armorPoints: 0,
-    weaponLv: 1,
-    subLv: 0,
-    bombs: 3,
-    invulnTimer: 0,
-    fireTimer: 0,
-    subFireTimer: 0,
-    orbitAngle: 0
-};
-
-const game = {
-    score: 0,
-    stageIdx: 0,
-    stageTimer: 0,
-    bossSpawned: false,
-    boss: null,
-    bullets: [],
-    enemyBullets: [],
-    enemies: [],
-    items: [],
-    particles: [],
-    floatingTexts: [],
-    lightnings: [],
-    bgStars: [],
-    scrollOffset: 0,
-    spawnTimer: 0,
-    difficultyScale: 1,
-    screenShake: 0,
-    bombFlash: 0,
-    bombAnimTimer: 0,
-    bombAnimMax: 1.35,
-    stageBannerText: '',
-    stageBannerTimer: 0
-};
-
-let entityIdCounter = 1;
-
-function clamp(v, min, max) {
-    return Math.max(min, Math.min(max, v));
-}
-
-function applyTheme(dark) {
-    isDarkMode = dark;
-    const body = document.body;
-    const startPanel = document.getElementById('screen-start');
-    const themeIcon = document.getElementById('theme-icon');
-    const themeLabel = document.getElementById('theme-label');
-    const themeBtn = document.getElementById('btn-theme-toggle');
-
-    if (isDarkMode) {
-        body.classList.remove('light-mode');
-        startPanel.classList.remove('bg-slate-100/95', 'text-slate-900');
-        startPanel.classList.add('bg-slate-900/95', 'text-slate-100');
-        themeIcon.textContent = '🌙';
-        themeLabel.textContent = '深色';
-        themeBtn.className = 'bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 rounded-xl px-2.5 py-1.5 text-xs font-bold shadow flex items-center gap-1 transition-all';
-        document.querySelectorAll('.theme-nav-btn').forEach(el => {
-            el.className = 'theme-nav-btn bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-bold shadow flex items-center gap-1 transition-all';
-        });
-        document.querySelectorAll('.theme-card').forEach(el => {
-            el.classList.remove('bg-white/90', 'border-slate-300');
-            el.classList.add('bg-slate-800/80', 'border-slate-700');
-        });
-        document.querySelectorAll('.theme-title').forEach(el => {
-            el.classList.remove('text-slate-800');
-            el.classList.add('text-slate-200');
-        });
-        document.querySelectorAll('.theme-subtext').forEach(el => {
-            el.classList.remove('text-slate-600');
-            el.classList.add('text-slate-300');
-        });
-    } else {
-        body.classList.add('light-mode');
-        startPanel.classList.remove('bg-slate-900/95', 'text-slate-100');
-        startPanel.classList.add('bg-slate-100/95', 'text-slate-900');
-        themeIcon.textContent = '☀️';
-        themeLabel.textContent = '淺色';
-        themeBtn.className = 'bg-white hover:bg-slate-200 border border-slate-300 text-amber-600 rounded-xl px-2.5 py-1.5 text-xs font-bold shadow flex items-center gap-1 transition-all';
-        document.querySelectorAll('.theme-nav-btn').forEach(el => {
-            el.className = 'theme-nav-btn bg-white hover:bg-slate-200 border border-slate-300 text-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-bold shadow flex items-center gap-1 transition-all';
-        });
-        document.querySelectorAll('.theme-card').forEach(el => {
-            el.classList.remove('bg-slate-800/80', 'border-slate-700');
-            el.classList.add('bg-white/90', 'border-slate-300');
-        });
-        document.querySelectorAll('.theme-title').forEach(el => {
-            el.classList.remove('text-slate-200');
-            el.classList.add('text-slate-800');
-        });
-        document.querySelectorAll('.theme-subtext').forEach(el => {
-            el.classList.remove('text-slate-300');
-            el.classList.add('text-slate-600');
-        });
-    }
-    renderCharCards();
-}
-
-document.getElementById('btn-theme-toggle').addEventListener('click', () => {
-    sfx.init();
-    sfx.playTone(620, 'sine', 0.06, 0.04);
-    applyTheme(!isDarkMode);
-});
-
-function renderCharCards() {
-    const grid = document.getElementById('char-grid');
-    if (!grid) return;
-    grid.innerHTML = '';
-    CHARACTERS.forEach(c => {
-        const isSelected = c.id === selectedCharId;
-        const card = document.createElement('button');
-        card.type = 'button';
-        const darkStyle = isSelected
-            ? 'bg-slate-800 border-emerald-400 shadow-lg shadow-emerald-500/20'
-            : 'bg-slate-800/50 border-slate-700 hover:border-slate-500 opacity-85';
-        const lightStyle = isSelected
-            ? 'bg-white border-emerald-500 shadow-md shadow-emerald-500/20'
-            : 'bg-white/75 border-slate-300 hover:border-slate-400 opacity-90';
-        card.className = `text-left cursor-pointer rounded-2xl p-2 border-2 transition-all ${isDarkMode ? darkStyle : lightStyle}`;
-        card.innerHTML = `
-            <div class="flex items-center gap-1.5 mb-1">
-                <span class="text-xl">${c.icon}</span>
-                <div class="min-w-0">
-                    <div class="font-black text-xs ${isDarkMode ? 'text-white' : 'text-slate-900'} truncate">${c.name}</div>
-                    <div class="text-[10px] font-bold truncate" style="color:${isDarkMode ? c.color : '#059669'}">${c.weaponName}</div>
+            const item = document.createElement('div');
+            item.className = 'rounded-xl p-2 bg-slate-800/70 border border-slate-600/35 flex items-center justify-between';
+            item.innerHTML = `
+                <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="text-lg">${c.icon}</span>
+                    <div class="truncate">
+                        <div class="text-xs font-bold truncate">${c.name}</div>
+                        <div class="text-[10px] text-slate-400 truncate">${c.weaponName}</div>
+                    </div>
                 </div>
-            </div>
-            <p class="text-[10px] ${isDarkMode ? 'text-slate-300' : 'text-slate-600'} leading-snug line-clamp-2">${c.desc}</p>
-        `;
-        card.addEventListener('click', () => {
-            selectedCharId = c.id;
-            sfx.init();
-            sfx.playTone(520, 'sine', 0.08, 0.05);
-            renderCharCards();
+                <div class="flex items-center gap-1 text-sm shrink-0">
+                    <span title="一般通關" class="${info.normal ? 'opacity-100' : 'opacity-20 grayscale'}">🎓</span>
+                    <span title="血戰通關" class="${info.blood ? 'opacity-100' : 'opacity-20 grayscale'}">🔥</span>
+                </div>
+            `;
+            rosterEl.appendChild(item);
         });
-        grid.appendChild(card);
-    });
-}
-renderCharCards();
 
-const keys = {};
-let isPointerDown = false;
-let pointerOffset = { x: 0, y: 0 };
-
-window.addEventListener('keydown', e => {
-    keys[e.code] = true;
-    if (e.code === 'Space' && gameState === 'PLAYING') {
-        e.preventDefault();
-        triggerBomb();
+        document.getElementById('id-clear-count').textContent = `${totalStamps} / ${CHARACTERS.length * 2}`;
     }
-    if (e.code === 'Escape' && (gameState === 'PLAYING' || gameState === 'PAUSED')) {
-        togglePause();
-    }
-});
-window.addEventListener('keyup', e => {
-    keys[e.code] = false;
-});
 
-function getCanvasPos(clientX, clientY) {
-    const rect = canvas.getBoundingClientRect();
-    return {
-        x: clientX - rect.left,
-        y: clientY - rect.top
+    // 五大升學階段設定
+    const STAGES = [
+        {
+            name: '小學階段',
+            icon: '🏫',
+            duration: 28,
+            bgDark: '#0f172a',
+            bgLight: '#e0f2fe',
+            gridColorDark: 'rgba(56, 189, 248, 0.08)',
+            gridColorLight: 'rgba(2, 132, 199, 0.12)',
+            enemyHpScale: 0.55,
+            enemies: [
+                { label: '9×9', shape: 'box', color: '#38bdf8', hp: 20, r: 16, speed: 95, score: 100, fireRate: 2.8 },
+                { label: 'ㄅㄆㄇ', shape: 'circle', color: '#f472b6', hp: 16, r: 15, speed: 125, score: 110, fireRate: 2.5 },
+                { label: '罰寫×10', shape: 'paper', color: '#fb923c', hp: 26, r: 18, speed: 85, score: 130, fireRate: 2.3 }
+            ],
+            boss: {
+                name: '嚴厲班導・聯絡簿大魔王',
+                icon: '📕',
+                hp: 1650,
+                r: 44,
+                color: '#ef4444'
+            }
+        },
+        {
+            name: '國中階段',
+            icon: '📚',
+            duration: 32,
+            bgDark: '#111827',
+            bgLight: '#fef3c7',
+            gridColorDark: 'rgba(251, 191, 36, 0.08)',
+            gridColorLight: 'rgba(217, 119, 6, 0.12)',
+            enemyHpScale: 1.0,
+            enemies: [
+                { label: 'sinθ', shape: 'triangle', color: '#a855f7', hp: 36, r: 17, speed: 115, score: 160, fireRate: 2.1 },
+                { label: '單字海', shape: 'paper', color: '#3b82f6', hp: 32, r: 16, speed: 135, score: 150, fireRate: 2.0 },
+                { label: '理化試管', shape: 'flask', color: '#10b981', hp: 44, r: 18, speed: 100, score: 190, fireRate: 1.9 }
+            ],
+            boss: {
+                name: '模擬考總司令・畫卡巨獸',
+                icon: '📝',
+                hp: 3100,
+                r: 48,
+                color: '#f59e0b'
+            }
+        },
+        {
+            name: '高中階段',
+            icon: '🕯️',
+            duration: 35,
+            bgDark: '#171226',
+            bgLight: '#ede9fe',
+            gridColorDark: 'rgba(168, 85, 247, 0.09)',
+            gridColorLight: 'rgba(124, 58, 237, 0.12)',
+            enemyHpScale: 1.45,
+            enemies: [
+                { label: '∫dx', shape: 'triangle', color: '#ec4899', hp: 52, r: 18, speed: 120, score: 220, fireRate: 1.8 },
+                { label: '古文觀止', shape: 'box', color: '#8b5cf6', hp: 74, r: 21, speed: 82, score: 260, fireRate: 1.9 },
+                { label: 'F=ma', shape: 'circle', color: '#06b6d4', hp: 48, r: 17, speed: 145, score: 230, fireRate: 1.7 }
+            ],
+            boss: {
+                name: '學測指考・倒數大魔王',
+                icon: '⏳',
+                hp: 5200,
+                r: 52,
+                color: '#a855f7'
+            }
+        },
+        {
+            name: '大學階段',
+            icon: '🎓',
+            duration: 38,
+            bgDark: '#0c192c',
+            bgLight: '#dcfce7',
+            gridColorDark: 'rgba(16, 185, 129, 0.08)',
+            gridColorLight: 'rgba(5, 150, 105, 0.12)',
+            enemyHpScale: 1.95,
+            enemies: [
+                { label: '早八鬧鐘', shape: 'clock', color: '#f43f5e', hp: 65, r: 18, speed: 165, score: 300, fireRate: 1.6 },
+                { label: '原文巨磚', shape: 'box', color: '#6366f1', hp: 105, r: 23, speed: 78, score: 360, fireRate: 1.7 },
+                { label: '雷隊友', shape: 'circle', color: '#eab308', hp: 72, r: 19, speed: 120, score: 320, fireRate: 1.5 }
+            ],
+            boss: {
+                name: '期末雙頭龍・畢業論文怪',
+                icon: '📑',
+                hp: 8200,
+                r: 55,
+                color: '#10b981'
+            }
+        },
+        {
+            name: '出社會階段',
+            icon: '🏢',
+            duration: 42,
+            bgDark: '#1c1017',
+            bgLight: '#ffe4e6',
+            gridColorDark: 'rgba(244, 63, 94, 0.09)',
+            gridColorLight: 'rgba(225, 29, 72, 0.12)',
+            enemyHpScale: 2.5,
+            enemies: [
+                { label: '未讀99+', shape: 'circle', color: '#ef4444', hp: 85, r: 18, speed: 155, score: 420, fireRate: 1.4 },
+                { label: '加班時鐘', shape: 'clock', color: '#f97316', hp: 115, r: 21, speed: 105, score: 480, fireRate: 1.45 },
+                { label: '帳單飛鏢', shape: 'paper', color: '#ec4899', hp: 92, r: 19, speed: 145, score: 450, fireRate: 1.35 }
+            ],
+            boss: {
+                name: '慣老闆與 KPI 終極體',
+                icon: '💼',
+                hp: 12500,
+                r: 58,
+                color: '#f43f5e'
+            }
+        }
+    ];
+
+    let selectedChar = CHARACTERS[0];
+    let gameState = 'START'; // START, PLAYING, PERK_SELECT, GAMEOVER, VICTORY
+    let isDarkMode = true;
+    let isBloodMode = false;
+    let lastTime = 0;
+    let entityIdCounter = 1;
+
+    const player = {
+        x: 200,
+        y: 500,
+        r: 14,
+        hp: 5,
+        maxHp: 5,
+        shield: 1,
+        maxShield: 2,
+        armor: 0,
+        weaponLv: 1,
+        subLv: 0,
+        bombs: 2,
+        fireTimer: 0,
+        subFireTimer: 0,
+        invulnTimer: 0,
+        fireRateMult: 1.0,
+        dmgMult: 1.0,
+        magnetRange: 45,
+        grazeThreshold: 25,
+        perks: []
     };
-}
 
-canvas.addEventListener('mousedown', e => {
-    if (gameState !== 'PLAYING') return;
-    isPointerDown = true;
-    const pos = getCanvasPos(e.clientX, e.clientY);
-    pointerOffset.x = player.x - pos.x;
-    pointerOffset.y = player.y - pos.y;
-});
-window.addEventListener('mousemove', e => {
-    if (!isPointerDown || gameState !== 'PLAYING') return;
-    const pos = getCanvasPos(e.clientX, e.clientY);
-    player.x = clamp(pos.x + pointerOffset.x, player.r + 8, W - player.r - 8);
-    player.y = clamp(pos.y + pointerOffset.y, 70, H - player.r - 65);
-});
-window.addEventListener('mouseup', () => {
-    isPointerDown = false;
-});
+    const game = {
+        score: 0,
+        combo: 0,
+        grazeCharge: 0,
+        stageIdx: 0,
+        stageTimer: 0,
+        spawnTimer: 0,
+        scrollOffset: 0,
+        screenShake: 0,
+        bellAnimTimer: 0,
+        stageBannerText: '',
+        stageBannerTimer: 0,
+        boss: null,
+        bossSpawned: false,
+        bullets: [],
+        enemyBullets: [],
+        enemies: [],
+        items: [],
+        particles: [],
+        floatingTexts: []
+    };
 
-canvas.addEventListener('touchstart', e => {
-    if (gameState !== 'PLAYING') return;
-    e.preventDefault();
-    const touch = e.touches[0];
-    isPointerDown = true;
-    const pos = getCanvasPos(touch.clientX, touch.clientY);
-    pointerOffset.x = player.x - pos.x;
-    pointerOffset.y = player.y - pos.y;
-}, { passive: false });
-
-canvas.addEventListener('touchmove', e => {
-    if (!isPointerDown || gameState !== 'PLAYING') return;
-    e.preventDefault();
-    const touch = e.touches[0];
-    const pos = getCanvasPos(touch.clientX, touch.clientY);
-    player.x = clamp(pos.x + pointerOffset.x, player.r + 8, W - player.r - 8);
-    player.y = clamp(pos.y + pointerOffset.y, 70, H - player.r - 65);
-}, { passive: false });
-
-canvas.addEventListener('touchend', () => {
-    isPointerDown = false;
-});
-
-document.getElementById('btn-start-game').addEventListener('click', startNewGame);
-document.getElementById('btn-restart').addEventListener('click', () => {
-    document.getElementById('screen-gameover').classList.add('hidden');
-    document.getElementById('screen-start').classList.remove('hidden');
-});
-document.getElementById('btn-pause').addEventListener('click', togglePause);
-document.getElementById('btn-resume').addEventListener('click', togglePause);
-document.getElementById('btn-quit').addEventListener('click', () => {
-    gameState = 'START';
-    document.getElementById('screen-pause').classList.add('hidden');
-    hideHUD();
-    document.getElementById('screen-start').classList.remove('hidden');
-});
-document.getElementById('btn-bomb').addEventListener('click', triggerBomb);
-
-function showHUD() {
-    document.getElementById('hud-top').classList.remove('hidden');
-    document.getElementById('hud-ladder').classList.remove('hidden');
-    document.getElementById('hud-bottom').classList.remove('hidden');
-}
-function hideHUD() {
-    document.getElementById('hud-top').classList.add('hidden');
-    document.getElementById('hud-ladder').classList.add('hidden');
-    document.getElementById('hud-bottom').classList.add('hidden');
-    document.getElementById('hud-boss-box').classList.add('hidden');
-}
-
-function togglePause() {
-    if (gameState === 'PLAYING') {
-        gameState = 'PAUSED';
-        document.getElementById('screen-pause').classList.remove('hidden');
-    } else if (gameState === 'PAUSED') {
-        gameState = 'PLAYING';
-        document.getElementById('screen-pause').classList.add('hidden');
-        lastTime = performance.now();
-    }
-}
-
-function startNewGame() {
-    sfx.init();
-    sfx.powerup();
-    resizeCanvas();
-
-    isBloodMode = Boolean(document.getElementById('chk-blood-mode')?.checked);
-
-    const charObj = CHARACTERS.find(c => c.id === selectedCharId) || CHARACTERS[0];
-    player.char = charObj;
-    player.x = W / 2;
-    player.y = H - 130;
-    player.maxHp = charObj.maxHp;
-    player.hp = charObj.maxHp;
-    player.shield = 1;
-    player.armor = 0;
-    player.armorPoints = 0;
-    player.weaponLv = 1;
-    player.subLv = 0;
-    player.bombs = 3;
-    player.invulnTimer = 1.5;
-    player.fireTimer = 0;
-    player.subFireTimer = 0;
-
-    game.score = 0;
-    game.stageIdx = 0;
-    game.stageTimer = 0;
-    game.bossSpawned = false;
-    game.boss = null;
-    game.bullets = [];
-    game.enemyBullets = [];
-    game.enemies = [];
-    game.items = [];
-    game.particles = [];
-    game.floatingTexts = [];
-    game.lightnings = [];
-    game.spawnTimer = 0.45;
-    game.difficultyScale = 1;
-    game.bombAnimTimer = 0;
-    game.stageBannerText = isBloodMode ? '🔥 血戰模式・小學入學！' : '小學階段・入學開始！';
-    game.stageBannerTimer = 2.4;
-
-    game.bgStars = [];
-    const bgIcons = ['✏️', '📄', '📏', '✨', '☁️', '📐'];
-    for (let i = 0; i < 26; i++) {
-        game.bgStars.push({
-            x: Math.random() * W,
-            y: Math.random() * H,
-            speed: 70 + Math.random() * 140,
-            size: 10 + Math.random() * 10,
-            icon: bgIcons[i % bgIcons.length],
-            alpha: 0.12 + Math.random() * 0.18
+    // 初始化選角畫面
+    function initCharSelection() {
+        const grid = document.getElementById('char-grid');
+        grid.innerHTML = '';
+        CHARACTERS.forEach((c) => {
+            const card = document.createElement('div');
+            card.className = `char-card ${c.id === selectedChar.id ? 'selected' : ''}`;
+            card.innerHTML = `
+                <div class="text-2xl mb-0.5">${c.icon}</div>
+                <div class="text-xs font-black leading-tight">${c.name}</div>
+                <div class="card-tag">${c.weaponName}</div>
+            `;
+            card.addEventListener('click', () => {
+                selectedChar = c;
+                document.querySelectorAll('.char-card').forEach(el => el.classList.remove('selected'));
+                card.classList.add('selected');
+                updateCharDetail();
+            });
+            grid.appendChild(card);
         });
+        updateCharDetail();
     }
 
-    document.getElementById('screen-start').classList.add('hidden');
-    document.getElementById('screen-gameover').classList.add('hidden');
-    document.getElementById('hud-boss-box').classList.add('hidden');
-    showHUD();
-    updateHUD();
-
-    gameState = 'PLAYING';
-    lastTime = performance.now();
-}
-
-function triggerBomb() {
-    if (gameState !== 'PLAYING' || player.bombs <= 0) return;
-    player.bombs--;
-    player.invulnTimer = Math.max(player.invulnTimer, 2.2);
-    game.bombFlash = 1.0;
-    game.bombAnimTimer = game.bombAnimMax;
-    game.screenShake = 18;
-    sfx.bomb();
-
-    addFloatingText(W / 2, H * 0.56, '🔔 噹～噹～噹～下課啦！！', '#fde047', 22);
-
-    game.score += game.enemyBullets.length * 8;
-    for (const eb of game.enemyBullets) {
-        spawnExplosion(eb.x, eb.y, '#fde047', 3);
-    }
-    game.enemyBullets = [];
-
-    for (let i = game.enemies.length - 1; i >= 0; i--) {
-        const e = game.enemies[i];
-        spawnExplosion(e.x, e.y, e.color, 14);
-        game.score += 100;
-        maybeDropItem(e.x, e.y, 0.10);
-    }
-    game.enemies = [];
-
-    if (game.boss) {
-        const dmg = 140 + player.weaponLv * 15;
-        damageBoss(dmg);
-        addFloatingText(game.boss.x, game.boss.y, `-${dmg} 鐘聲干擾`, '#fde047', 16);
+    function updateCharDetail() {
+        document.getElementById('detail-name').textContent = `${selectedChar.icon} ${selectedChar.name}・${selectedChar.weaponName}`;
+        document.getElementById('detail-tag').textContent = selectedChar.tag;
+        document.getElementById('detail-desc').textContent = selectedChar.desc;
     }
 
-    updateHUD();
-}
+    // 開始新遊戲
+    function startGame() {
+        isBloodMode = document.getElementById('chk-blood-mode').checked;
+        resizeCanvas();
 
-function fireMainWeapon() {
-    const lv = player.weaponLv;
-    const type = player.char.id;
-    sfx.shoot(type);
+        player.x = W / 2;
+        player.y = H - 110;
+        player.hp = 5;
+        player.maxHp = 5;
+        player.shield = 1;
+        player.maxShield = 2;
+        player.armor = 0;
+        player.weaponLv = 1;
+        player.subLv = 0;
+        player.bombs = 2;
+        player.fireTimer = 0;
+        player.subFireTimer = 0;
+        player.invulnTimer = 1.5;
+        player.fireRateMult = 1.0;
+        player.dmgMult = 1.0;
+        player.magnetRange = 45;
+        player.grazeThreshold = 25;
+        player.perks = [];
 
-    if (type === 'homing') {
-        const count = Math.min(1 + Math.floor(lv / 2), 6);
-        const dmg = 13 + lv * 3.8;
-        for (let i = 0; i < count; i++) {
-            const spread = (i - (count - 1) / 2) * 12;
+        game.score = 0;
+        game.combo = 0;
+        game.grazeCharge = 0;
+        game.stageIdx = 0;
+        game.stageTimer = 0;
+        game.spawnTimer = 0.6;
+        game.scrollOffset = 0;
+        game.screenShake = 0;
+        game.bellAnimTimer = 0;
+        game.stageBannerText = '🚀 小學階段・升學衝刺開始！';
+        game.stageBannerTimer = 2.4;
+        game.boss = null;
+        game.bossSpawned = false;
+        game.bullets = [];
+        game.enemyBullets = [];
+        game.enemies = [];
+        game.items = [];
+        game.particles = [];
+        game.floatingTexts = [];
+
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('end-screen').classList.add('hidden');
+        document.getElementById('perk-screen').classList.add('hidden');
+        document.getElementById('hud-top').classList.remove('hidden');
+        document.getElementById('hud-ladder').classList.remove('hidden');
+        document.getElementById('hud-bottom').classList.remove('hidden');
+
+        gameState = 'PLAYING';
+        updateHUD();
+    }
+
+    function updateHUD() {
+        const hearts = '❤️'.repeat(Math.max(0, player.hp)) + '🖤'.repeat(Math.max(0, player.maxHp - player.hp));
+        document.getElementById('hud-hp').textContent = hearts;
+        document.getElementById('hud-shield').textContent = player.shield > 0 ? '🛡️'.repeat(player.shield) : '';
+        document.getElementById('hud-armor').textContent = player.armor > 0 ? '🎒'.repeat(player.armor) : '';
+
+        const stage = STAGES[game.stageIdx];
+        document.getElementById('hud-stage-badge').textContent = `${stage.icon} ${stage.name}`;
+        document.getElementById('hud-weapon-lv').textContent = player.weaponLv >= MAX_WEAPON_LV ? '主武 MAX' : `主武 Lv.${player.weaponLv}`;
+
+        const subEl = document.getElementById('hud-sub-lv');
+        if (player.subLv > 0) {
+            subEl.classList.remove('hidden');
+            subEl.textContent = `僚機 Lv.${player.subLv}`;
+        } else {
+            subEl.classList.add('hidden');
+        }
+
+        document.getElementById('hud-score').textContent = game.score.toLocaleString();
+        document.getElementById('hud-bombs').textContent = `剩餘 ${player.bombs} 次`;
+        document.getElementById('hud-graze').textContent = `${game.grazeCharge}/${player.grazeThreshold}`;
+
+        const comboBox = document.getElementById('hud-combo-box');
+        if (game.combo >= 3) {
+            comboBox.classList.remove('hidden');
+            document.getElementById('hud-combo').textContent = game.combo;
+        } else {
+            comboBox.classList.add('hidden');
+        }
+
+        // 更新右側升學階梯
+        for (let i = 0; i < 5; i++) {
+            const step = document.getElementById(`step-${i}`);
+            if (!step) continue;
+            if (i < game.stageIdx) {
+                step.className = 'w-6 h-6 rounded-full flex items-center justify-center bg-emerald-500 text-slate-950 transition-all';
+            } else if (i === game.stageIdx) {
+                step.className = 'w-6 h-6 rounded-full flex items-center justify-center bg-amber-400 text-slate-950 scale-110 shadow-md shadow-amber-400/50 transition-all';
+            } else {
+                step.className = 'w-6 h-6 rounded-full flex items-center justify-center bg-slate-800 text-slate-400 transition-all';
+            }
+        }
+    }
+
+    // 玩家輸入控制（支援滑鼠/觸控拖曳與鍵盤方向鍵）
+    const keys = {};
+    let isPointerDown = false;
+    let lastPointerX = 0;
+    let lastPointerY = 0;
+
+    window.addEventListener('keydown', (e) => {
+        keys[e.code] = true;
+        if (e.code === 'Space' && gameState === 'PLAYING') {
+            e.preventDefault();
+            useBomb();
+        }
+    });
+    window.addEventListener('keyup', (e) => {
+        keys[e.code] = false;
+    });
+
+    canvas.addEventListener('pointerdown', (e) => {
+        if (gameState !== 'PLAYING') return;
+        isPointerDown = true;
+        lastPointerX = e.clientX;
+        lastPointerY = e.clientY;
+    });
+
+    window.addEventListener('pointermove', (e) => {
+        if (!isPointerDown || gameState !== 'PLAYING') return;
+        const dx = e.clientX - lastPointerX;
+        const dy = e.clientY - lastPointerY;
+        lastPointerX = e.clientX;
+        lastPointerY = e.clientY;
+        player.x = clamp(player.x + dx * 1.15, 22, W - 22);
+        player.y = clamp(player.y + dy * 1.15, 50, H - 36);
+    });
+
+    window.addEventListener('pointerup', () => {
+        isPointerDown = false;
+    });
+
+    // 下課鐘聲清屏大招
+    function useBomb() {
+        if (gameState !== 'PLAYING' || player.bombs <= 0) return;
+        player.bombs--;
+        player.invulnTimer = Math.max(player.invulnTimer, 2.0);
+        game.bellAnimTimer = 1.35;
+        game.screenShake = 16;
+        sfx.bell();
+
+        // 清除所有敵方彈幕並轉換為微幅分數
+        const clearedBullets = game.enemyBullets.length;
+        game.enemyBullets = [];
+        game.score += clearedBullets * 15;
+
+        // 清除場上一般小怪
+        for (let i = game.enemies.length - 1; i >= 0; i--) {
+            const en = game.enemies[i];
+            spawnExplosion(en.x, en.y, en.color, 14);
+            game.score += en.score;
+            if (en.hasDrop) spawnItemDrop(en.x, en.y);
+            game.enemies.splice(i, 1);
+        }
+
+        // 對 BOSS 造成有限度傷害（主要用於保命清場，不會直接秒殺 BOSS）
+        if (game.boss) {
+            const bossBombDmg = Math.min(420, game.boss.maxHp * 0.08);
+            damageBoss(bossBombDmg);
+            addFloatingText(game.boss.x, game.boss.y + 30, `🔔 下課鐘震盪 -${Math.round(bossBombDmg)}`, '#fbbf24', 15);
+        }
+
+        addFloatingText(player.x, player.y - 30, '🔔 噹噹噹！下課啦！', '#fde047', 18);
+        updateHUD();
+    }
+
+    // 主武器開火邏輯
+    function fireMainWeapon() {
+        const lv = player.weaponLv;
+        const x = player.x;
+        const y = player.y - 16;
+        const c = selectedChar.bulletColor;
+        const dmgScale = player.dmgMult || 1.0;
+
+        if (selectedChar.id === 'scholar') {
+            const count = Math.min(8, 1 + Math.floor((lv + 1) / 2));
+            const dmg = (15 + lv * 3.5) * dmgScale;
+            for (let i = 0; i < count; i++) {
+                const offset = (i - (count - 1) / 2) * 11;
+                game.bullets.push({
+                    type: 'homing',
+                    x: x + offset,
+                    y: y,
+                    vx: offset * 3.5,
+                    vy: -540 - lv * 12,
+                    r: 4.5 + lv * 0.25,
+                    dmg: dmg,
+                    color: c,
+                    pierce: 1,
+                    hitIds: new Set()
+                });
+            }
+        } else if (selectedChar.id === 'art') {
+            const pellets = 4 + lv;
+            const spread = Math.min(1.05, 0.42 + lv * 0.06);
+            const dmg = (9.5 + lv * 2.2) * dmgScale;
+            for (let i = 0; i < pellets; i++) {
+                const ratio = pellets === 1 ? 0 : (i / (pellets - 1)) - 0.5;
+                const angle = -Math.PI / 2 + ratio * spread;
+                const spd = 500 + (i % 2) * 45 + lv * 8;
+                game.bullets.push({
+                    type: 'normal',
+                    x: x,
+                    y: y,
+                    vx: Math.cos(angle) * spd,
+                    vy: Math.sin(angle) * spd,
+                    r: 4.2 + lv * 0.2,
+                    dmg: dmg,
+                    color: c,
+                    life: 0.45 + lv * 0.02,
+                    pierce: 1,
+                    hitIds: new Set()
+                });
+            }
+        } else if (selectedChar.id === 'science') {
+            const beams = lv >= 8 ? 3 : (lv >= 4 ? 2 : 1);
+            const dmg = (25 + lv * 6) * dmgScale;
+            const width = 5.5 + lv * 1.1;
+            for (let i = 0; i < beams; i++) {
+                const offset = (i - (beams - 1) / 2) * 20;
+                game.bullets.push({
+                    type: 'beam',
+                    x: x + offset,
+                    y: y - 10,
+                    vx: 0,
+                    vy: -800 - lv * 20,
+                    r: width,
+                    dmg: dmg,
+                    color: c,
+                    pierce: 99,
+                    hitIds: new Set()
+                });
+            }
+        } else if (selectedChar.id === 'coffee') {
+            const bolts = lv >= 7 ? 3 : (lv >= 3 ? 2 : 1);
+            const dmg = (18 + lv * 4.5) * dmgScale;
+            const jumps = 2 + Math.floor(lv / 2);
+            for (let i = 0; i < bolts; i++) {
+                const offset = (i - (bolts - 1) / 2) * 16;
+                game.bullets.push({
+                    type: 'lightning',
+                    x: x + offset,
+                    y: y,
+                    vx: offset * 2.5,
+                    vy: -590 - lv * 12,
+                    r: 5.5 + lv * 0.25,
+                    dmg: dmg,
+                    jumps: jumps,
+                    color: c,
+                    pierce: 1,
+                    hitIds: new Set()
+                });
+            }
+        } else if (selectedChar.id === 'sports') {
+            const balls = Math.min(6, 1 + Math.floor(lv / 2));
+            const dmg = (17 + lv * 4) * dmgScale;
+            const bounces = 2 + Math.floor(lv / 3);
+            for (let i = 0; i < balls; i++) {
+                const angle = -Math.PI / 2 + (i - (balls - 1) / 2) * 0.28;
+                game.bullets.push({
+                    type: 'bounce',
+                    x: x,
+                    y: y,
+                    vx: Math.cos(angle) * (450 + lv * 12),
+                    vy: Math.sin(angle) * (450 + lv * 12),
+                    r: 6.5 + lv * 0.35,
+                    dmg: dmg,
+                    bounces: bounces,
+                    color: c,
+                    pierce: 2,
+                    hitIds: new Set()
+                });
+            }
+        } else if (selectedChar.id === 'slacker') {
+            const planes = lv >= 7 ? 3 : (lv >= 3 ? 2 : 1);
+            const dmg = (21 + lv * 4.8) * dmgScale;
+            for (let i = 0; i < planes; i++) {
+                const offset = (i - (planes - 1) / 2) * 18;
+                game.bullets.push({
+                    type: 'bomb_plane',
+                    x: x + offset,
+                    y: y,
+                    vx: offset * 2.2,
+                    vy: -430 - lv * 10,
+                    r: 6 + lv * 0.3,
+                    dmg: dmg,
+                    blastR: 54 + lv * 6,
+                    color: c,
+                    pierce: 1,
+                    hitIds: new Set()
+                });
+            }
+        } else if (selectedChar.id === 'beauty') {
+            const waves = Math.min(7, 2 + Math.floor(lv / 2));
+            const dmg = (13 + lv * 3.2) * dmgScale;
+            for (let i = 0; i < waves; i++) {
+                const angle = -Math.PI / 2 + (i - (waves - 1) / 2) * 0.14;
+                game.bullets.push({
+                    type: 'charm',
+                    x: x,
+                    y: y,
+                    vx: Math.cos(angle) * (550 + lv * 14),
+                    vy: Math.sin(angle) * (550 + lv * 14),
+                    r: 5.5 + lv * 0.3,
+                    dmg: dmg,
+                    color: c,
+                    pierce: 1 + Math.floor(lv / 4),
+                    hitIds: new Set()
+                });
+            }
+        } else if (selectedChar.id === 'band') {
+            const arcs = lv >= 6 ? 2 : 1;
+            const dmg = (20 + lv * 4.6) * dmgScale;
+            for (let i = 0; i < arcs; i++) {
+                game.bullets.push({
+                    type: 'sonic',
+                    x: x,
+                    y: y - i * 14,
+                    vx: 0,
+                    vy: -510 - lv * 14,
+                    r: 16 + lv * 2.4,
+                    dmg: dmg,
+                    color: c,
+                    pierce: 3 + Math.floor(lv / 3),
+                    hitIds: new Set()
+                });
+            }
+        }
+    }
+
+    // 副武器僚機開火
+    function fireSubWeapon() {
+        const subLv = player.subLv;
+        const dmg = (10 + subLv * 4) * (player.dmgMult || 1.0);
+        const sides = [-24, 24];
+        sides.forEach(sx => {
             game.bullets.push({
-                type: 'homing',
-                x: player.x + spread,
-                y: player.y - 16,
-                vx: spread * 3.5,
-                vy: -500 - lv * 10,
-                r: 4.5 + lv * 0.35,
+                type: 'sub',
+                x: player.x + sx,
+                y: player.y - 6,
+                vx: 0,
+                vy: -620,
+                r: 3.8 + subLv * 0.3,
                 dmg: dmg,
                 color: '#34d399',
-                pierce: lv >= 8 ? 2 : 1,
-                hitIds: new Set()
-            });
-        }
-    } else if (type === 'shotgun') {
-        const pellets = 3 + lv;
-        const dmg = 9 + lv * 2.5;
-        const totalAngle = Math.min(0.95, 0.40 + lv * 0.055);
-        for (let i = 0; i < pellets; i++) {
-            const angle = -Math.PI / 2 - totalAngle / 2 + (totalAngle / (pellets - 1)) * i;
-            const spd = 520 + (i % 3) * 30;
-            game.bullets.push({
-                type: 'normal',
-                x: player.x,
-                y: player.y - 14,
-                vx: Math.cos(angle) * spd,
-                vy: Math.sin(angle) * spd,
-                r: 4 + lv * 0.25,
-                dmg: dmg,
-                color: '#f472b6',
-                life: 0.65 + lv * 0.015,
-                pierce: 1
-            });
-        }
-    } else if (type === 'beam') {
-        const lanes = lv >= 9 ? 5 : (lv >= 6 ? 4 : (lv >= 4 ? 3 : (lv >= 2 ? 2 : 1)));
-        const dmg = 11 + lv * 3.2;
-        for (let i = 0; i < lanes; i++) {
-            const offsetX = (i - (lanes - 1) / 2) * 14;
-            game.bullets.push({
-                type: 'beam',
-                x: player.x + offsetX,
-                y: player.y - 22,
-                vx: 0,
-                vy: -780,
-                r: 3.5 + lv * 0.55,
-                dmg: dmg,
-                color: '#38bdf8',
-                pierce: 2 + Math.floor(lv * 0.6),
-                hitIds: new Set()
-            });
-        }
-    } else if (type === 'chain') {
-        const shots = lv >= 6 ? 2 : 1;
-        const dmg = 14 + lv * 3.8;
-        const bounces = 1 + Math.floor(lv * 0.8);
-        for (let s = 0; s < shots; s++) {
-            const ox = shots === 2 ? (s === 0 ? -12 : 12) : 0;
-            game.bullets.push({
-                type: 'chain',
-                x: player.x + ox,
-                y: player.y - 16,
-                vx: ox * 1.2,
-                vy: -580,
-                r: 5.5 + lv * 0.35,
-                dmg: dmg,
-                color: '#fbbf24',
-                bounces: bounces,
-                pierce: 1
-            });
-        }
-    } else if (type === 'bounce') {
-        const balls = lv >= 9 ? 5 : (lv >= 6 ? 4 : (lv >= 4 ? 3 : (lv >= 2 ? 2 : 1)));
-        const dmg = 16 + lv * 3.8;
-        for (let i = 0; i < balls; i++) {
-            const spreadRatio = balls === 1 ? 0 : (i / (balls - 1)) * 2 - 1;
-            const vx = (spreadRatio === 0 ? (Math.random() < 0.5 ? -1 : 1) : spreadRatio) * 240;
-            game.bullets.push({
-                type: 'bounce',
-                x: player.x,
-                y: player.y - 16,
-                vx: vx,
-                vy: -490,
-                r: 6.5 + lv * 0.35,
-                dmg: dmg,
-                color: '#fb923c',
-                bouncesLeft: 2 + Math.floor(lv * 0.5),
-                pierce: 1 + Math.floor(lv / 4),
-                hitIds: new Set()
-            });
-        }
-    } else if (type === 'bomber') {
-        const count = lv >= 8 ? 3 : (lv >= 4 ? 2 : 1);
-        const dmg = 18 + lv * 4.5;
-        const blastRadius = 60 + lv * 9;
-        for (let i = 0; i < count; i++) {
-            const offset = (i - (count - 1) / 2) * 18;
-            game.bullets.push({
-                type: 'bomber',
-                x: player.x + offset,
-                y: player.y - 18,
-                vx: offset * 1.4,
-                vy: -440,
-                r: 6.5 + lv * 0.35,
-                dmg: dmg,
-                blastRadius: blastRadius,
-                color: '#a78bfa',
-                pierce: 1
-            });
-        }
-    } else if (type === 'idol') {
-        const streams = lv >= 8 ? 4 : (lv >= 5 ? 3 : (lv >= 2 ? 2 : 1));
-        const dmg = 12 + lv * 3.3;
-        for (let i = 0; i < streams; i++) {
-            const spread = (i - (streams - 1) / 2) * 14;
-            game.bullets.push({
-                type: 'heart',
-                x: player.x + spread,
-                y: player.y - 16,
-                vx: spread * 2.2,
-                vy: -620,
-                r: 5.5 + lv * 0.35,
-                dmg: dmg,
-                color: '#fb7185',
-                pierce: 1 + Math.floor(lv / 4),
-                hitIds: new Set()
-            });
-        }
-        if (lv >= 4) {
-            const waveX = Math.sin(performance.now() * 0.012) * 180;
-            game.bullets.push({
-                type: 'heart',
-                x: player.x,
-                y: player.y - 14,
-                vx: waveX,
-                vy: -540,
-                r: 6 + lv * 0.3,
-                dmg: dmg * 1.1,
-                color: '#f43f5e',
-                pierce: 2,
-                hitIds: new Set()
-            });
-        }
-    } else if (type === 'rocker') {
-        const waves = lv >= 7 ? 2 : 1;
-        const dmg = 17 + lv * 4.2;
-        const halfWidth = 22 + lv * 5.5;
-        for (let w = 0; w < waves; w++) {
-            game.bullets.push({
-                type: 'sonic',
-                x: player.x,
-                y: player.y - 20 - w * 18,
-                vx: 0,
-                vy: -510,
-                r: halfWidth,
-                dmg: dmg,
-                color: '#2dd4bf',
-                pierce: 3 + Math.floor(lv * 0.6),
-                hitIds: new Set()
-            });
-        }
-    }
-}
-
-function fireSubWeapon() {
-    const subLv = player.subLv;
-    const dmg = 10 + subLv * 4.5;
-
-    for (const side of [-1, 1]) {
-        game.bullets.push({
-            type: 'normal',
-            x: player.x + side * 24,
-            y: player.y - 6,
-            vx: side * 20,
-            vy: -560,
-            r: 4,
-            dmg: dmg,
-            color: '#c084fc',
-            pierce: 1
-        });
-    }
-
-    if (subLv >= 2) {
-        const target = findNearestEnemy(player.x, player.y);
-        if (target) {
-            const angle = Math.atan2(target.y - player.y, target.x - player.x);
-            game.bullets.push({
-                type: 'homing',
-                x: player.x,
-                y: player.y - 18,
-                vx: Math.cos(angle) * 420,
-                vy: Math.sin(angle) * 420,
-                r: 5,
-                dmg: dmg * 1.5,
-                color: '#e879f9',
                 pierce: 1,
                 hitIds: new Set()
             });
-        }
-    }
-}
-
-function maybeDropItem(x, y, baseChance = 0.13) {
-    if (Math.random() > baseChance) return;
-
-    const pool = [
-        { type: 'weapon', weight: player.weaponLv < MAX_WEAPON_LV ? 34 : 10 },
-        { type: 'hp', weight: player.hp < player.maxHp ? (player.hp <= 2 ? 32 : 18) : 6 }
-    ];
-
-    if (game.stageIdx < 2) {
-        pool.push({ type: 'shield', weight: player.shield < player.maxShield ? 22 : 8 });
-    }
-    if (game.stageIdx < 3) {
-        pool.push({ type: 'armor', weight: player.armor < 3 ? 20 : 8 });
-    }
-    if (game.stageIdx < 4) {
-        pool.push({ type: 'sub', weight: player.subLv < MAX_SUB_LV ? 24 : 8 });
+        });
     }
 
-    const total = pool.reduce((sum, item) => sum + item.weight, 0);
-    let r = Math.random() * total;
-    for (const item of pool) {
-        if (r < item.weight) {
-            dropItem(x, y, item.type);
-            return;
-        }
-        r -= item.weight;
-    }
-}
+    // 生成敵機波次（含側面突襲、出社會下方背刺者、發光道具攜帶機）
+    function spawnEnemyWave() {
+        const stage = STAGES[game.stageIdx];
+        const count = isBloodMode ? (2 + Math.floor(Math.random() * 3)) : (1 + Math.floor(Math.random() * 2));
 
-function dropItem(x, y, type) {
-    const meta = {
-        weapon: { label: '主', color: '#f472b6', icon: '✏️' },
-        sub:    { label: '友', color: '#c084fc', icon: '🤝' },
-        shield: { label: '盾', color: '#38bdf8', icon: '🛡️' },
-        armor:  { label: '甲', color: '#fbbf24', icon: '🎒' },
-        hp:     { label: '奶', color: '#fb7185', icon: '🧋' }
-    }[type];
+        for (let k = 0; k < count; k++) {
+            const tpl = stage.enemies[Math.floor(Math.random() * stage.enemies.length)];
+            const hpMult = stage.enemyHpScale * (isBloodMode ? 1.25 : 1.0);
+            const maxHp = Math.round(tpl.hp * hpMult);
 
-    game.items.push({
-        type,
-        x,
-        y,
-        vy: 115,
-        r: 15,
-        label: meta.label,
-        color: meta.color,
-        icon: meta.icon,
-        age: 0
-    });
-}
+            // 決定入場方向：一般從上方、機率從左右側面斜切、出社會階段機率從下方背刺
+            const roll = Math.random();
+            let spawnMode = 'top';
+            if (game.stageIdx === 4 && roll < 0.22) {
+                spawnMode = 'backstab';
+            } else if (roll < 0.45) {
+                spawnMode = 'side';
+            }
 
-function collectItem(item) {
-    sfx.powerup();
-    game.score += 150;
+            let x, y, vx, vy, label = tpl.label, color = tpl.color;
+            let warnTimer = 0;
+            if (spawnMode === 'backstab') {
+                x = 40 + Math.random() * (W - 80);
+                y = H + 26;
+                vx = (player.x - x) * 0.25;
+                vy = -(tpl.speed * 1.15);
+                label = '背刺者🗡️';
+                color = '#e11d48';
+                warnTimer = 1.05; // 先在底部對應位置預警約 1 秒
+            } else if (spawnMode === 'side') {
+                const fromLeft = Math.random() < 0.5;
+                x = fromLeft ? -22 : W + 22;
+                y = 65 + Math.random() * (H * 0.35);
+                vx = (fromLeft ? 1 : -1) * (85 + Math.random() * 55);
+                vy = tpl.speed * 0.65;
+            } else {
+                x = 32 + Math.random() * (W - 64);
+                y = -26 - k * 34;
+                vx = (Math.random() - 0.5) * 45;
+                vy = tpl.speed;
+            }
 
-    if (item.type === 'weapon') {
-        if (player.weaponLv < MAX_WEAPON_LV) {
-            player.weaponLv++;
-            addFloatingText(player.x, player.y - 24, `主武器升級 Lv.${player.weaponLv}!`, '#f472b6', 16);
-        } else {
-            game.score += 600;
-            addFloatingText(player.x, player.y - 24, `主武器滿級獎勵 +600!`, '#f472b6', 15);
-        }
-    } else if (item.type === 'sub') {
-        if (player.subLv < MAX_SUB_LV) {
-            player.subLv++;
-            addFloatingText(player.x, player.y - 24, `朋友僚機 Lv.${player.subLv}!`, '#c084fc', 16);
-        } else {
-            game.score += 500;
-            addFloatingText(player.x, player.y - 24, `友情滿點獎勵 +500!`, '#c084fc', 15);
-        }
-    } else if (item.type === 'shield') {
-        if (player.shield < player.maxShield) {
-            player.shield++;
-            addFloatingText(player.x, player.y - 24, `透明書套護盾 +1!`, '#38bdf8', 16);
-        } else {
-            game.score += 300;
-            addFloatingText(player.x, player.y - 24, `書套全滿 +300!`, '#38bdf8', 15);
-        }
-    } else if (item.type === 'armor') {
-        if (player.armor < 3) {
-            player.armor++;
-            player.armorPoints = player.armor;
-            addFloatingText(player.x, player.y - 24, `厚重書包 Lv.${player.armor}!`, '#fbbf24', 16);
-        } else {
-            player.armorPoints = player.armor;
-            game.score += 300;
-            addFloatingText(player.x, player.y - 24, `書包修復全滿!`, '#fbbf24', 15);
-        }
-    } else if (item.type === 'hp') {
-        if (player.hp < player.maxHp) {
-            player.hp++;
-            addFloatingText(player.x, player.y - 24, `珍奶補血 ❤️ +1!`, '#fb7185', 16);
-        } else {
-            game.score += 400;
-            addFloatingText(player.x, player.y - 24, `元氣滿滿 +400!`, '#fb7185', 15);
-        }
-    }
-    updateHUD();
-}
+            // 約 22% 機率為「黃金發光道具攜帶機」
+            const hasDrop = Math.random() < 0.22;
 
-function hurtPlayer() {
-    if (player.invulnTimer > 0) return;
-
-    sfx.damage();
-    game.screenShake = 12;
-    player.invulnTimer = 1.4;
-
-    if (player.shield > 0) {
-        player.shield--;
-        addFloatingText(player.x, player.y - 20, '🛡️ 透明書套抵擋傷害!', '#38bdf8', 15);
-        spawnExplosion(player.x, player.y, '#38bdf8', 15);
-    } else if (player.armorPoints > 0) {
-        player.armorPoints--;
-        addFloatingText(player.x, player.y - 20, '🎒 厚重書包擋下一擊!', '#fbbf24', 15);
-        spawnExplosion(player.x, player.y, '#fbbf24', 15);
-    } else {
-        player.hp--;
-        addFloatingText(player.x, player.y - 20, '💔 考卷命中 -1 生命!', '#f43f5e', 16);
-        spawnExplosion(player.x, player.y, '#f43f5e', 20);
-        game.enemyBullets = game.enemyBullets.filter(b => Math.hypot(b.x - player.x, b.y - player.y) > 110);
-    }
-
-    updateHUD();
-
-    if (player.hp <= 0) {
-        finishGame(false);
-    }
-}
-
-function finishGame(isVictory) {
-    gameState = 'GAMEOVER';
-    hideHUD();
-
-    const currentStage = STAGES[game.stageIdx];
-    const modeTag = isBloodMode ? '【血戰】' : '';
-    document.getElementById('end-char').textContent = `${modeTag}${player.char.icon} ${player.char.name} (主Lv.${player.weaponLv})`;
-    document.getElementById('end-stage').textContent = isVictory ? '🎓 全部通關・順利出社會！' : `止步於【${currentStage.name}】`;
-    document.getElementById('end-score').textContent = game.score.toLocaleString();
-
-    const badge = document.getElementById('end-badge');
-    const title = document.getElementById('end-title');
-    const subtitle = document.getElementById('end-subtitle');
-    const rankEl = document.getElementById('end-rank-title');
-
-    if (isVictory) {
-        badge.textContent = isBloodMode ? '🔥 血戰榮譽畢業證書' : '🎓 榮譽畢業證書';
-        badge.className = 'inline-block px-3 py-1 rounded-full text-xs font-black bg-emerald-500/20 text-emerald-300 border border-emerald-400/50 mb-2';
-        title.textContent = '突破重圍，順利出社會！';
-        subtitle.textContent = '從九九乘法表一路打贏慣老闆，你太強了！';
-
-        if (isBloodMode) rankEl.textContent = '【地獄血戰生還・傳奇學神】';
-        else if (player.hp === player.maxHp) rankEl.textContent = '【滿血全勤・傳說級人生贏家】';
-        else if (game.score >= 32000) rankEl.textContent = '【卷王之王・年薪百萬潛力股】';
-        else rankEl.textContent = '【驚險低空飛過・新鮮人社畜】';
-    } else {
-        badge.textContent = '📝 補考通知單';
-        badge.className = 'inline-block px-3 py-1 rounded-full text-xs font-black bg-rose-500/20 text-rose-300 border border-rose-400/50 mb-2';
-        title.textContent = '學分不足，留級重修！';
-        subtitle.textContent = `在【${currentStage.name}】被考卷淹沒了，再來一局吧！`;
-
-        if (game.stageIdx === 0) rankEl.textContent = '【九九乘法表卡關小學生】';
-        else if (game.stageIdx === 1) rankEl.textContent = '【英文單字海溺水國中生】';
-        else if (game.stageIdx === 2) rankEl.textContent = '【沒有書套保護的高中受難者】';
-        else if (game.stageIdx === 3) rankEl.textContent = '【早八起不來延畢大學生】';
-        else rankEl.textContent = '【孤立無援打贏慣老闆前的勇士】';
-    }
-
-    document.getElementById('screen-gameover').classList.remove('hidden');
-}
-
-function updateHUD() {
-    let heartsHtml = '';
-    for (let i = 0; i < player.maxHp; i++) {
-        heartsHtml += i < player.hp ? '❤️' : '<span class="opacity-25">🖤</span>';
-    }
-    document.getElementById('hud-hearts').innerHTML = heartsHtml;
-    document.getElementById('hud-shield').textContent = `🛡️ ${player.shield}`;
-    document.getElementById('hud-armor').textContent = `🎒 ${player.armorPoints}/${player.armor}`;
-
-    const stage = STAGES[game.stageIdx];
-    document.getElementById('hud-stage-badge').textContent = stage.name;
-    document.getElementById('hud-score').textContent = game.score.toLocaleString();
-
-    const pct = game.bossSpawned ? 100 : Math.min(100, (game.stageTimer / stage.duration) * 100);
-    document.getElementById('hud-stage-bar').style.width = `${pct}%`;
-
-    document.getElementById('hud-weapon-lv').textContent = player.weaponLv >= MAX_WEAPON_LV ? '主 MAX' : `主 Lv.${player.weaponLv}`;
-    document.getElementById('hud-sub-lv').textContent = player.subLv >= MAX_SUB_LV ? '友 MAX' : `友 Lv.${player.subLv}`;
-    document.getElementById('hud-bomb-count').textContent = `剩餘: ${player.bombs} 次`;
-
-    const bombBtn = document.getElementById('btn-bomb');
-    if (player.bombs > 0) {
-        bombBtn.classList.add('bomb-ready');
-        bombBtn.style.opacity = '1';
-    } else {
-        bombBtn.classList.remove('bomb-ready');
-        bombBtn.style.opacity = '0.45';
-    }
-
-    for (let i = 0; i < 5; i++) {
-        const el = document.getElementById(`lad-${i}`);
-        if (i === game.stageIdx) {
-            el.className = 'text-emerald-400 scale-125 font-black transition-all';
-        } else if (i < game.stageIdx) {
-            el.className = 'text-slate-300 opacity-80 transition-all';
-        } else {
-            el.className = 'opacity-35 transition-all';
+            game.enemies.push({
+                id: entityIdCounter++,
+                label,
+                shape: tpl.shape,
+                color,
+                x,
+                y,
+                vx,
+                vy,
+                r: tpl.r,
+                hp: maxHp,
+                maxHp: maxHp,
+                score: tpl.score,
+                fireTimer: 0.7 + Math.random() * tpl.fireRate,
+                fireRate: tpl.fireRate * (isBloodMode ? 0.78 : 1.0),
+                hasDrop,
+                spawnMode,
+                warnTimer
+            });
         }
     }
 
-    if (game.boss) {
-        const bossPct = Math.max(0, (game.boss.hp / game.boss.maxHp) * 100);
-        document.getElementById('hud-boss-bar').style.width = `${bossPct}%`;
-        document.getElementById('hud-boss-hp-text').textContent = `${Math.ceil(bossPct)}%`;
-    }
-}
+    // 生成階段 BOSS
+    function spawnStageBoss() {
+        const stage = STAGES[game.stageIdx];
+        const bTpl = stage.boss;
+        const maxHp = Math.round(bTpl.hp * (isBloodMode ? 1.45 : 1.0));
+        game.bossSpawned = true;
+        game.stageBannerText = `⚠️ 警告！${bTpl.name} 登場！`;
+        game.stageBannerTimer = 2.8;
+        sfx.bell();
 
-function spawnEnemyWave() {
-    const stage = STAGES[game.stageIdx];
-    const baseCount = Math.random() < 0.55 ? 2 : (Math.random() < 0.35 ? 3 : 1);
-    const count = isBloodMode ? baseCount + 2 : baseCount;
-
-    for (let i = 0; i < count; i++) {
-        const template = stage.enemies[Math.floor(Math.random() * stage.enemies.length)];
-        const margin = template.r + 20;
-        const hpScale = (1 + (game.stageTimer / stage.duration) * 0.55 + game.stageIdx * 0.12) * (isBloodMode ? 1.35 : 1);
-        const maxHp = Math.round(template.hp * hpScale);
-        const shootRateScale = isBloodMode ? 0.68 : 1.0;
-
-        let pattern = template.pattern;
-        if (pattern !== 'backstab' && game.stageIdx >= 1 && Math.random() < 0.28) {
-            pattern = Math.random() < 0.55 ? 'side_sweep' : 'side_rise';
-        }
-
-        let startX = margin + Math.random() * (W - margin * 2);
-        let startY = -template.r - i * 34;
-        let dir = Math.random() < 0.5 ? -1 : 1;
-
-        if (pattern === 'side_sweep') {
-            const fromLeft = Math.random() < 0.5;
-            startX = fromLeft ? -template.r - i * 25 : W + template.r + i * 25;
-            startY = 95 + Math.random() * (H * 0.36);
-            dir = fromLeft ? 1 : -1;
-        } else if (pattern === 'side_rise') {
-            const fromLeft = Math.random() < 0.5;
-            startX = fromLeft ? -template.r - i * 25 : W + template.r + i * 25;
-            startY = H * 0.52 + Math.random() * (H * 0.22);
-            dir = fromLeft ? 1 : -1;
-        } else if (pattern === 'backstab') {
-            startX = margin + Math.random() * (W - margin * 2);
-            startY = H + template.r + 24 + i * 35;
-            addFloatingText(clamp(startX, 55, W - 55), H - 72, '⚠️ 背後偷襲！', '#fb7185', 13);
-        }
-
-        game.enemies.push({
+        game.boss = {
             id: entityIdCounter++,
-            label: template.label,
-            sub: template.sub,
-            shape: template.shape || 'block',
-            color: template.color,
-            x: startX,
-            startX: startX,
-            y: startY,
-            r: template.r,
+            stageIdx: game.stageIdx,
+            name: bTpl.name,
+            icon: bTpl.icon,
+            color: bTpl.color,
+            x: W / 2,
+            y: -70,
+            targetY: 118,
+            vx: 95 + game.stageIdx * 14,
+            r: bTpl.r,
             hp: maxHp,
             maxHp: maxHp,
-            speed: template.speed * (isBloodMode ? 1.15 : 1),
-            pattern: pattern,
-            dir: dir,
-            age: 0,
-            shootRate: template.shootRate * shootRateScale,
-            shootTimer: template.shootRate > 0 ? (0.45 + Math.random() * 0.9) * shootRateScale : 0
-        });
+            attackTimer: 1.6,
+            skillIdx: 0,
+            spinAngle: 0
+        };
     }
-}
 
-function spawnStageBoss() {
-    game.bossSpawned = true;
-    const stage = STAGES[game.stageIdx];
-    const bData = stage.boss;
-    const bossHp = Math.round(bData.hp * (isBloodMode ? 1.45 : 1));
+    // 五大 BOSS 專屬多元化攻擊技能
+    function triggerBossAttack(b) {
+        const rage = b.hp < b.maxHp * 0.5;
+        const spdScale = (rage ? 1.25 : 1.0) * (isBloodMode ? 1.15 : 1.0);
+        const sIdx = b.stageIdx;
+        b.skillIdx = (b.skillIdx + 1) % 4;
 
-    game.boss = {
-        id: entityIdCounter++,
-        name: bData.name,
-        label: bData.label,
-        color: bData.color,
-        x: W / 2,
-        y: -80,
-        targetY: 145,
-        r: bData.r,
-        hp: bossHp,
-        maxHp: bossHp,
-        dir: 1,
-        attackTimer: 1.3,
-        patternIdx: 0,
-        age: 0
-    };
-
-    document.getElementById('hud-boss-name').textContent = `⚠️ ${bData.name}`;
-    document.getElementById('hud-boss-box').classList.remove('hidden');
-    game.screenShake = 10;
-    sfx.damage();
-    addFloatingText(W / 2, H * 0.4, `⚠️ ${bData.name} 來襲！`, '#fb7185', 18);
-    updateHUD();
-}
-
-function damageBoss(dmg) {
-    if (!game.boss) return;
-    game.boss.hp -= dmg;
-    game.score += Math.round(dmg * 0.5);
-    updateHUD();
-
-    if (game.boss.hp <= 0) {
-        const bx = game.boss.x;
-        const by = game.boss.y;
-        const bColor = game.boss.color;
-        game.boss = null;
-        document.getElementById('hud-boss-box').classList.add('hidden');
-        game.enemyBullets = [];
-        game.screenShake = 20;
-        sfx.explosion();
-        spawnExplosion(bx, by, bColor, 40);
-        game.score += 2000 * (game.stageIdx + 1) * (isBloodMode ? 2 : 1);
-
-        if (game.stageIdx < STAGES.length - 1) {
-            game.stageIdx++;
-            game.stageTimer = 0;
-            game.bossSpawned = false;
-            const nextStage = STAGES[game.stageIdx];
-            game.stageBannerText = `🎉 恭喜升上【${nextStage.name}】！`;
-            game.stageBannerTimer = 2.6;
-            sfx.powerup();
-
-            if (game.stageIdx === 2 && player.shield > 0) {
-                addFloatingText(W / 2, H * 0.48, '📝 高中起不再掉落透明書套！', '#38bdf8', 14);
-            } else if (game.stageIdx === 3) {
-                addFloatingText(W / 2, H * 0.48, '🎒 大學起不再掉落厚重書包！', '#fbbf24', 14);
-            } else if (game.stageIdx === 4) {
-                addFloatingText(W / 2, H * 0.48, '💼 出社會後只能靠自己（無朋友僚機）！', '#fb7185', 14);
+        if (sIdx === 0) {
+            // 小學 BOSS：聯絡簿紅叉、家長簽名橫向彈、點名三連狙擊
+            if (b.skillIdx === 0) {
+                for (let i = -3; i <= 3; i++) {
+                    const angle = Math.PI / 2 + i * 0.2;
+                    spawnEnemyBullet(b.x, b.y + 24, Math.cos(angle) * 210 * spdScale, Math.sin(angle) * 210 * spdScale, '#ef4444', '❌');
+                }
+            } else if (b.skillIdx === 1) {
+                for (let k = 0; k < 3; k++) {
+                    setTimeout(() => {
+                        if (!game.boss || gameState !== 'PLAYING') return;
+                        const ang = Math.atan2(player.y - b.y, player.x - b.x);
+                        spawnEnemyBullet(b.x, b.y + 20, Math.cos(ang) * 270 * spdScale, Math.sin(ang) * 270 * spdScale, '#f87171', '紅筆');
+                    }, k * 160);
+                }
+            } else {
+                const count = rage ? 12 : 8;
+                for (let i = 0; i < count; i++) {
+                    const ang = (Math.PI * 2 / count) * i + b.spinAngle;
+                    spawnEnemyBullet(b.x, b.y, Math.cos(ang) * 185 * spdScale, Math.sin(ang) * 185 * spdScale, '#fb923c', '章');
+                }
+                b.spinAngle += 0.35;
             }
-
-            if (player.hp < player.maxHp) {
-                player.hp++;
-                addFloatingText(player.x, player.y - 30, '升學獎勵：生命 +1 ❤️', '#34d399', 16);
+        } else if (sIdx === 1) {
+            // 國中 BOSS：A/B/C/D 選擇題陣、畫卡格線網、召喚小兵
+            if (b.skillIdx === 0) {
+                const choices = ['A', 'B', 'C', 'D'];
+                const safeGap = Math.floor(Math.random() * 5);
+                for (let i = 0; i < 6; i++) {
+                    if (i === safeGap) continue;
+                    const px = 35 + i * ((W - 70) / 5);
+                    spawnEnemyBullet(px, b.y + 30, 0, 230 * spdScale, '#fbbf24', choices[i % 4]);
+                }
+            } else if (b.skillIdx === 1) {
+                for (let i = -4; i <= 4; i++) {
+                    const ang = Math.PI / 2 + i * 0.16;
+                    spawnEnemyBullet(b.x, b.y + 22, Math.cos(ang) * 245 * spdScale, Math.sin(ang) * 245 * spdScale, '#f59e0b', '2B');
+                }
+            } else {
+                spawnEnemyWave();
             }
-            updateHUD();
+        } else if (sIdx === 2) {
+            // 高中 BOSS：鐘聲雙彈幕環、倒數狙擊雨、左右落榜夾擊
+            if (b.skillIdx === 0 || b.skillIdx === 2) {
+                const rings = rage ? 2 : 1;
+                for (let r = 0; r < rings; r++) {
+                    const cnt = 14;
+                    for (let i = 0; i < cnt; i++) {
+                        const ang = (Math.PI * 2 / cnt) * i + r * 0.22 + b.spinAngle;
+                        const spd = (195 + r * 55) * spdScale;
+                        spawnEnemyBullet(b.x, b.y, Math.cos(ang) * spd, Math.sin(ang) * spd, '#c084fc', '鐘');
+                    }
+                }
+                b.spinAngle += 0.4;
+            } else {
+                for (let i = -2; i <= 2; i++) {
+                    const ang = Math.atan2(player.y - b.y, player.x - b.x) + i * 0.14;
+                    spawnEnemyBullet(b.x, b.y + 25, Math.cos(ang) * 290 * spdScale, Math.sin(ang) * 290 * spdScale, '#e879f9', '倒數');
+                }
+            }
+        } else if (sIdx === 3) {
+            // 大學 BOSS：雙頭交叉掃射、論文退件風車陣、召喚原文書護衛
+            if (b.skillIdx === 0) {
+                [-32, 32].forEach(offsetX => {
+                    for (let i = -2; i <= 2; i++) {
+                        const ang = Math.PI / 2 + i * 0.22 + Math.sin(b.spinAngle) * 0.25;
+                        spawnEnemyBullet(b.x + offsetX, b.y + 22, Math.cos(ang) * 255 * spdScale, Math.sin(ang) * 255 * spdScale, '#34d399', '退件');
+                    }
+                });
+                b.spinAngle += 0.6;
+            } else if (b.skillIdx === 1) {
+                const cnt = rage ? 16 : 12;
+                for (let i = 0; i < cnt; i++) {
+                    const ang = (Math.PI * 2 / cnt) * i + b.spinAngle;
+                    spawnEnemyBullet(b.x, b.y, Math.cos(ang) * 220 * spdScale, Math.sin(ang) * 220 * spdScale, '#6ee7b7', '當掉');
+                }
+                b.spinAngle += 0.3;
+            } else {
+                spawnEnemyWave();
+            }
         } else {
-            setTimeout(() => finishGame(true), 600);
+            // 出社會 BOSS：畫大餅追蹤彈、全屏 KPI 壓迫網、責任制連射
+            if (b.skillIdx === 0) {
+                for (let i = -2; i <= 2; i++) {
+                    const ang = Math.atan2(player.y - b.y, player.x - b.x) + i * 0.25;
+                    spawnEnemyBullet(b.x, b.y + 26, Math.cos(ang) * 230 * spdScale, Math.sin(ang) * 230 * spdScale, '#fb7185', '大餅', true);
+                }
+            } else if (b.skillIdx === 1) {
+                const cnt = rage ? 18 : 14;
+                for (let i = 0; i < cnt; i++) {
+                    const ang = (Math.PI * 2 / cnt) * i + b.spinAngle;
+                    spawnEnemyBullet(b.x, b.y, Math.cos(ang) * 235 * spdScale, Math.sin(ang) * 235 * spdScale, '#f43f5e', 'KPI');
+                }
+                b.spinAngle += 0.45;
+            } else if (b.skillIdx === 2) {
+                for (let k = 0; k < 4; k++) {
+                    setTimeout(() => {
+                        if (!game.boss || gameState !== 'PLAYING') return;
+                        const ang = Math.atan2(player.y - b.y, player.x - b.x);
+                        spawnEnemyBullet(b.x, b.y + 20, Math.cos(ang) * 320 * spdScale, Math.sin(ang) * 320 * spdScale, '#fda4af', '加班');
+                    }, k * 130);
+                }
+            } else {
+                spawnEnemyWave();
+            }
         }
     }
-}
 
-function spawnExplosion(x, y, color, count = 10) {
-    for (let i = 0; i < count; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const spd = 40 + Math.random() * 160;
-        game.particles.push({
+    function spawnEnemyBullet(x, y, vx, vy, color, text = '', homing = false) {
+        game.enemyBullets.push({
             x,
             y,
-            vx: Math.cos(angle) * spd,
-            vy: Math.sin(angle) * spd,
-            r: 2 + Math.random() * 3.5,
+            vx,
+            vy,
+            r: text ? 8 : 5.5,
             color,
-            life: 0.3 + Math.random() * 0.35,
-            maxLife: 0.65
+            text,
+            homing,
+            life: homing ? 3.2 : 6.0,
+            grazed: false
         });
     }
-}
 
-function addFloatingText(x, y, text, color = '#ffffff', size = 14) {
-    game.floatingTexts.push({
-        x,
-        y,
-        text,
-        color,
-        size,
-        vy: -42,
-        life: 1.25
-    });
-}
+    // 寫實升學階段掉落物生成（高中起無書套、大學起無書包、出社會起無僚機）
+    function spawnItemDrop(x, y) {
+        const stageIdx = game.stageIdx;
+        const pool = ['weapon', 'weapon', 'hp'];
 
-function findNearestEnemy(x, y) {
-    let best = null;
-    let bestDist = Infinity;
-    if (game.boss) {
-        const d = Math.hypot(game.boss.x - x, game.boss.y - y);
-        if (d < bestDist) {
-            bestDist = d;
-            best = game.boss;
-        }
+        // 國小(0)、國中(1) 才會掉透明書套護盾
+        if (stageIdx <= 1) pool.push('shield');
+        // 國小(0)、國中(1)、高中(2) 才會掉厚重書包裝甲
+        if (stageIdx <= 2) pool.push('armor');
+        // 出社會(4) 之前才會有朋友僚機副武器
+        if (stageIdx <= 3) pool.push('sub', 'sub');
+
+        const type = pool[Math.floor(Math.random() * pool.length)];
+        const meta = {
+            weapon: { icon: '✏️', label: '主武UP', color: '#38bdf8' },
+            sub: { icon: '⚙️', label: '朋友僚機', color: '#34d399' },
+            shield: { icon: '🛡️', label: '透明書套', color: '#60a5fa' },
+            armor: { icon: '🎒', label: '厚重書包', color: '#fbbf24' },
+            hp: { icon: '🧋', label: '珍奶補血', color: '#f43f5e' }
+        }[type];
+
+        game.items.push({
+            type,
+            icon: meta.icon,
+            label: meta.label,
+            color: meta.color,
+            x,
+            y,
+            vy: 115,
+            r: 15,
+            age: 0
+        });
     }
-    for (const e of game.enemies) {
-        const d = Math.hypot(e.x - x, e.y - y);
-        if (d < bestDist) {
-            bestDist = d;
-            best = e;
-        }
-    }
-    return best;
-}
 
-function triggerChainLightning(startX, startY, baseDmg, bounces, excludeId) {
-    let currX = startX;
-    let currY = startY;
-    const visited = new Set([excludeId]);
-
-    for (let b = 0; b < bounces; b++) {
-        let nextTarget = null;
-        let minDist = 185;
-
-        for (const e of game.enemies) {
-            if (visited.has(e.id)) continue;
-            const d = Math.hypot(e.x - currX, e.y - currY);
-            if (d < minDist) {
-                minDist = d;
-                nextTarget = e;
+    function applyItem(it) {
+        sfx.powerup();
+        if (it.type === 'weapon') {
+            if (player.weaponLv < MAX_WEAPON_LV) {
+                player.weaponLv++;
+                addFloatingText(player.x, player.y - 24, `✏️ 主武器升級 Lv.${player.weaponLv}！`, '#38bdf8', 15);
+            } else {
+                game.score += 1500;
+                addFloatingText(player.x, player.y - 24, '✏️ 滿級學分 +1500！', '#fde047', 14);
+            }
+        } else if (it.type === 'sub') {
+            if (player.subLv < 6) {
+                player.subLv++;
+                addFloatingText(player.x, player.y - 24, `⚙️ 朋友僚機 Lv.${player.subLv}！`, '#34d399', 15);
+            } else {
+                game.score += 1200;
+                addFloatingText(player.x, player.y - 24, '⚙️ 滿級默契 +1200！', '#fde047', 14);
+            }
+        } else if (it.type === 'shield') {
+            if (player.shield < player.maxShield) {
+                player.shield++;
+                addFloatingText(player.x, player.y - 24, '🛡️ 包好透明書套護盾！', '#60a5fa', 14);
+            } else {
+                game.score += 800;
+                addFloatingText(player.x, player.y - 24, '🛡️ 雙層書套保護 +800', '#93c5fd', 13);
+            }
+        } else if (it.type === 'armor') {
+            if (player.armor < 3) {
+                player.armor++;
+                addFloatingText(player.x, player.y - 24, '🎒 裝備厚重書包緩衝！', '#fbbf24', 14);
+            } else {
+                game.score += 800;
+                addFloatingText(player.x, player.y - 24, '🎒 書包塞滿考古題 +800', '#fde047', 13);
+            }
+        } else if (it.type === 'hp') {
+            if (player.hp < player.maxHp) {
+                player.hp++;
+                addFloatingText(player.x, player.y - 24, '🧋 喝口珍奶回復生命 +1！', '#fb7185', 15);
+            } else {
+                game.score += 1000;
+                addFloatingText(player.x, player.y - 24, '🧋 滿血珍奶快樂 +1000', '#fda4af', 14);
             }
         }
-        if (!nextTarget && game.boss && !visited.has(game.boss.id)) {
-            const d = Math.hypot(game.boss.x - currX, game.boss.y - currY);
-            if (d < minDist) nextTarget = game.boss;
-        }
-
-        if (!nextTarget) break;
-
-        visited.add(nextTarget.id);
-        game.lightnings.push({
-            x1: currX,
-            y1: currY,
-            x2: nextTarget.x,
-            y2: nextTarget.y,
-            life: 0.16
-        });
-
-        const jumpDmg = Math.round(baseDmg * 0.75);
-        if (nextTarget === game.boss) {
-            damageBoss(jumpDmg);
-        } else {
-            nextTarget.hp -= jumpDmg;
-        }
-        currX = nextTarget.x;
-        currY = nextTarget.y;
-    }
-}
-
-function triggerBlastDamage(cx, cy, radius, splashDmg, excludeId) {
-    for (const e of game.enemies) {
-        if (e.id === excludeId) continue;
-        if (Math.hypot(e.x - cx, e.y - cy) <= radius + e.r) {
-            e.hp -= splashDmg;
-        }
-    }
-    if (game.boss && game.boss.id !== excludeId) {
-        if (Math.hypot(game.boss.x - cx, game.boss.y - cy) <= radius + game.boss.r) {
-            damageBoss(splashDmg);
-        }
-    }
-}
-
-function update(dt) {
-    const stage = STAGES[game.stageIdx];
-
-    const scrollSpeed = game.stageBannerTimer > 0 ? 480 : 165;
-    game.scrollOffset = (game.scrollOffset + scrollSpeed * dt) % 48;
-    for (const s of game.bgStars) {
-        s.y += (s.speed + (game.stageBannerTimer > 0 ? 320 : 0)) * dt;
-        if (s.y > H + 20) {
-            s.y = -20;
-            s.x = Math.random() * W;
-        }
-    }
-
-    if (game.screenShake > 0) game.screenShake = Math.max(0, game.screenShake - dt * 40);
-    if (game.bombFlash > 0) game.bombFlash = Math.max(0, game.bombFlash - dt * 2.2);
-    if (game.bombAnimTimer > 0) game.bombAnimTimer = Math.max(0, game.bombAnimTimer - dt);
-    if (game.stageBannerTimer > 0) game.stageBannerTimer = Math.max(0, game.stageBannerTimer - dt);
-
-    let moveX = 0;
-    let moveY = 0;
-    if (keys['ArrowLeft'] || keys['KeyA']) moveX -= 1;
-    if (keys['ArrowRight'] || keys['KeyD']) moveX += 1;
-    if (keys['ArrowUp'] || keys['KeyW']) moveY -= 1;
-    if (keys['ArrowDown'] || keys['KeyS']) moveY += 1;
-    if (moveX !== 0 || moveY !== 0) {
-        const len = Math.hypot(moveX, moveY);
-        player.x = clamp(player.x + (moveX / len) * player.char.speed * dt, player.r + 8, W - player.r - 8);
-        player.y = clamp(player.y + (moveY / len) * player.char.speed * dt, 70, H - player.r - 65);
-    }
-
-    if (player.invulnTimer > 0) player.invulnTimer = Math.max(0, player.invulnTimer - dt);
-    player.orbitAngle += dt * 4.5;
-
-    player.fireTimer -= dt;
-    if (player.fireTimer <= 0) {
-        fireMainWeapon();
-        player.fireTimer = Math.max(0.095, player.char.fireRate * (1 - (player.weaponLv - 1) * 0.035));
-    }
-
-    if (player.subLv > 0) {
-        player.subFireTimer -= dt;
-        if (player.subFireTimer <= 0) {
-            fireSubWeapon();
-            player.subFireTimer = Math.max(0.26, 0.55 - player.subLv * 0.05);
-        }
-    }
-
-    if (!game.bossSpawned) {
-        game.stageTimer += dt;
         updateHUD();
+    }
 
-        game.spawnTimer -= dt;
-        if (game.spawnTimer <= 0) {
-            spawnEnemyWave();
-            const bloodFactor = isBloodMode ? 0.68 : 1.0;
-            const baseInterval = Math.max(0.45, (1.15 - game.stageIdx * 0.12 - (game.stageTimer / stage.duration) * 0.22) * bloodFactor);
-            game.spawnTimer = baseInterval;
+    // 玩家受傷判定：透明書套護盾 -> 厚重書包裝甲 -> 心數生命值
+    function hurtPlayer() {
+        if (player.invulnTimer > 0 || gameState !== 'PLAYING') return;
+        player.invulnTimer = 1.35;
+        game.combo = 0;
+        game.screenShake = 12;
+        sfx.hurt();
+
+        if (player.shield > 0) {
+            player.shield--;
+            spawnExplosion(player.x, player.y, '#60a5fa', 16);
+            addFloatingText(player.x, player.y - 24, '🛡️ 透明書套破裂抵擋！', '#93c5fd', 15);
+        } else if (player.armor > 0) {
+            player.armor--;
+            spawnExplosion(player.x, player.y, '#fbbf24', 16);
+            addFloatingText(player.x, player.y - 24, '🎒 厚重書包擋下一擊！', '#fde047', 15);
+        } else {
+            player.hp--;
+            spawnExplosion(player.x, player.y, '#f43f5e', 22);
+            addFloatingText(player.x, player.y - 24, '💔 被考卷命中 -1 生命！', '#fda4af', 16);
         }
 
-        if (game.stageTimer >= stage.duration) {
-            spawnStageBoss();
+        updateHUD();
+        if (player.hp <= 0) {
+            triggerEndGame(false);
         }
     }
 
-    for (let i = game.bullets.length - 1; i >= 0; i--) {
-        const b = game.bullets[i];
+    function damageBoss(dmg) {
+        if (!game.boss) return;
+        game.boss.hp -= dmg;
+        if (game.boss.hp <= 0) {
+            const b = game.boss;
+            spawnExplosion(b.x, b.y, b.color, 48);
+            sfx.explosion();
+            game.screenShake = 18;
+            game.score += 2500 * (game.stageIdx + 1) * (isBloodMode ? 2 : 1);
+            game.enemyBullets = [];
+            game.boss = null;
+            game.bossSpawned = false;
 
-        if (b.type === 'homing') {
-            const target = findNearestEnemy(b.x, b.y);
-            if (target) {
-                const desiredAngle = Math.atan2(target.y - b.y, target.x - b.x);
-                const currAngle = Math.atan2(b.vy, b.vx);
-                let diff = desiredAngle - currAngle;
-                while (diff > Math.PI) diff -= Math.PI * 2;
-                while (diff < -Math.PI) diff += Math.PI * 2;
-                const turn = clamp(diff, -7.2 * dt, 7.2 * dt);
-                const spd = Math.hypot(b.vx, b.vy);
-                b.vx = Math.cos(currAngle + turn) * spd;
-                b.vy = Math.sin(currAngle + turn) * spd;
-            }
-        }
-
-        b.x += b.vx * dt;
-        b.y += b.vy * dt;
-        if (b.life !== undefined) b.life -= dt;
-
-        if (b.type === 'bounce' && b.bouncesLeft > 0) {
-            if (b.x - b.r < 6) {
-                b.x = 6 + b.r;
-                b.vx = Math.abs(b.vx);
-                b.bouncesLeft--;
-                if (b.hitIds) b.hitIds.clear();
-            } else if (b.x + b.r > W - 6) {
-                b.x = W - 6 - b.r;
-                b.vx = -Math.abs(b.vx);
-                b.bouncesLeft--;
-                if (b.hitIds) b.hitIds.clear();
-            }
-        }
-
-        if (b.y < -30 || b.y > H + 30 || b.x < -30 || b.x > W + 30 || (b.life !== undefined && b.life <= 0)) {
-            game.bullets.splice(i, 1);
-            continue;
-        }
-
-        let bulletConsumed = false;
-        if (game.boss && Math.hypot(b.x - game.boss.x, b.y - game.boss.y) < b.r + game.boss.r) {
-            if (!b.hitIds || !b.hitIds.has(game.boss.id)) {
-                if (b.hitIds) b.hitIds.add(game.boss.id);
-                damageBoss(b.dmg);
-                sfx.hit();
-                spawnExplosion(b.x, b.y, b.color, b.type === 'bomber' ? 14 : 4);
-                if (b.type === 'chain') {
-                    triggerChainLightning(b.x, b.y, b.dmg, b.bounces, game.boss.id);
-                } else if (b.type === 'bomber') {
-                    triggerBlastDamage(b.x, b.y, b.blastRadius, Math.round(b.dmg * 0.65), game.boss.id);
+            if (game.stageIdx < STAGES.length - 1) {
+                game.stageIdx++;
+                game.stageTimer = 0;
+                if (player.hp < player.maxHp) {
+                    player.hp++;
                 }
-                b.pierce--;
-                if (b.pierce <= 0) bulletConsumed = true;
+                updateHUD();
+                openPerkSelection();
+            } else {
+                triggerEndGame(true);
+            }
+        }
+    }
+
+    // 階段過關三選一學分選修彈窗
+    function openPerkSelection() {
+        gameState = 'PERK_SELECT';
+        const nextStage = STAGES[game.stageIdx];
+        document.getElementById('perk-stage-title').textContent = `🎉 恭喜升上「${nextStage.name}」！`;
+        const container = document.getElementById('perk-options');
+        container.innerHTML = '';
+
+        const shuffled = [...PERK_POOL].sort(() => Math.random() - 0.5).slice(0, 3);
+        shuffled.forEach(perk => {
+            const btn = document.createElement('button');
+            btn.className = 'perk-card';
+            btn.innerHTML = `
+                <div class="text-2xl shrink-0">${perk.icon}</div>
+                <div class="flex-1 min-w-0">
+                    <div class="text-sm font-black">${perk.title}</div>
+                    <div class="text-xs opacity-80 leading-snug mt-0.5">${perk.desc}</div>
+                </div>
+            `;
+            btn.addEventListener('click', () => {
+                perk.apply();
+                player.perks.push(perk.title);
+                document.getElementById('perk-screen').classList.add('hidden');
+                gameState = 'PLAYING';
+                game.stageBannerText = `🚀 進入 ${nextStage.name}！`;
+                game.stageBannerTimer = 2.6;
+                addFloatingText(player.x, player.y - 36, `✨ 習得：${perk.title}`, '#fde047', 15);
+                updateHUD();
+            });
+            container.appendChild(btn);
+        });
+
+        document.getElementById('perk-screen').classList.remove('hidden');
+    }
+
+    function spawnExplosion(x, y, color, count = 12) {
+        for (let i = 0; i < count; i++) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = 40 + Math.random() * 180;
+            game.particles.push({
+                x,
+                y,
+                vx: Math.cos(ang) * spd,
+                vy: Math.sin(ang) * spd,
+                r: 2 + Math.random() * 3.5,
+                color,
+                life: 0.35 + Math.random() * 0.35,
+                maxLife: 0.7
+            });
+        }
+    }
+
+    function addFloatingText(x, y, text, color = '#ffffff', size = 13) {
+        game.floatingTexts.push({
+            x: clamp(x, 60, W - 60),
+            y,
+            text,
+            color,
+            size,
+            life: 1.15
+        });
+    }
+
+    // 主遊戲邏輯更新
+    function update(dt) {
+        if (gameState !== 'PLAYING') return;
+
+        // 鍵盤移動支援
+        let moveX = 0;
+        let moveY = 0;
+        if (keys['ArrowLeft'] || keys['KeyA']) moveX -= 1;
+        if (keys['ArrowRight'] || keys['KeyD']) moveX += 1;
+        if (keys['ArrowUp'] || keys['KeyW']) moveY -= 1;
+        if (keys['ArrowDown'] || keys['KeyS']) moveY += 1;
+        if (moveX !== 0 || moveY !== 0) {
+            const len = Math.hypot(moveX, moveY);
+            player.x = clamp(player.x + (moveX / len) * selectedChar.speed * dt, 22, W - 22);
+            player.y = clamp(player.y + (moveY / len) * selectedChar.speed * dt, 50, H - 36);
+        }
+
+        if (player.invulnTimer > 0) player.invulnTimer -= dt;
+        if (game.screenShake > 0) game.screenShake = Math.max(0, game.screenShake - dt * 36);
+        if (game.bellAnimTimer > 0) game.bellAnimTimer = Math.max(0, game.bellAnimTimer - dt);
+        if (game.stageBannerTimer > 0) game.stageBannerTimer = Math.max(0, game.stageBannerTimer - dt);
+
+        // 畫面持續往上推進感（背景網格向下流動）
+        game.scrollOffset = (game.scrollOffset + (165 + game.stageIdx * 24) * dt) % 48;
+
+        // 自動連射主副武器
+        player.fireTimer -= dt;
+        const effectiveFireRate = Math.max(0.055, selectedChar.fireRate * player.fireRateMult);
+        if (player.fireTimer <= 0) {
+            player.fireTimer = effectiveFireRate;
+            fireMainWeapon();
+        }
+        if (player.subLv > 0) {
+            player.subFireTimer -= dt;
+            if (player.subFireTimer <= 0) {
+                player.subFireTimer = Math.max(0.18, 0.44 * player.fireRateMult);
+                fireSubWeapon();
             }
         }
 
-        if (!bulletConsumed) {
+        // 階段計時與生成敵軍 / BOSS
+        const stage = STAGES[game.stageIdx];
+        if (!game.bossSpawned) {
+            game.stageTimer += dt;
+            game.spawnTimer -= dt;
+            if (game.spawnTimer <= 0) {
+                spawnEnemyWave();
+                const baseInterval = Math.max(0.65, 1.55 - game.stageIdx * 0.14);
+                game.spawnTimer = isBloodMode ? baseInterval * 0.65 : baseInterval;
+            }
+            if (game.stageTimer >= stage.duration) {
+                spawnStageBoss();
+            }
+        }
+
+        // 1. 更新玩家子彈
+        for (let i = game.bullets.length - 1; i >= 0; i--) {
+            const b = game.bullets[i];
+
+            // 重點學霸追蹤彈：只鎖定位於子彈「前方（target.y < b.y + 12）」的目標，飛過絕不回頭
+            if (b.type === 'homing') {
+                let bestTarget = null;
+                let bestDist = 360;
+                const candidates = game.boss ? [...game.enemies, game.boss] : game.enemies;
+                for (const t of candidates) {
+                    if (t.y < b.y + 12) {
+                        const d = Math.hypot(t.x - b.x, t.y - b.y);
+                        if (d < bestDist) {
+                            bestDist = d;
+                            bestTarget = t;
+                        }
+                    }
+                }
+                if (bestTarget) {
+                    const desiredAng = Math.atan2(bestTarget.y - b.y, bestTarget.x - b.x);
+                    const spd = Math.hypot(b.vx, b.vy);
+                    const targetVx = Math.cos(desiredAng) * spd;
+                    const targetVy = Math.min(-180, Math.sin(desiredAng) * spd);
+                    b.vx += (targetVx - b.vx) * Math.min(1, dt * 11);
+                    b.vy += (targetVy - b.vy) * Math.min(1, dt * 11);
+                }
+            }
+
+            b.x += b.vx * dt;
+            b.y += b.vy * dt;
+
+            // 躲避球左右邊界反彈
+            if (b.type === 'bounce' && b.bounces > 0) {
+                if (b.x < b.r) {
+                    b.x = b.r;
+                    b.vx = Math.abs(b.vx);
+                    b.bounces--;
+                } else if (b.x > W - b.r) {
+                    b.x = W - b.r;
+                    b.vx = -Math.abs(b.vx);
+                    b.bounces--;
+                }
+            }
+
+            if (b.life !== undefined) {
+                b.life -= dt;
+                if (b.life <= 0) {
+                    game.bullets.splice(i, 1);
+                    continue;
+                }
+            }
+
+            if (b.y < -40 || b.y > H + 40 || b.x < -50 || b.x > W + 50) {
+                game.bullets.splice(i, 1);
+                continue;
+            }
+
+            let bulletConsumed = false;
+
+            // 檢測命中一般敵機
             for (let j = game.enemies.length - 1; j >= 0; j--) {
-                const e = game.enemies[j];
-                if (Math.hypot(b.x - e.x, b.y - e.y) < b.r + e.r) {
-                    if (b.hitIds && b.hitIds.has(e.id)) continue;
-                    if (b.hitIds) b.hitIds.add(e.id);
-
-                    e.hp -= b.dmg;
+                const en = game.enemies[j];
+                if (b.hitIds.has(en.id)) continue;
+                if (Math.hypot(b.x - en.x, b.y - en.y) < b.r + en.r) {
+                    b.hitIds.add(en.id);
+                    en.hp -= b.dmg;
                     sfx.hit();
-                    spawnExplosion(b.x, b.y, b.color, b.type === 'bomber' ? 14 : 4);
 
-                    if (b.type === 'chain') {
-                        triggerChainLightning(e.x, e.y, b.dmg, b.bounces, e.id);
-                    } else if (b.type === 'bomber') {
-                        triggerBlastDamage(e.x, e.y, b.blastRadius, Math.round(b.dmg * 0.65), e.id);
+                    // 連鎖閃電跳躍
+                    if (b.type === 'lightning' && b.jumps > 0) {
+                        b.jumps--;
+                        let nextEn = null;
+                        let minD = 150;
+                        for (const other of game.enemies) {
+                            if (!b.hitIds.has(other.id)) {
+                                const d = Math.hypot(other.x - en.x, other.y - en.y);
+                                if (d < minD) {
+                                    minD = d;
+                                    nextEn = other;
+                                }
+                            }
+                        }
+                        if (nextEn) {
+                            const ang = Math.atan2(nextEn.y - b.y, nextEn.x - b.x);
+                            const spd = Math.hypot(b.vx, b.vy);
+                            b.vx = Math.cos(ang) * spd;
+                            b.vy = Math.sin(ang) * spd;
+                        }
+                    }
+
+                    // 紙飛機範圍爆裂
+                    if (b.type === 'bomb_plane') {
+                        spawnExplosion(b.x, b.y, b.color, 10);
+                        for (const other of game.enemies) {
+                            if (other.id !== en.id && Math.hypot(other.x - b.x, other.y - b.y) < b.blastR) {
+                                other.hp -= b.dmg * 0.65;
+                            }
+                        }
+                    }
+
+                    if (en.hp <= 0) {
+                        handleEnemyDestroyed(en, j);
                     }
 
                     b.pierce--;
@@ -1744,897 +1842,607 @@ function update(dt) {
                     }
                 }
             }
-        }
 
-        if (bulletConsumed) {
-            game.bullets.splice(i, 1);
-        }
-    }
-
-    for (let i = game.enemies.length - 1; i >= 0; i--) {
-        const e = game.enemies[i];
-        e.age += dt;
-
-        if (e.pattern === 'side_sweep') {
-            e.x += e.dir * (e.speed * 1.15) * dt;
-            e.y += Math.sin(e.age * 3.2) * 35 * dt;
-        } else if (e.pattern === 'side_rise') {
-            e.x += e.dir * (e.speed * 0.95) * dt;
-            e.y -= (e.speed * 0.58) * dt;
-        } else if (e.pattern === 'backstab') {
-            e.y -= (e.speed * 1.12) * dt;
-            const dx = player.x - e.x;
-            e.x += Math.sign(dx) * Math.min(Math.abs(dx), 65 * dt);
-        } else {
-            e.y += e.speed * dt;
-            if (e.pattern === 'sine') {
-                e.x = e.startX + Math.sin(e.age * 3.4) * 58;
-            } else if (e.pattern === 'zigzag') {
-                e.x += e.dir * 105 * dt;
-                if (e.x < e.r + 12 || e.x > W - e.r - 12) e.dir *= -1;
-            } else if (e.pattern === 'chase') {
-                const dx = player.x - e.x;
-                e.x += Math.sign(dx) * Math.min(Math.abs(dx), 72 * dt);
-            }
-        }
-
-        if (e.pattern !== 'side_sweep' && e.pattern !== 'side_rise') {
-            e.x = clamp(e.x, e.r + 8, W - e.r - 8);
-        }
-
-        if (e.shootRate > 0 && e.y > 30 && e.y < H - 85 && e.x > 10 && e.x < W - 10) {
-            e.shootTimer -= dt;
-            if (e.shootTimer <= 0) {
-                e.shootTimer = e.shootRate;
-                const baseAngle = Math.atan2(player.y - e.y, player.x - e.x);
-                const bSpeed = (210 + game.stageIdx * 24) * (isBloodMode ? 1.15 : 1);
-                const ways = (isBloodMode || game.stageIdx >= 3) ? (Math.random() < 0.45 ? 3 : 2) : (game.stageIdx >= 1 && Math.random() < 0.35 ? 2 : 1);
-                const spread = 0.28;
-
-                for (let w = 0; w < ways; w++) {
-                    const angle = ways === 1 ? baseAngle : baseAngle - spread / 2 + (spread / (ways - 1)) * w;
-                    game.enemyBullets.push({
-                        x: e.x,
-                        y: e.y + (e.pattern === 'backstab' ? -e.r : e.r),
-                        vx: Math.cos(angle) * bSpeed,
-                        vy: Math.sin(angle) * bSpeed,
-                        r: 6,
-                        color: e.color,
-                        text: e.pattern === 'backstab' ? '🗡️' : '×'
-                    });
+            // 檢測命中 BOSS
+            if (!bulletConsumed && game.boss && !b.hitIds.has(game.boss.id)) {
+                const boss = game.boss;
+                if (Math.hypot(b.x - boss.x, b.y - boss.y) < b.r + boss.r) {
+                    b.hitIds.add(boss.id);
+                    damageBoss(b.dmg);
+                    sfx.hit();
+                    spawnExplosion(b.x, b.y, b.color, 4);
+                    b.pierce--;
+                    if (b.pierce <= 0) {
+                        bulletConsumed = true;
+                    }
                 }
             }
+
+            if (bulletConsumed) {
+                game.bullets.splice(i, 1);
+            }
         }
 
-        if (e.hp <= 0) {
-            spawnExplosion(e.x, e.y, e.color, 14);
-            sfx.explosion();
-            game.score += 120 * (game.stageIdx + 1) * (isBloodMode ? 2 : 1);
-            maybeDropItem(e.x, e.y, isBloodMode ? 0.11 : 0.14);
-            game.enemies.splice(i, 1);
-            updateHUD();
-            continue;
-        }
+        // 2. 更新一般敵機
+        for (let i = game.enemies.length - 1; i >= 0; i--) {
+            const en = game.enemies[i];
+            if (en.hp <= 0) {
+                handleEnemyDestroyed(en, i);
+                continue;
+            }
 
-        if (Math.hypot(e.x - player.x, e.y - player.y) < e.r + player.r - 4) {
-            hurtPlayer();
-            e.hp -= 80;
-            if (e.hp <= 0) {
-                spawnExplosion(e.x, e.y, e.color, 12);
+            // 背刺者登場前 1 秒底部位置告警倒數
+            if (en.warnTimer > 0) {
+                en.warnTimer -= dt;
+                continue;
+            }
+
+            en.x += en.vx * dt;
+            en.y += en.vy * dt;
+
+            // 側面入場敵機到達邊界時折返，避免飛出畫面
+            if (en.spawnMode === 'side') {
+                if (en.x < 28 && en.vx < 0) en.vx = Math.abs(en.vx);
+                if (en.x > W - 28 && en.vx > 0) en.vx = -Math.abs(en.vx);
+            }
+
+            en.fireTimer -= dt;
+            if (en.fireTimer <= 0 && en.y > 20 && en.y < H - 90) {
+                en.fireTimer = en.fireRate;
+                const ang = Math.atan2(player.y - en.y, player.x - en.x);
+                const bSpd = (180 + game.stageIdx * 22) * (isBloodMode ? 1.18 : 1.0);
+                spawnEnemyBullet(en.x, en.y + 10, Math.cos(ang) * bSpd, Math.sin(ang) * bSpd, en.color);
+            }
+
+            // 撞擊玩家判定
+            if (Math.hypot(en.x - player.x, en.y - player.y) < en.r + player.r - 3) {
+                hurtPlayer();
+                spawnExplosion(en.x, en.y, en.color, 12);
+                game.enemies.splice(i, 1);
+                continue;
+            }
+
+            if (en.y > H + 50 || en.y < -90) {
                 game.enemies.splice(i, 1);
             }
-            continue;
         }
 
-        if (e.y > H + 70 || e.y < -90 || e.x < -90 || e.x > W + 90) {
-            game.enemies.splice(i, 1);
-        }
-    }
-
-    if (game.boss) {
-        const b = game.boss;
-        b.age += dt;
-        const minBossX = b.r + 22;
-        const maxBossX = Math.max(minBossX + 10, W - b.r - 22);
-
-        if (b.y < b.targetY) {
-            b.y += 95 * dt;
-        } else {
-            const moveSpd = (95 + game.stageIdx * 20) * (isBloodMode ? 1.2 : 1);
-            b.x += b.dir * moveSpd * dt;
-            if (b.x <= minBossX) {
-                b.x = minBossX;
-                b.dir = 1;
-            } else if (b.x >= maxBossX) {
-                b.x = maxBossX;
-                b.dir = -1;
-            }
-        }
-
-        b.attackTimer -= dt;
-        if (b.attackTimer <= 0) {
-            const isEnraged = b.hp < b.maxHp * 0.5;
-            const rage = isEnraged ? 0.72 : 1.0;
-            const bloodRate = isBloodMode ? 0.75 : 1.0;
-            b.patternIdx = (b.patternIdx + 1) % 3;
-            b.attackTimer = Math.max(0.62, (1.28 - game.stageIdx * 0.08) * rage * bloodRate);
-
-            if (game.stageIdx === 0) {
-                if (b.patternIdx === 0) {
-                    const count = isBloodMode ? 9 : 6;
-                    for (let k = 0; k < count; k++) {
-                        const vx = ((k / (count - 1)) - 0.5) * 320;
-                        game.enemyBullets.push({
-                            x: b.x,
-                            y: b.y + 10,
-                            vx: vx,
-                            vy: -90 - (k % 2) * 55,
-                            ay: 310,
-                            r: 7.5,
-                            color: '#fb7185',
-                            text: '❌'
-                        });
-                    }
-                } else if (b.patternIdx === 1) {
-                    const baseAngle = Math.atan2(player.y - b.y, player.x - b.x);
-                    const ways = isBloodMode ? 5 : 3;
-                    for (let w = 0; w < ways; w++) {
-                        const a = baseAngle + (w - (ways - 1) / 2) * 0.16;
-                        game.enemyBullets.push({
-                            x: b.x,
-                            y: b.y + b.r * 0.6,
-                            vx: Math.cos(a) * 285,
-                            vy: Math.sin(a) * 285,
-                            r: 7,
-                            color: '#fda4af',
-                            text: '罰'
-                        });
-                    }
-                } else {
-                    const cols = isBloodMode ? 6 : 4;
-                    const offset = (b.age * 40) % (W / cols);
-                    for (let c = 0; c < cols; c++) {
-                        game.enemyBullets.push({
-                            x: offset + (W / cols) * c,
-                            y: b.y + 20,
-                            vx: 0,
-                            vy: 230,
-                            r: 7,
-                            color: '#fbbf24',
-                            text: '簽'
-                        });
-                    }
-                }
-            } else if (game.stageIdx === 1) {
-                if (b.patternIdx === 0) {
-                    const count = isBloodMode ? 11 : 8;
-                    const spread = 1.45;
-                    const baseAngle = Math.atan2(player.y - b.y, player.x - b.x);
-                    for (let k = 0; k < count; k++) {
-                        const a = baseAngle - spread / 2 + (spread / (count - 1)) * k;
-                        game.enemyBullets.push({
-                            x: b.x,
-                            y: b.y + b.r * 0.6,
-                            vx: Math.cos(a) * 265,
-                            vy: Math.sin(a) * 265,
-                            r: 7,
-                            color: '#38bdf8',
-                            text: ['A', 'B', 'C', 'D'][k % 4]
-                        });
-                    }
-                } else if (b.patternIdx === 1) {
-                    const count = isBloodMode ? 8 : 6;
-                    for (let k = 0; k < count; k++) {
-                        const bx = ((k + 0.5) / count) * W;
-                        game.enemyBullets.push({
-                            x: bx,
-                            y: b.y + 18,
-                            vx: (k % 2 === 0 ? 1 : -1) * 75,
-                            vy: 255,
-                            r: 6.5,
-                            color: '#818cf8',
-                            text: '■'
-                        });
-                    }
-                } else if (game.enemies.length < 7) {
-                    const tpl = stage.enemies[0];
-                    for (const side of [-1, 1]) {
-                        game.enemies.push({
-                            id: entityIdCounter++,
-                            label: '模考',
-                            sub: '題庫護衛',
-                            shape: 'triangle',
-                            color: '#38bdf8',
-                            x: clamp(b.x + side * 65, 25, W - 25),
-                            startX: clamp(b.x + side * 65, 25, W - 25),
-                            y: b.y + 20,
-                            r: tpl.r,
-                            hp: 110,
-                            maxHp: 110,
-                            speed: 145,
-                            pattern: 'zigzag',
-                            dir: side,
-                            age: 0,
-                            shootRate: 1.5,
-                            shootTimer: 0.6
-                        });
-                    }
-                }
-            } else if (game.stageIdx === 2) {
-                if (b.patternIdx === 0) {
-                    const ringCount = isBloodMode ? 18 : 14;
-                    const layers = isEnraged ? 2 : 1;
-                    for (let layer = 0; layer < layers; layer++) {
-                        for (let k = 0; k < ringCount; k++) {
-                            const a = (Math.PI * 2 / ringCount) * k + b.age + layer * 0.22;
-                            const spd = 215 + layer * 50;
-                            game.enemyBullets.push({
-                                x: b.x,
-                                y: b.y,
-                                vx: Math.cos(a) * spd,
-                                vy: Math.sin(a) * spd,
-                                r: 6.5,
-                                color: '#c084fc',
-                                text: '🔔'
-                            });
-                        }
-                    }
-                } else if (b.patternIdx === 1) {
-                    const shots = isBloodMode ? 5 : 3;
-                    const a = Math.atan2(player.y - b.y, player.x - b.x);
-                    for (let s = 0; s < shots; s++) {
-                        game.enemyBullets.push({
-                            x: b.x,
-                            y: b.y + 20,
-                            vx: Math.cos(a + (s - (shots - 1) / 2) * 0.08) * (340 - s * 22),
-                            vy: Math.sin(a + (s - (shots - 1) / 2) * 0.08) * (340 - s * 22),
-                            r: 7,
-                            color: '#f472b6',
-                            text: '0天'
-                        });
-                    }
-                } else {
-                    for (const side of [-1, 1]) {
-                        for (let row = 0; row < 4; row++) {
-                            game.enemyBullets.push({
-                                x: side === -1 ? 28 + row * 18 : W - 28 - row * 18,
-                                y: b.y + row * 16,
-                                vx: -side * 55,
-                                vy: 280,
-                                r: 7.5,
-                                color: '#fb923c',
-                                text: '落榜'
-                            });
-                        }
-                    }
-                }
-            } else if (game.stageIdx === 3) {
-                if (b.patternIdx === 0) {
-                    const streams = isBloodMode ? 6 : 4;
-                    for (const side of [-1, 1]) {
-                        const originX = b.x + side * 42;
-                        const baseA = Math.atan2(player.y - b.y, player.x - originX);
-                        for (let s = 0; s < streams; s++) {
-                            const a = baseA + (s - (streams - 1) / 2) * 0.22;
-                            game.enemyBullets.push({
-                                x: originX,
-                                y: b.y + 12,
-                                vx: Math.cos(a) * 305,
-                                vy: Math.sin(a) * 305,
-                                r: 7,
-                                color: '#fbbf24',
-                                text: '當'
-                            });
-                        }
-                    }
-                } else if (b.patternIdx === 1) {
-                    const arms = isBloodMode ? 8 : 6;
-                    for (let arm = 0; arm < arms; arm++) {
-                        const baseAngle = (Math.PI * 2 / arms) * arm + b.age * 1.4;
-                        for (let step = 0; step < 3; step++) {
-                            const spd = 195 + step * 48;
-                            game.enemyBullets.push({
-                                x: b.x,
-                                y: b.y,
-                                vx: Math.cos(baseAngle + step * 0.14) * spd,
-                                vy: Math.sin(baseAngle + step * 0.14) * spd,
-                                r: 6.5,
-                                color: '#f87171',
-                                text: '退'
-                            });
-                        }
-                    }
-                } else if (game.enemies.length < 8) {
-                    for (const side of [-1, 1]) {
-                        game.enemies.push({
-                            id: entityIdCounter++,
-                            label: '論文',
-                            sub: '重修巨磚',
-                            shape: 'book',
-                            color: '#fbbf24',
-                            x: clamp(b.x + side * 70, 30, W - 30),
-                            startX: clamp(b.x + side * 70, 30, W - 30),
-                            y: b.y + 22,
-                            r: 25,
-                            hp: 340,
-                            maxHp: 340,
-                            speed: 105,
-                            pattern: 'straight',
-                            dir: side,
-                            age: 0,
-                            shootRate: 1.45,
-                            shootTimer: 0.6
-                        });
-                    }
-                }
+        // 3. 更新 BOSS 行為與邊界防護（修正 BOSS 跑出場外問題）
+        if (game.boss) {
+            const b = game.boss;
+            if (b.y < b.targetY) {
+                b.y += 95 * dt;
             } else {
-                if (b.patternIdx === 0) {
-                    const count = isBloodMode ? 6 : 4;
-                    for (let k = 0; k < count; k++) {
-                        const spread = ((k / (count - 1)) - 0.5) * 2.2;
-                        game.enemyBullets.push({
-                            x: b.x,
-                            y: b.y + 10,
-                            vx: Math.sin(spread) * 240,
-                            vy: Math.cos(spread) * 240,
-                            homingTime: 1.6,
-                            r: 8,
-                            color: '#fbbf24',
-                            text: '畫餅'
-                        });
-                    }
-                } else if (b.patternIdx === 1) {
-                    const cols = isBloodMode ? 8 : 6;
-                    for (let c = 0; c < cols; c++) {
-                        const bx = (W / (cols + 1)) * (c + 1);
-                        game.enemyBullets.push({
-                            x: bx,
-                            y: b.y + 20,
-                            vx: (c % 2 === 0 ? 1 : -1) * 95,
-                            vy: 295,
-                            r: 7,
-                            color: '#f43f5e',
-                            text: '開會'
-                        });
-                    }
-                } else {
-                    const ring = isBloodMode ? 22 : 16;
-                    for (let k = 0; k < ring; k++) {
-                        const a = (Math.PI * 2 / ring) * k + b.age * 1.8;
-                        game.enemyBullets.push({
-                            x: b.x,
-                            y: b.y,
-                            vx: Math.cos(a) * 270,
-                            vy: Math.sin(a) * 270,
-                            r: 6.5,
-                            color: '#fb7185',
-                            text: 'KPI'
-                        });
-                    }
+                b.x += b.vx * dt;
+                const minBossX = b.r + 18;
+                const maxBossX = W - b.r - 18;
+                if (b.x <= minBossX) {
+                    b.x = minBossX;
+                    b.vx = Math.abs(b.vx);
+                } else if (b.x >= maxBossX) {
+                    b.x = maxBossX;
+                    b.vx = -Math.abs(b.vx);
                 }
+            }
+
+            b.attackTimer -= dt;
+            if (b.attackTimer <= 0 && b.y >= b.targetY - 5) {
+                const rage = b.hp < b.maxHp * 0.5;
+                // 國中階段(stageIdx >= 1)起攻擊頻率明顯加快，隨階段遞增
+                const stageFreqMult = game.stageIdx === 0 ? 1.0 : Math.max(0.45, 0.85 - (game.stageIdx - 1) * 0.12);
+                b.attackTimer = Math.max(0.55, 1.75 * stageFreqMult * (rage ? 0.74 : 1.0) * (isBloodMode ? 0.82 : 1.0));
+                triggerBossAttack(b);
+            }
+
+            if (Math.hypot(b.x - player.x, b.y - player.y) < b.r + player.r - 4) {
+                hurtPlayer();
             }
         }
 
-        if (Math.hypot(b.x - player.x, b.y - player.y) < b.r + player.r - 6) {
-            hurtPlayer();
-        }
-    }
-
-    for (let i = game.enemyBullets.length - 1; i >= 0; i--) {
-        const eb = game.enemyBullets[i];
-        if (eb.ay) {
-            eb.vy += eb.ay * dt;
-        }
-        if (eb.homingTime && eb.homingTime > 0) {
-            eb.homingTime -= dt;
-            const desired = Math.atan2(player.y - eb.y, player.x - eb.x);
-            const curr = Math.atan2(eb.vy, eb.vx);
-            let diff = desired - curr;
-            while (diff > Math.PI) diff -= Math.PI * 2;
-            while (diff < -Math.PI) diff += Math.PI * 2;
-            const turn = clamp(diff, -2.6 * dt, 2.6 * dt);
-            const spd = Math.hypot(eb.vx, eb.vy);
-            eb.vx = Math.cos(curr + turn) * spd;
-            eb.vy = Math.sin(curr + turn) * spd;
-        }
-        eb.x += eb.vx * dt;
-        eb.y += eb.vy * dt;
-
-        if (eb.x < -30 || eb.x > W + 30 || eb.y < -160 || eb.y > H + 30) {
-            game.enemyBullets.splice(i, 1);
-            continue;
-        }
-
-        if (player.subLv >= 4) {
-            const ox = player.x + Math.cos(player.orbitAngle) * 34;
-            const oy = player.y + Math.sin(player.orbitAngle) * 34;
-            if (Math.hypot(eb.x - ox, eb.y - oy) < eb.r + 9) {
-                spawnExplosion(eb.x, eb.y, '#fde047', 4);
+        // 4. 更新敵方子彈與擦彈系統
+        for (let i = game.enemyBullets.length - 1; i >= 0; i--) {
+            const eb = game.enemyBullets[i];
+            eb.life -= dt;
+            if (eb.life <= 0) {
                 game.enemyBullets.splice(i, 1);
                 continue;
             }
-        }
 
-        if (Math.hypot(eb.x - player.x, eb.y - player.y) < eb.r + player.r - 5) {
-            game.enemyBullets.splice(i, 1);
-            hurtPlayer();
-        }
-    }
-
-    for (let i = game.items.length - 1; i >= 0; i--) {
-        const it = game.items[i];
-        it.age += dt;
-        it.y += it.vy * dt;
-
-        const dist = Math.hypot(player.x - it.x, player.y - it.y);
-        if (dist < 85) {
-            it.x += ((player.x - it.x) / dist) * 260 * dt;
-            it.y += ((player.y - it.y) / dist) * 260 * dt;
-        }
-
-        if (dist < player.r + it.r + 6) {
-            collectItem(it);
-            game.items.splice(i, 1);
-            continue;
-        }
-
-        if (it.y > H + 30) {
-            game.items.splice(i, 1);
-        }
-    }
-
-    for (let i = game.particles.length - 1; i >= 0; i--) {
-        const p = game.particles[i];
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        p.life -= dt;
-        if (p.life <= 0) game.particles.splice(i, 1);
-    }
-
-    for (let i = game.floatingTexts.length - 1; i >= 0; i--) {
-        const ft = game.floatingTexts[i];
-        ft.y += ft.vy * dt;
-        ft.life -= dt;
-        if (ft.life <= 0) game.floatingTexts.splice(i, 1);
-    }
-
-    for (let i = game.lightnings.length - 1; i >= 0; i--) {
-        game.lightnings[i].life -= dt;
-        if (game.lightnings[i].life <= 0) game.lightnings.splice(i, 1);
-    }
-}
-
-function drawEnemyShape(e) {
-    ctx.fillStyle = '#1e293b';
-    ctx.strokeStyle = e.color;
-    ctx.lineWidth = 2.5;
-
-    if (e.shape === 'triangle') {
-        ctx.beginPath();
-        ctx.moveTo(0, -e.r * 1.15);
-        ctx.lineTo(e.r * 1.1, e.r * 0.85);
-        ctx.lineTo(-e.r * 1.1, e.r * 0.85);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-    } else if (e.shape === 'flask') {
-        ctx.beginPath();
-        ctx.moveTo(-6, -e.r * 1.1);
-        ctx.lineTo(6, -e.r * 1.1);
-        ctx.lineTo(6, -e.r * 0.4);
-        ctx.lineTo(e.r * 1.05, e.r * 0.9);
-        ctx.lineTo(-e.r * 1.05, e.r * 0.9);
-        ctx.lineTo(-6, -e.r * 0.4);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-    } else if (e.shape === 'diamond') {
-        ctx.beginPath();
-        ctx.moveTo(0, -e.r * 1.15);
-        ctx.lineTo(e.r * 1.15, 0);
-        ctx.lineTo(0, e.r * 1.15);
-        ctx.lineTo(-e.r * 1.15, 0);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-    } else if (e.shape === 'clock') {
-        ctx.beginPath();
-        ctx.arc(-e.r * 0.72, -e.r * 0.78, 6, 0, Math.PI * 2);
-        ctx.arc(e.r * 0.72, -e.r * 0.78, 6, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(0, 0, e.r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-    } else if (e.shape === 'book') {
-        ctx.beginPath();
-        drawRoundRect(ctx, -e.r, -e.r * 0.85, e.r * 2, e.r * 1.7, 5);
-        ctx.fill();
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(-e.r + 6, -e.r * 0.85);
-        ctx.lineTo(-e.r + 6, e.r * 0.85);
-        ctx.stroke();
-    } else if (e.shape === 'paper') {
-        const w = e.r * 0.95;
-        const h = e.r * 1.05;
-        ctx.beginPath();
-        ctx.moveTo(-w, -h);
-        ctx.lineTo(w - 8, -h);
-        ctx.lineTo(w, -h + 8);
-        ctx.lineTo(w, h);
-        ctx.lineTo(-w, h);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-    } else if (e.shape === 'hex' || e.shape === 'circle') {
-        ctx.beginPath();
-        if (e.shape === 'circle') {
-            ctx.arc(0, 0, e.r, 0, Math.PI * 2);
-        } else {
-            for (let k = 0; k < 6; k++) {
-                const a = (Math.PI / 3) * k;
-                const px = Math.cos(a) * e.r;
-                const py = Math.sin(a) * e.r;
-                if (k === 0) ctx.moveTo(px, py);
-                else ctx.lineTo(px, py);
+            // 慣老闆「畫大餅追蹤彈」微幅追蹤
+            if (eb.homing && eb.y < player.y - 30) {
+                const desired = Math.atan2(player.y - eb.y, player.x - eb.x);
+                const spd = Math.hypot(eb.vx, eb.vy);
+                eb.vx += (Math.cos(desired) * spd - eb.vx) * Math.min(1, dt * 2.2);
+                eb.vy += (Math.sin(desired) * spd - eb.vy) * Math.min(1, dt * 2.2);
             }
-            ctx.closePath();
+
+            eb.x += eb.vx * dt;
+            eb.y += eb.vy * dt;
+
+            const dist = Math.hypot(eb.x - player.x, eb.y - player.y);
+
+            // 精準中心判定點（小於視覺半徑，手感更佳）
+            if (dist < eb.r + 5) {
+                game.enemyBullets.splice(i, 1);
+                hurtPlayer();
+                continue;
+            }
+
+            // 擦彈專注充能
+            if (!eb.grazed && dist < eb.r + player.r + 16) {
+                eb.grazed = true;
+                game.grazeCharge++;
+                game.score += 35;
+                if (game.grazeCharge >= player.grazeThreshold && player.bombs < 4) {
+                    game.grazeCharge = 0;
+                    player.bombs++;
+                    addFloatingText(player.x, player.y - 26, '⚡ 擦彈專注滿格！援助 +1 🔔', '#fde047', 14);
+                }
+                updateHUD();
+            }
+
+            if (eb.y > H + 30 || eb.y < -40 || eb.x < -30 || eb.x > W + 30) {
+                game.enemyBullets.splice(i, 1);
+            }
         }
-        ctx.fill();
-        ctx.stroke();
-    } else {
-        ctx.beginPath();
-        drawRoundRect(ctx, -e.r, -e.r * 0.85, e.r * 2, e.r * 1.7, 8);
-        ctx.fill();
-        ctx.stroke();
-    }
-}
 
-function render() {
-    const stage = STAGES[game.stageIdx];
+        // 5. 更新掉落道具
+        for (let i = game.items.length - 1; i >= 0; i--) {
+            const it = game.items[i];
+            it.y += it.vy * dt;
+            it.age += dt;
 
-    ctx.save();
-    if (game.screenShake > 0) {
-        const sx = (Math.random() - 0.5) * game.screenShake;
-        const sy = (Math.random() - 0.5) * game.screenShake;
-        ctx.translate(sx, sy);
-    }
+            const dist = Math.hypot(it.x - player.x, it.y - player.y);
+            if (dist < player.magnetRange) {
+                const pullAngle = Math.atan2(player.y - it.y, player.x - it.x);
+                it.x += Math.cos(pullAngle) * 320 * dt;
+                it.y += Math.sin(pullAngle) * 320 * dt;
+            }
 
-    const grad = ctx.createLinearGradient(0, 0, 0, H);
-    grad.addColorStop(0, isDarkMode ? stage.bgTop : stage.lightBgTop);
-    grad.addColorStop(1, isDarkMode ? stage.bgBottom : stage.lightBgBottom);
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, W, H);
+            if (dist < it.r + player.r + 6) {
+                applyItem(it);
+                game.items.splice(i, 1);
+                continue;
+            }
 
-    ctx.strokeStyle = isDarkMode ? stage.gridColor : stage.lightGridColor;
-    ctx.lineWidth = 1;
-    const step = 48;
-    for (let x = 0; x < W; x += step) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, H);
-        ctx.stroke();
-    }
-    for (let y = game.scrollOffset - step; y < H + step; y += step) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(W, y);
-        ctx.stroke();
-    }
+            if (it.y > H + 30) {
+                game.items.splice(i, 1);
+            }
+        }
 
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
-    ctx.lineWidth = 2;
-    for (let i = 0; i < 6; i++) {
-        const lx = i % 2 === 0 ? 12 + i * 4 : W - 12 - i * 4;
-        const ly = ((game.scrollOffset * 6 + i * 140) % (H + 120)) - 60;
-        ctx.beginPath();
-        ctx.moveTo(lx, ly);
-        ctx.lineTo(lx, ly + 45);
-        ctx.stroke();
+        // 6. 更新粒子與飄浮文字
+        for (let i = game.particles.length - 1; i >= 0; i--) {
+            const p = game.particles[i];
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.life -= dt;
+            if (p.life <= 0) game.particles.splice(i, 1);
+        }
+        for (let i = game.floatingTexts.length - 1; i >= 0; i--) {
+            const ft = game.floatingTexts[i];
+            ft.y -= 34 * dt;
+            ft.life -= dt;
+            if (ft.life <= 0) game.floatingTexts.splice(i, 1);
+        }
     }
 
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    for (const s of game.bgStars) {
-        ctx.globalAlpha = s.alpha;
-        ctx.font = `${s.size}px sans-serif`;
-        ctx.fillText(s.icon, s.x, s.y);
-    }
-    ctx.globalAlpha = 1;
+    function handleEnemyDestroyed(en, idx) {
+        spawnExplosion(en.x, en.y, en.color, 12);
+        sfx.explosion();
+        game.combo++;
+        const comboBonus = 1 + Math.min(1.5, game.combo * 0.03);
+        const modeMult = isBloodMode ? 2 : 1;
+        game.score += Math.round(en.score * comboBonus * modeMult);
 
-    for (const it of game.items) {
-        const pulse = 1 + Math.sin(it.age * 8) * 0.1;
+        if (en.hasDrop) {
+            spawnItemDrop(en.x, en.y);
+        }
+
+        game.enemies.splice(idx, 1);
+        updateHUD();
+    }
+
+    // 繪製遊戲畫面
+    function render() {
+        const stage = STAGES[game.stageIdx];
         ctx.save();
-        ctx.translate(it.x, it.y);
-        ctx.scale(pulse, pulse);
 
-        ctx.beginPath();
-        ctx.arc(0, 0, it.r, 0, Math.PI * 2);
-        ctx.fillStyle = '#0f172a';
-        ctx.fill();
-        ctx.lineWidth = 2.5;
-        ctx.strokeStyle = it.color;
-        ctx.stroke();
+        if (game.screenShake > 0) {
+            const sx = (Math.random() - 0.5) * game.screenShake;
+            const sy = (Math.random() - 0.5) * game.screenShake;
+            ctx.translate(sx, sy);
+        }
 
-        ctx.font = '14px sans-serif';
-        ctx.fillText(it.icon, 0, 1);
-        ctx.restore();
-    }
+        // 背景底色
+        ctx.fillStyle = isDarkMode ? stage.bgDark : stage.bgLight;
+        ctx.fillRect(0, 0, W, H);
 
-    for (const b of game.bullets) {
-        ctx.fillStyle = b.color;
-        if (b.type === 'beam') {
-            ctx.fillRect(b.x - b.r / 2, b.y - 18, b.r, 36);
-        } else if (b.type === 'sonic') {
-            ctx.strokeStyle = b.color;
-            ctx.lineWidth = 4;
+        // 筆記本方格線（向下捲動營造主角不斷往上衝刺的感覺）
+        ctx.strokeStyle = isDarkMode ? stage.gridColorDark : stage.gridColorLight;
+        ctx.lineWidth = 1;
+        const step = 48;
+        for (let x = 0; x <= W; x += step) {
             ctx.beginPath();
-            ctx.arc(b.x, b.y + 10, b.r, Math.PI * 1.15, Math.PI * 1.85);
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, H);
             ctx.stroke();
-        } else if (b.type === 'heart') {
-            ctx.font = `${Math.round(b.r * 2.4)}px sans-serif`;
-            ctx.fillText('💖', b.x, b.y);
-        } else {
+        }
+        for (let y = game.scrollOffset - step; y <= H; y += step) {
             ctx.beginPath();
-            ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.moveTo(0, y);
+            ctx.lineTo(W, y);
+            ctx.stroke();
         }
-    }
 
-    for (const l of game.lightnings) {
-        ctx.strokeStyle = '#fde047';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(l.x1, l.y1);
-        const midX = (l.x1 + l.x2) / 2 + (Math.random() - 0.5) * 24;
-        const midY = (l.y1 + l.y2) / 2 + (Math.random() - 0.5) * 24;
-        ctx.lineTo(midX, midY);
-        ctx.lineTo(l.x2, l.y2);
-        ctx.stroke();
-    }
-
-    for (const e of game.enemies) {
-        ctx.save();
-        ctx.translate(e.x, e.y);
-
-        drawEnemyShape(e);
-
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '900 11px "Noto Sans TC", sans-serif';
-        ctx.fillText(e.label, 0, -2);
-        ctx.fillStyle = e.color;
-        ctx.font = '700 9px "Noto Sans TC", sans-serif';
-        ctx.fillText(e.sub, 0, 10);
-
-        if (e.hp < e.maxHp) {
-            const bw = e.r * 1.6;
-            ctx.fillStyle = '#0f172a';
-            ctx.fillRect(-bw / 2, -e.r - 8, bw, 4);
-            ctx.fillStyle = e.color;
-            ctx.fillRect(-bw / 2, -e.r - 8, bw * Math.max(0, e.hp / e.maxHp), 4);
-        }
-        ctx.restore();
-    }
-
-    if (game.boss) {
-        const b = game.boss;
-        ctx.save();
-        ctx.translate(b.x, b.y);
-
-        ctx.beginPath();
-        ctx.arc(0, 0, b.r + 8 + Math.sin(b.age * 6) * 4, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(244, 63, 94, 0.45)';
-        ctx.lineWidth = 4;
-        ctx.stroke();
-
-        ctx.fillStyle = '#1e293b';
-        ctx.strokeStyle = b.color;
-        ctx.lineWidth = 3;
-        ctx.fillRect(-b.r - 12, -10, 14, 26);
-        ctx.strokeRect(-b.r - 12, -10, 14, 26);
-        ctx.fillRect(b.r - 2, -10, 14, 26);
-        ctx.strokeRect(b.r - 2, -10, 14, 26);
-
-        ctx.fillStyle = '#0f172a';
-        ctx.strokeStyle = b.color;
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        drawRoundRect(ctx, -b.r, -b.r * 0.8, b.r * 2, b.r * 1.6, 16);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = '#fff';
-        ctx.font = '900 16px "Noto Sans TC", sans-serif';
-        ctx.fillText(b.label, 0, -4);
-        ctx.fillStyle = b.color;
-        ctx.font = '700 11px "Noto Sans TC", sans-serif';
-        ctx.fillText(isBloodMode ? 'HELL BOSS' : 'STAGE BOSS', 0, 16);
-
-        ctx.restore();
-    }
-
-    if (gameState === 'PLAYING' || gameState === 'PAUSED') {
-        const blink = player.invulnTimer > 0 && Math.floor(player.invulnTimer * 16) % 2 === 0;
-        if (!blink) {
+        // 繪製掉落道具
+        for (const it of game.items) {
+            const pulse = 1 + Math.sin(it.age * 7) * 0.1;
             ctx.save();
-            ctx.translate(player.x, player.y);
-
-            const flameH = 14 + Math.random() * 10;
-            ctx.fillStyle = player.char.color;
+            ctx.translate(it.x, it.y);
+            ctx.scale(pulse, pulse);
+            ctx.fillStyle = it.color;
+            ctx.globalAlpha = 0.25;
             ctx.beginPath();
-            ctx.moveTo(-8, 14);
-            ctx.lineTo(0, 14 + flameH);
-            ctx.lineTo(8, 14);
-            ctx.closePath();
+            ctx.arc(0, 0, it.r + 5, 0, Math.PI * 2);
             ctx.fill();
+            ctx.globalAlpha = 1;
 
-            if (player.subLv > 0) {
-                ctx.fillStyle = '#c084fc';
-                ctx.beginPath();
-                ctx.arc(-24, 2, 6, 0, Math.PI * 2);
-                ctx.arc(24, 2, 6, 0, Math.PI * 2);
-                ctx.fill();
-            }
-
-            if (player.subLv >= 4) {
-                const ox = Math.cos(player.orbitAngle) * 34;
-                const oy = Math.sin(player.orbitAngle) * 34;
-                ctx.fillStyle = '#fde047';
-                ctx.beginPath();
-                ctx.arc(ox, oy, 7, 0, Math.PI * 2);
-                ctx.fill();
-            }
-
+            ctx.fillStyle = isDarkMode ? '#1e293b' : '#ffffff';
+            ctx.strokeStyle = it.color;
+            ctx.lineWidth = 2.2;
             ctx.beginPath();
-            ctx.arc(0, 0, player.r + 2, 0, Math.PI * 2);
-            ctx.fillStyle = '#0f172a';
+            ctx.arc(0, 0, it.r, 0, Math.PI * 2);
             ctx.fill();
-            ctx.lineWidth = 3;
-            ctx.strokeStyle = player.char.color;
             ctx.stroke();
 
-            ctx.font = '20px sans-serif';
-            ctx.fillText(player.char.icon, 0, 1);
+            ctx.font = '15px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(it.icon, 0, 1);
+            ctx.restore();
+        }
 
-            if (player.shield > 0) {
+        // 繪製玩家子彈
+        for (const b of game.bullets) {
+            ctx.fillStyle = b.color;
+            if (b.type === 'beam') {
+                ctx.fillRect(b.x - b.r / 2, b.y - 26, b.r, 46);
+            } else if (b.type === 'sonic') {
+                ctx.strokeStyle = b.color;
+                ctx.lineWidth = 3.5;
                 ctx.beginPath();
-                ctx.arc(0, 0, player.r + 8, 0, Math.PI * 2);
-                ctx.strokeStyle = 'rgba(56, 189, 248, 0.75)';
+                ctx.arc(b.x, b.y, b.r, Math.PI * 1.15, Math.PI * 1.85);
+                ctx.stroke();
+            } else {
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // 繪製一般敵機
+        for (const en of game.enemies) {
+            // 背刺者預警階段：在畫面底部對應 X 座標繪製閃爍告警標示
+            if (en.warnTimer > 0) {
+                const pulse = 0.55 + Math.sin(performance.now() * 0.025) * 0.45;
+                ctx.save();
+                ctx.fillStyle = `rgba(225, 29, 72, ${pulse * 0.35})`;
+                ctx.strokeStyle = `rgba(251, 113, 133, ${pulse})`;
                 ctx.lineWidth = 2.5;
+                drawRoundRect(en.x - 34, H - 46, 68, 36, 8);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#fecdd3';
+                ctx.font = 'bold 11px "Noto Sans TC", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('⚠️背刺偷襲', en.x, H - 32);
+                ctx.fillText('▲', en.x, H - 18);
+                ctx.restore();
+                continue;
+            }
+
+            ctx.save();
+            ctx.translate(en.x, en.y);
+
+            // 若攜帶道具，顯示明顯的黃金發光光環
+            if (en.hasDrop) {
+                const glow = 0.55 + Math.sin(performance.now() * 0.01) * 0.35;
+                ctx.strokeStyle = `rgba(250, 204, 21, ${glow})`;
+                ctx.lineWidth = 3.5;
+                ctx.beginPath();
+                ctx.arc(0, 0, en.r + 7, 0, Math.PI * 2);
                 ctx.stroke();
             }
 
-            ctx.beginPath();
-            ctx.arc(0, 0, 3.5, 0, Math.PI * 2);
-            ctx.fillStyle = '#ffffff';
+            ctx.fillStyle = en.color;
+            drawRoundRect(-en.r, -en.r * 0.85, en.r * 2, en.r * 1.7, 8);
             ctx.fill();
 
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 11px "Noto Sans TC", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(en.label, 0, 0);
+
+            // 血條
+            if (en.hp < en.maxHp) {
+                const bw = en.r * 1.8;
+                ctx.fillStyle = 'rgba(0,0,0,0.5)';
+                ctx.fillRect(-bw / 2, -en.r - 8, bw, 3.5);
+                ctx.fillStyle = '#4ade80';
+                ctx.fillRect(-bw / 2, -en.r - 8, bw * Math.max(0, en.hp / en.maxHp), 3.5);
+            }
             ctx.restore();
         }
-    }
 
-    for (const eb of game.enemyBullets) {
-        ctx.beginPath();
-        ctx.arc(eb.x, eb.y, eb.r, 0, Math.PI * 2);
-        ctx.fillStyle = '#0f172a';
-        ctx.fill();
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = eb.color;
-        ctx.stroke();
+        // 繪製 BOSS 與頂部大血條
+        if (game.boss) {
+            const b = game.boss;
+            ctx.save();
+            ctx.translate(b.x, b.y);
 
-        ctx.fillStyle = '#fff';
-        ctx.font = 'bold 9px sans-serif';
-        ctx.fillText(eb.text || '•', eb.x, eb.y + 0.5);
-    }
-
-    for (const p of game.particles) {
-        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
-        ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-
-    for (const ft of game.floatingTexts) {
-        ctx.globalAlpha = Math.min(1, ft.life * 1.4);
-        ctx.font = `900 ${ft.size}px "Noto Sans TC", sans-serif`;
-        ctx.fillStyle = '#0f172a';
-        ctx.fillText(ft.text, ft.x + 1.5, ft.y + 1.5);
-        ctx.fillStyle = ft.color;
-        ctx.fillText(ft.text, ft.x, ft.y);
-    }
-    ctx.globalAlpha = 1;
-
-    if (game.stageBannerTimer > 0) {
-        ctx.save();
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-        ctx.fillRect(0, H * 0.34, W, 56);
-        ctx.strokeStyle = '#34d399';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(0, H * 0.34, W, 56);
-
-        ctx.fillStyle = '#fde047';
-        ctx.font = '900 17px "Noto Sans TC", sans-serif';
-        ctx.fillText(game.stageBannerText, W / 2, H * 0.34 + 28);
-        ctx.restore();
-    }
-
-    if (game.bombAnimTimer > 0) {
-        const progress = 1 - game.bombAnimTimer / game.bombAnimMax;
-        const alpha = Math.max(0, 1 - progress * 0.95);
-        ctx.save();
-
-        for (let ring = 0; ring < 3; ring++) {
-            const p = Math.max(0, progress - ring * 0.14);
-            if (p <= 0) continue;
-            const radius = p * Math.max(W, H) * 0.95;
+            // 魔王光環
+            ctx.fillStyle = b.color;
+            ctx.globalAlpha = 0.22;
             ctx.beginPath();
-            ctx.arc(W / 2, H * 0.44, radius, 0, Math.PI * 2);
-            ctx.strokeStyle = `rgba(253, 224, 71, ${Math.max(0, (1 - p) * 0.85)})`;
-            ctx.lineWidth = Math.max(2, 10 * (1 - p));
+            ctx.arc(0, 0, b.r + 12, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+
+            ctx.fillStyle = isDarkMode ? '#1e293b' : '#ffffff';
+            ctx.strokeStyle = b.color;
+            ctx.lineWidth = 4;
+            drawRoundRect(-b.r, -b.r * 0.8, b.r * 2, b.r * 1.6, 18);
+            ctx.fill();
             ctx.stroke();
+
+            ctx.font = '34px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(b.icon, 0, -2);
+            ctx.restore();
+
+            // 舞台上方 BOSS 血條
+            const barW = W - 64;
+            const barX = 32;
+            const barY = 66;
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+            drawRoundRect(barX - 4, barY - 16, barW + 8, 26, 8);
+            ctx.fill();
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = 'bold 11px "Noto Sans TC", sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(`👹 ${b.name}`, barX, barY - 4);
+
+            ctx.fillStyle = 'rgba(255,255,255,0.18)';
+            ctx.fillRect(barX, barY, barW, 6);
+            ctx.fillStyle = b.hp < b.maxHp * 0.5 ? '#f43f5e' : '#fbbf24';
+            ctx.fillRect(barX, barY, barW * Math.max(0, b.hp / b.maxHp), 6);
         }
 
-        ctx.translate(W / 2, H * 0.44);
-        const swing = Math.sin(progress * Math.PI * 10) * 0.35 * (1 - progress);
-        const scale = 1 + Math.sin(progress * Math.PI) * 0.45;
-        ctx.rotate(swing);
-        ctx.scale(scale, scale);
-        ctx.globalAlpha = alpha;
-        ctx.font = '76px sans-serif';
-        ctx.fillText('🔔', 0, 0);
+        // 繪製敵方彈幕
+        for (const eb of game.enemyBullets) {
+            ctx.save();
+            ctx.translate(eb.x, eb.y);
+            ctx.fillStyle = eb.color;
+            ctx.beginPath();
+            ctx.arc(0, 0, eb.r, 0, Math.PI * 2);
+            ctx.fill();
+            if (eb.text) {
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 9px "Noto Sans TC", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(eb.text, 0, 0.5);
+            }
+            ctx.restore();
+        }
+
+        // 繪製玩家角色
+        if (gameState === 'PLAYING' || gameState === 'PERK_SELECT') {
+            const blink = player.invulnTimer > 0 && Math.floor(player.invulnTimer * 16) % 2 === 0;
+            if (!blink) {
+                ctx.save();
+                ctx.translate(player.x, player.y);
+
+                // 透明書套護盾圈
+                if (player.shield > 0) {
+                    ctx.strokeStyle = 'rgba(96, 165, 250, 0.75)';
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, player.r + 8, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+
+                // 角色本體
+                ctx.fillStyle = selectedChar.color;
+                ctx.beginPath();
+                ctx.arc(0, 0, player.r + 2, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.font = '20px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(selectedChar.icon, 0, 1);
+
+                // 朋友僚機顯示
+                if (player.subLv > 0) {
+                    ctx.font = '13px sans-serif';
+                    ctx.fillText('⚙️', -24, 4);
+                    ctx.fillText('⚙️', 24, 4);
+                }
+
+                // 中心精準判定白點
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // 繪製粒子特效
+        for (const p of game.particles) {
+            ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // 繪製下課鐘聲大招動畫
+        if (game.bellAnimTimer > 0) {
+            const progress = 1 - game.bellAnimTimer / 1.35;
+            ctx.save();
+            ctx.strokeStyle = `rgba(253, 224, 71, ${1 - progress})`;
+            ctx.lineWidth = 6 * (1 - progress);
+            ctx.beginPath();
+            ctx.arc(W / 2, H / 2, progress * Math.max(W, H) * 0.85, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.translate(W / 2, H * 0.42);
+            ctx.rotate(Math.sin(progress * Math.PI * 8) * 0.35);
+            ctx.font = '64px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('🔔', 0, 0);
+            ctx.restore();
+        }
+
+        // 階段提示橫幅
+        if (game.stageBannerTimer > 0) {
+            ctx.save();
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+            drawRoundRect(24, H * 0.28, W - 48, 38, 12);
+            ctx.fill();
+            ctx.fillStyle = '#fde047';
+            ctx.font = 'bold 14px "Noto Sans TC", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(game.stageBannerText, W / 2, H * 0.28 + 19);
+            ctx.restore();
+        }
+
+        // 飄浮文字
+        for (const ft of game.floatingTexts) {
+            ctx.globalAlpha = Math.min(1, ft.life);
+            ctx.fillStyle = ft.color;
+            ctx.font = `bold ${ft.size}px "Noto Sans TC", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText(ft.text, ft.x, ft.y);
+        }
+        ctx.globalAlpha = 1;
 
         ctx.restore();
     }
 
-    if (game.bombFlash > 0) {
-        ctx.fillStyle = `rgba(254, 240, 138, ${game.bombFlash * 0.45})`;
-        ctx.fillRect(0, 0, W, H);
+    function getGraduationTitle() {
+        const titles = {
+            scholar: '滿分重點筆記・科技業研發工程師',
+            art: '立可白塗改大師・知名品牌視覺總監',
+            science: '圓規雷射達人・半導體製程首席顧問',
+            coffee: '咖啡因永動機・全端爆肝系統架構師',
+            sports: '躲避球反彈傳奇・奧運級體能訓練師',
+            slacker: '後排摸魚奇才・自由接案創意總監',
+            beauty: '校園風雲人物・百萬訂閱人氣品牌主理人',
+            band: '熱音社搖滾靈魂・金曲獎巡演音樂製作人'
+        };
+        const base = titles[selectedChar.id] || '突破重圍・職場生存達人';
+        return isBloodMode ? `🔥【血戰傳奇】${base}` : base;
     }
 
-    ctx.restore();
-}
+    function triggerEndGame(isVictory) {
+        gameState = isVictory ? 'VICTORY' : 'GAMEOVER';
+        updateStudentRecordOnFinish(isVictory);
 
-function gameLoop(now) {
-    try {
-        const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
-        lastTime = now;
+        document.getElementById('hud-top').classList.add('hidden');
+        document.getElementById('hud-ladder').classList.add('hidden');
+        document.getElementById('hud-bottom').classList.add('hidden');
 
-        if (gameState === 'PLAYING') {
+        const screen = document.getElementById('end-screen');
+        const titleEl = document.getElementById('end-title');
+        const subEl = document.getElementById('end-subtitle');
+        const badgeEl = document.getElementById('end-badge');
+        const jobEl = document.getElementById('end-job');
+
+        document.getElementById('end-score').textContent = game.score.toLocaleString();
+        document.getElementById('end-stage').textContent = STAGES[game.stageIdx].name;
+
+        if (isVictory) {
+            sfx.victory();
+            badgeEl.textContent = isBloodMode ? '🔥' : '🎓';
+            titleEl.textContent = isBloodMode ? '血戰突圍・傳奇畢業生！' : '恭喜畢業・成功出社會！';
+            titleEl.className = 'text-2xl font-black text-amber-400 mb-1';
+            subEl.textContent = isBloodMode
+                ? '你在地獄級血戰彈幕中突破重圍，學生證已蓋上最高榮譽火焰章！'
+                : '你突破了從小學到職場的層層考驗，學生證已核發畢業印章！';
+            jobEl.textContent = getGraduationTitle();
+        } else {
+            badgeEl.textContent = '📝';
+            titleEl.textContent = '挑戰失敗・留級重修！';
+            titleEl.className = 'text-2xl font-black text-rose-400 mb-1';
+            subEl.textContent = `你在「${STAGES[game.stageIdx].name}」被排山倒海的考卷淹沒了...`;
+            jobEl.textContent = '補習班重考戰士（再接再厲）';
+        }
+
+        screen.classList.remove('hidden');
+    }
+
+    function gameLoop(timestamp) {
+        try {
+            if (!lastTime) lastTime = timestamp;
+            const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+            lastTime = timestamp;
+
             update(dt);
+            render();
+        } catch (err) {
+            console.error('Game loop error:', err);
         }
-        render();
-    } catch (err) {
-        console.error('Game loop error:', err);
-    }
-    requestAnimationFrame(gameLoop);
-}
-
-window.addEventListener('DOMContentLoaded', () => {
-    try {
-        resizeCanvas();
-        if (typeof renderCharCards === 'function') {
-            renderCharCards();
-        }
-        lastTime = performance.now();
-        requestAnimationFrame(gameLoop);
-    } catch (err) {
-        console.error('Initialization error:', err);
-    }
-});
-
-try {
-    if (!lastTime) {
-        resizeCanvas();
-        lastTime = performance.now();
         requestAnimationFrame(gameLoop);
     }
-} catch (err) {
-    console.error('Fallback loop start error:', err);
-}
+
+    // UI 按鈕綁定
+    document.getElementById('btn-start').addEventListener('click', startGame);
+    document.getElementById('btn-restart').addEventListener('click', () => {
+        document.getElementById('end-screen').classList.add('hidden');
+        document.getElementById('start-screen').classList.remove('hidden');
+        gameState = 'START';
+    });
+
+    document.getElementById('btn-bomb').addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        useBomb();
+    });
+
+    document.getElementById('btn-student-id').addEventListener('click', () => {
+        renderStudentIdModal();
+        document.getElementById('student-id-modal').classList.remove('hidden');
+    });
+
+    document.getElementById('btn-close-student-id').addEventListener('click', () => {
+        document.getElementById('student-id-modal').classList.add('hidden');
+    });
+
+    document.getElementById('btn-theme-toggle').addEventListener('click', () => {
+        isDarkMode = !isDarkMode;
+        document.body.classList.toggle('light-mode', !isDarkMode);
+        document.getElementById('theme-icon').textContent = isDarkMode ? '☀️' : '🌙';
+        document.getElementById('theme-label').textContent = isDarkMode ? '淺色模式' : '深色模式';
+    });
+
+    window.addEventListener('resize', resizeCanvas);
+
+    window.onload = function () {
+        resizeCanvas();
+        initCharSelection();
+        requestAnimationFrame(gameLoop);
+    };
+})();
 </script>
 </body>
 </html>
