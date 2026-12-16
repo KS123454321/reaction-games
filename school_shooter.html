@@ -2122,23 +2122,33 @@
 
         // 繪製一般敵機
         for (const en of game.enemies) {
-            // 背刺者預警階段：在畫面底部對應 X 座標繪製閃爍告警標示
+            // 背刺者預警階段：避開底部左右大招與充能 UI（於 H - 92 處顯示醒目警告並附帶垂直引導線）
             if (en.warnTimer > 0) {
                 const pulse = 0.55 + Math.sin(performance.now() * 0.025) * 0.45;
+                const warnY = H - 92;
                 ctx.save();
-                ctx.fillStyle = `rgba(225, 29, 72, ${pulse * 0.35})`;
-                ctx.strokeStyle = `rgba(251, 113, 133, ${pulse})`;
+                ctx.strokeStyle = `rgba(251, 113, 133, ${pulse * 0.6})`;
+                ctx.setLineDash([5, 4]);
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(en.x, H);
+                ctx.lineTo(en.x, warnY + 18);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                ctx.fillStyle = `rgba(225, 29, 72, ${0.45 + pulse * 0.35})`;
+                ctx.strokeStyle = `rgba(254, 205, 211, ${pulse})`;
                 ctx.lineWidth = 2.5;
-                drawRoundRect(en.x - 34, H - 46, 68, 36, 8);
+                drawRoundRect(en.x - 38, warnY - 18, 76, 36, 9);
                 ctx.fill();
                 ctx.stroke();
 
-                ctx.fillStyle = '#fecdd3';
+                ctx.fillStyle = '#ffffff';
                 ctx.font = 'bold 11px "Noto Sans TC", sans-serif';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText('⚠️背刺偷襲', en.x, H - 32);
-                ctx.fillText('▲', en.x, H - 18);
+                ctx.fillText('⚠️背刺偷襲', en.x, warnY - 4);
+                ctx.fillText('▲', en.x, warnY + 10);
                 ctx.restore();
                 continue;
             }
