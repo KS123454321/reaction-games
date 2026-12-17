@@ -618,6 +618,8 @@
     let biteSpotType = 'calm';
     let ripples = [];
     let waterSpots = [];
+    let waterEvents = []; // 隨機水上特別事件
+    let eventSpawnTimer = 6;
     let currentFish = null;
 
     // Mini-game state
@@ -644,9 +646,70 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       rodOrigin.x = cw / 2;
       rodOrigin.y = ch - 28;
-      // 調整：依據畫布高度計算最大拋竿距離，讓手機直向也能拋到魚池最遠端
-      maxCastDist = Math.max(220, ch - 78);
+      // 調整：最大力道可涵蓋全場甚至略超出邊界，確保手機直向也能拋到最遠端
+      maxCastDist = Math.max(320, ch * 1.15);
       if (waterSpots.length === 0) spawnInitialSpots();
+    }
+
+    function spawnWaterEvent() {
+      const types = ['bottle', 'duck', 'goldfish'];
+      const type = types[Math.floor(Math.random() * types.length)];
+      const fromLeft = Math.random() < 0.5;
+      const y = 70 + Math.random() * Math.max(80, ch - 180);
+
+      if (type === 'goldfish') {
+        waterEvents.push({
+          type: 'goldfish',
+          x: 65 + Math.random() * Math.max(80, cw - 130),
+          y,
+          vx: 0,
+          life: 2.8,
+          maxLife: 2.8,
+          icon: '🐟',
+          radius: 26
+        });
+      } else {
+        waterEvents.push({
+          type,
+          x: fromLeft ? -30 : cw + 30,
+          y,
+          vx: fromLeft ? (type === 'duck' ? 52 : 34) : (type === 'duck' ? -52 : -34),
+          life: 16,
+          maxLife: 16,
+          icon: type === 'duck' ? '🦆' : '🧴',
+          radius: 28
+        });
+      }
+    }
+
+    function triggerWaterEvent(ev) {
+      addRipple(ev.x, ev.y, 55, 'rgba(253,224,71,0.9)');
+      if (ev.type === 'bottle') {
+        if (Math.random() < 0.55) {
+          const coin = 40 + Math.floor(Math.random() * 61);
+          state.gold += coin;
+          state.totalEarned += coin;
+          showToast(`🧴 撿到漂流瓶！獲得 🪙 +${coin} 金幣！`, 'amber');
+        } else {
+          const itemKeys = Object.keys(SPECIAL_ITEMS);
+          const pick = itemKeys[Math.floor(Math.random() * itemKeys.length)];
+          state.items[pick] = (state.items[pick] || 0) + 1;
+          showToast(`🧴 漂流瓶裡有寶物！獲得 ${SPECIAL_ITEMS[pick].icon} ${SPECIAL_ITEMS[pick].name} x1`, 'emerald');
+        }
+      } else if (ev.type === 'duck') {
+        const coin = 25 + Math.floor(Math.random() * 26);
+        state.gold += coin;
+        state.totalEarned += coin;
+        spawnSpot('sparkle');
+        showToast(`🦆 逗了路過的小鴨！獲得 🪙 +${coin}，水面出現了閃光水花！`, 'sky');
+      } else if (ev.type === 'goldfish') {
+        const coin = 60 + Math.floor(Math.random() * 61);
+        state.gold += coin;
+        state.totalEarned += coin;
+        showToast(`🐟 抓準時機點到躍出金魚！驚喜 🪙 +${coin}！`, 'amber');
+      }
+      saveState();
+      updateHUD();
     }
 
     function spawnSpot(forcedType = null) {
@@ -695,6 +758,20 @@
     // Two-stage cast control (Click / Touch / Space)
     function handleCastInput(e) {
       if (e) e.preventDefault();
+
+      // 優先檢查是否點到水上隨機特別事件（漂流瓶 / 小鴨 / 躍出金魚）
+      if (e && (e.clientX !== undefined || (e.touches && e.touches.length))) {
+        const pos = getPointerPos(e);
+        for (let i = waterEvents.length - 1; i >= 0; i--) {
+          const ev = waterEvents[i];
+          if (Math.hypot(pos.x - ev.x, pos.y - ev.y) <= ev.radius + 12) {
+            waterEvents.splice(i, 1);
+            triggerWaterEvent(ev);
+            return;
+          }
+        }
+      }
+
       if (phase === 'idle') {
         // Check durability / bait safety before starting aim
         if (state.currentRod !== 1 && state.ownedRods[state.currentRod] <= 0) {
@@ -1089,6 +1166,24 @@
         if (r.alpha <= 0 || r.r >= r.maxR) ripples.splice(i, 1);
       }
 
+      // Spawn & update random water events
+      eventSpawnTimer -= dt;
+      if (eventSpawnTimer <= 0) {
+        if (waterEvents.length < 2) spawnWaterEvent();
+        eventSpawnTimer = 8 + Math.random() * 8;
+      }
+      for (let i = waterEvents.length - 1; i >= 0; i--) {
+        const ev = waterEvents[i];
+        ev.life -= dt;
+        ev.x += ev.vx * dt;
+        if (ev.type === 'duck' && Math.random() < dt * 2.5) {
+          addRipple(ev.x, ev.y + 6, 20, 'rgba(255,255,255,0.4)');
+        }
+        if (ev.life <= 0 || ev.x < -60 || ev.x > cw + 60) {
+          waterEvents.splice(i, 1);
+        }
+      }
+
       // Stage 1: Swing cast direction left/right
       if (phase === 'aim_dir') {
         castAngle += dirSwing * 1.45 * dt;
@@ -1236,6 +1331,27 @@
         ctx.beginPath();
         ctx.ellipse(r.x, r.y, r.r, r.r * 0.55, 0, 0, Math.PI * 2);
         ctx.stroke();
+      }
+
+      // Random Water Events (Interactive)
+      for (const ev of waterEvents) {
+        const bob = Math.sin(now * 0.008) * 3;
+        let drawY = ev.y + bob;
+        if (ev.type === 'goldfish') {
+          const p = 1 - ev.life / ev.maxLife;
+          drawY = ev.y - Math.sin(p * Math.PI) * 34;
+        }
+        // Subtle glow ring so players notice it's clickable
+        ctx.strokeStyle = 'rgba(253,224,71,0.75)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(ev.x, drawY, 22 + Math.sin(now * 0.01) * 3, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.font = '26px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(ev.icon, ev.x, drawY);
       }
 
       // Shoreline / Pier
