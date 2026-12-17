@@ -644,7 +644,8 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       rodOrigin.x = cw / 2;
       rodOrigin.y = ch - 28;
-      maxCastDist = Math.max(200, Math.min(cw * 0.48, ch - 82));
+      // 調整：依據畫布高度計算最大拋竿距離，讓手機直向也能拋到魚池最遠端
+      maxCastDist = Math.max(220, ch - 78);
       if (waterSpots.length === 0) spawnInitialSpots();
     }
 
