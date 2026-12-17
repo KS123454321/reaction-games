@@ -1,0 +1,1780 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>浮標物語：百魚圖鑑</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background: #0b1929;
+      color: #f1f5f9;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.45);
+      border-radius: 999px;
+    }
+    /* Game canvas wrapper */
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    /* Animations */
+    @keyframes floatSoft {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.85); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes slideDown {
+      0% { transform: translate(-50%, -120%); opacity: 0; }
+      15% { transform: translate(-50%, 0); opacity: 1; }
+      85% { transform: translate(-50%, 0); opacity: 1; }
+      100% { transform: translate(-50%, -120%); opacity: 0; }
+    }
+    .animate-pop {
+      animation: popIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .animate-toast {
+      animation: slideDown 3.2s ease forwards;
+    }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    .btn-game {
+      transition: transform 0.12s ease, filter 0.12s ease, box-shadow 0.12s ease;
+    }
+    .btn-game:active {
+      transform: translateY(2px) scale(0.98);
+    }
+    .btn-game:hover {
+      filter: brightness(1.08);
+    }
+    /* Active buff glow */
+    .buff-active {
+      box-shadow: 0 0 0 2px #fbbf24, 0 0 12px rgba(251, 191, 36, 0.55);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-gradient-to-b from-slate-950 via-sky-950 to-slate-950">
+
+  <!-- Toast Notification -->
+  <div id="toastContainer" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] pointer-events-none flex flex-col gap-2 w-11/12 max-w-md items-center"></div>
+
+  <!-- Top Navigation / Status Bar -->
+  <header class="w-full glass-panel sticky top-0 z-40 border-b border-sky-400/20 px-3 py-2 sm:px-5">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <!-- Title & Gold -->
+      <div class="flex items-center gap-3">
+        <a href="index.html" class="btn-game px-2.5 py-1.5 rounded-xl bg-slate-800/90 border border-slate-500/40 hover:border-sky-400/70 text-sky-200 font-bold text-xs flex items-center gap-1 shadow-sm" title="返回全齡反應遊戲網">
+          <span>🏠</span><span class="hidden sm:inline">返回大廳</span>
+        </a>
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 to-teal-500 flex items-center justify-center text-2xl shadow-lg shadow-sky-500/30">
+          🎣
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-black tracking-wide text-white leading-tight">浮標物語：百魚圖鑑</h1>
+          <div class="flex items-center gap-2 text-xs text-sky-200/90">
+            <span id="poolBadge" class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-medium">社區小魚塘</span>
+            <span id="dexCountBadge" class="text-sky-300 font-medium">圖鑑 0/20</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Currency & Quick Actions -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-200 font-bold text-sm shadow-inner">
+          <span>🪙</span>
+          <span id="goldDisplay">150</span>
+        </div>
+        <button onclick="openModal('shopModal')" class="btn-game px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-bold text-xs sm:text-sm shadow-md shadow-orange-500/30 flex items-center gap-1">
+          <span>🛒</span><span>商城</span>
+        </button>
+        <button onclick="openModal('dexModal')" class="btn-game px-3 py-1.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 text-white font-bold text-xs sm:text-sm shadow-md shadow-indigo-500/30 flex items-center gap-1">
+          <span>📖</span><span>圖鑑</span>
+        </button>
+        <button onclick="openModal('poolModal')" class="btn-game px-3 py-1.5 rounded-xl bg-gradient-to-r from-teal-500 to-emerald-500 text-white font-bold text-xs sm:text-sm shadow-md shadow-emerald-500/30 flex items-center gap-1">
+          <span>🌊</span><span>魚池</span>
+        </button>
+        <button onclick="openModal('achieveModal')" class="btn-game px-3 py-1.5 rounded-xl bg-gradient-to-r from-purple-500 to-pink-500 text-white font-bold text-xs sm:text-sm shadow-md shadow-pink-500/30 flex items-center gap-1">
+          <span>🏆</span><span>成就</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 w-full max-w-6xl mx-auto p-2 sm:p-4 flex flex-col gap-3">
+
+    <!-- Equipped Bar + Active Buffs -->
+    <section class="glass-panel rounded-2xl p-2.5 sm:p-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Rod Selector -->
+        <button onclick="openModal('equipModal')" class="btn-game flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-800/90 border border-sky-400/30 hover:border-sky-400/70">
+          <span class="text-lg">🦯</span>
+          <div class="text-left leading-tight">
+            <div class="text-[11px] text-slate-400">目前魚竿</div>
+            <div class="font-bold text-sky-200"><span id="curRodName">竹製練習竿</span> <span id="curRodDur" class="text-emerald-300 font-normal">(∞)</span></div>
+          </div>
+        </button>
+
+        <!-- Bait Selector -->
+        <button onclick="openModal('equipModal')" class="btn-game flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-800/90 border border-amber-400/30 hover:border-amber-400/70">
+          <span class="text-lg">🪱</span>
+          <div class="text-left leading-tight">
+            <div class="text-[11px] text-slate-400">目前魚餌</div>
+            <div class="font-bold text-amber-200"><span id="curBaitName">麵團</span> <span id="curBaitQty" class="text-emerald-300 font-normal">(∞)</span></div>
+          </div>
+        </button>
+      </div>
+
+      <!-- Special Item Quick Slots -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="quickNet" onclick="toggleQuickItem('net')" class="btn-game px-2.5 py-1.5 rounded-xl bg-slate-800/90 border border-slate-600/60 text-xs flex items-center gap-1" title="單次讓上鉤判定有效範圍 +45%">
+          <span>🥅</span><span class="hidden sm:inline">手撈網</span><span id="qtyNet" class="font-bold text-sky-300">0</span>
+        </button>
+        <button id="quickSlow" onclick="toggleQuickItem('slow')" class="btn-game px-2.5 py-1.5 rounded-xl bg-slate-800/90 border border-slate-600/60 text-xs flex items-center gap-1" title="單次讓游標移動速度 -30%">
+          <span>🐢</span><span class="hidden sm:inline">鎮靜浮標</span><span id="qtySlow" class="font-bold text-sky-300">0</span>
+        </button>
+        <button id="quickChum" onclick="useChum()" class="btn-game px-2.5 py-1.5 rounded-xl bg-slate-800/90 border border-slate-600/60 text-xs flex items-center gap-1" title="立刻在水面刷新 1 個閃光水花與大影">
+          <span>✨</span><span class="hidden sm:inline">強力窩料</span><span id="qtyChum" class="font-bold text-sky-300">0</span>
+        </button>
+        <button id="quickGlasses" onclick="useGlasses()" class="btn-game px-2.5 py-1.5 rounded-xl bg-slate-800/90 border border-slate-600/60 text-xs flex items-center gap-1" title="接下來 60 秒內直接顯示水面目標稀有度">
+          <span>🕶️</span><span class="hidden sm:inline">偏光鏡</span><span id="qtyGlasses" class="font-bold text-sky-300">0</span>
+        </button>
+        <button id="quickCooler" onclick="useCooler()" class="btn-game px-2.5 py-1.5 rounded-xl bg-slate-800/90 border border-slate-600/60 text-xs flex items-center gap-1" title="接下來 5 次成功起魚賣價 +25%">
+          <span>🧊</span><span class="hidden sm:inline">保鮮桶</span><span id="qtyCooler" class="font-bold text-sky-300">0</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Active Status Banner (Glasses timer / Cooler charges / Combination Hint) -->
+    <div id="buffBanner" class="hidden flex-wrap items-center gap-2 text-xs px-1"></div>
+
+    <!-- Main Game Canvas Container -->
+    <section class="relative w-full h-[54vh] min-h-[340px] max-h-[540px] rounded-3xl overflow-hidden shadow-2xl border-2 border-sky-400/30 bg-sky-900">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Phase Hint Pill (Top Left inside Canvas) -->
+      <div class="pointer-events-none absolute top-3 left-3 flex flex-col gap-1.5 max-w-[78%]">
+        <div id="phaseHint" class="px-3 py-1.5 rounded-2xl bg-slate-950/75 backdrop-blur-md border border-white/15 text-xs sm:text-sm font-medium text-white shadow-lg">
+          🎯 點擊水面（或空白鍵）開始鎖定拋竿方向！
+        </div>
+        <div id="spotInfoPill" class="hidden px-2.5 py-1 rounded-xl bg-slate-950/65 backdrop-blur-sm border border-white/10 text-[11px] text-sky-200"></div>
+      </div>
+
+      <!-- Water State Legend Toggle (Top Right) -->
+      <button onclick="openModal('waterGuideModal')" class="btn-game absolute top-3 right-3 px-2.5 py-1.5 rounded-xl bg-slate-950/75 backdrop-blur-md border border-sky-300/30 text-[11px] sm:text-xs text-sky-100 font-medium shadow-lg">
+        💧 水面說明
+      </button>
+
+      <!-- Power Helper (Bottom inside canvas while choosing power) -->
+      <div id="chargeBarWrap" class="hidden pointer-events-none absolute bottom-14 left-1/2 -translate-x-1/2 w-64 max-w-[85%] bg-slate-950/85 border border-amber-300/40 rounded-2xl p-2 shadow-xl">
+        <div class="flex items-center justify-between text-[11px] text-amber-200 font-bold mb-1">
+          <span>力道選擇（再點一下拋出）</span>
+          <span id="chargePercent">50%</span>
+        </div>
+        <div class="relative h-4 rounded-full bg-slate-800 overflow-hidden border border-white/15">
+          <div id="chargeBarFill" class="h-full w-1/2 bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 rounded-full transition-none"></div>
+          <div id="chargeCursor" class="absolute top-0 bottom-0 w-2 -ml-1 bg-white rounded-full shadow-[0_0_8px_#fff]"></div>
+        </div>
+      </div>
+
+      <!-- Mini-Game Overlay (Cursor Zone Challenge) -->
+      <div id="miniGameOverlay" class="hidden absolute inset-0 bg-slate-950/50 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 z-20">
+        <div class="w-full max-w-md glass-panel rounded-3xl p-5 border-2 border-amber-400/60 shadow-2xl animate-pop">
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-2">
+              <span class="text-2xl animate-bounce">❗</span>
+              <div>
+                <h3 class="text-base sm:text-lg font-black text-amber-300">魚兒上鉤了！</h3>
+                <p id="miniGameSub" class="text-xs text-slate-300">在游標進入金色區間時點擊「拉竿」！</p>
+              </div>
+            </div>
+            <div id="miniGameHits" class="px-2.5 py-1 rounded-full bg-sky-500/20 border border-sky-400/40 text-xs font-bold text-sky-200">
+              0 / 1
+            </div>
+          </div>
+
+          <!-- Active mini-game buffs -->
+          <div id="miniGameBuffs" class="flex flex-wrap gap-1.5 mb-3 text-[11px]"></div>
+
+          <!-- The Bar -->
+          <div class="relative w-full h-12 rounded-2xl bg-slate-900 border-2 border-slate-600 overflow-hidden shadow-inner mb-4">
+            <!-- Target Zone -->
+            <div id="targetZone" class="absolute top-0 bottom-0 bg-gradient-to-r from-amber-500/40 via-yellow-300/70 to-amber-500/40 border-x-2 border-yellow-200 shadow-[0_0_15px_rgba(253,224,71,0.5)]"></div>
+            <!-- Perfect Center Line -->
+            <div id="perfectLine" class="absolute top-0 bottom-0 w-1 bg-white/80"></div>
+            <!-- Moving Cursor -->
+            <div id="movingCursor" class="absolute top-0 bottom-0 w-3 -ml-1.5 bg-gradient-to-b from-rose-300 via-rose-500 to-rose-700 rounded-full shadow-[0_0_12px_rgba(244,63,94,0.95)] border border-white"></div>
+          </div>
+
+          <!-- Strike Button -->
+          <button id="strikeBtn" onmousedown="attemptStrike(event)" ontouchstart="attemptStrike(event)" class="btn-game w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-white font-black text-lg tracking-wider shadow-lg shadow-orange-500/40 border border-amber-200/50">
+            ⚡ 立即拉竿！(空白鍵)
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Quick Action inside Canvas Frame -->
+      <div id="reelBackWrap" class="hidden absolute bottom-3 right-3 z-10">
+        <button onclick="cancelCast()" class="btn-game px-3 py-1.5 rounded-xl bg-slate-900/85 border border-rose-400/50 text-rose-200 text-xs font-bold shadow-lg">
+          ↩ 收竿重拋
+        </button>
+      </div>
+    </section>
+
+    <!-- Bottom Controls & Info Row -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <!-- Current Combination Hint Card -->
+      <div class="glass-panel rounded-2xl p-3 flex flex-col justify-between gap-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-sky-300 uppercase tracking-wider">目前配裝組合</span>
+          <span id="comboTag" class="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 text-[11px] font-bold">Lv.1 竿 + Lv.1 餌</span>
+        </div>
+        <p id="comboHintText" class="text-xs text-slate-300 leading-relaxed">
+          目前配裝適合新手練習。試著去商城升級或交錯搭配（例如 Lv.2 竿 + Lv.1 餌），能釣到更多隱藏物種！
+        </p>
+      </div>
+
+      <!-- Manual Cast Controls (Accessible fallback for desktop/mobile) -->
+      <div class="glass-panel rounded-2xl p-3 flex flex-col justify-center gap-2">
+        <div class="flex items-center justify-between text-xs text-slate-300">
+          <span class="font-bold text-emerald-300">兩段式拋竿</span>
+          <span>支援點擊 / 空白鍵</span>
+        </div>
+        <div class="text-xs text-slate-300 leading-relaxed">
+          ① 點擊水面讓方向線左右擺動，再點一下 <strong class="text-white">鎖定方向</strong>；② 觀察水面上移動的預估落點，再點一下 <strong class="text-amber-300">決定力道拋出</strong>！
+        </div>
+      </div>
+
+      <!-- Recent Catch Summary -->
+      <div class="glass-panel rounded-2xl p-3 flex flex-col justify-between gap-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-amber-300">最近漁獲</span>
+          <span id="totalCatchCount" class="text-[11px] text-slate-400">總計起魚：0</span>
+        </div>
+        <div id="recentCatchList" class="text-xs text-slate-300 flex items-center gap-2 min-h-[38px]">
+          <span class="text-slate-500">尚未有漁獲，快拋出第一竿吧！</span>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Catch Result Modal -->
+  <div id="resultModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="resultCard" class="w-full max-w-sm glass-panel rounded-3xl p-5 border-2 border-sky-400/40 shadow-2xl animate-pop text-center">
+      <!-- Dynamic Content -->
+    </div>
+  </div>
+
+  <!-- Shop Modal -->
+  <div id="shopModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-3xl max-h-[88vh] glass-panel rounded-3xl border border-amber-400/30 shadow-2xl flex flex-col overflow-hidden animate-pop">
+      <div class="px-5 py-3.5 border-b border-white/10 flex items-center justify-between bg-slate-900/70">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">🛒</span>
+          <h2 class="text-lg font-black text-amber-300">漁具商城與特殊道具</h2>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="text-sm font-bold text-amber-200">🪙 <span id="shopGoldDisplay">0</span></span>
+          <button onclick="closeModal('shopModal')" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-white font-bold">✕</button>
+        </div>
+      </div>
+      <!-- Tabs -->
+      <div class="px-4 pt-3 flex gap-2 border-b border-white/10 pb-2 overflow-x-auto">
+        <button onclick="switchShopTab('rods')" id="tabRods" class="shop-tab px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 text-white">🦯 魚竿與修理</button>
+        <button onclick="switchShopTab('baits')" id="tabBaits" class="shop-tab px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 text-slate-300">🪱 魚餌補給</button>
+        <button onclick="switchShopTab('items')" id="tabItems" class="shop-tab px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 text-slate-300">✨ 特殊道具</button>
+      </div>
+      <div id="shopContent" class="p-4 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- Equip Modal -->
+  <div id="equipModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-2xl max-h-[88vh] glass-panel rounded-3xl border border-sky-400/30 shadow-2xl flex flex-col overflow-hidden animate-pop">
+      <div class="px-5 py-3.5 border-b border-white/10 flex items-center justify-between bg-slate-900/70">
+        <h2 class="text-lg font-black text-sky-300">🎒 裝備與魚餌切換</h2>
+        <button onclick="closeModal('equipModal')" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-white font-bold">✕</button>
+      </div>
+      <div id="equipContent" class="p-4 overflow-y-auto flex flex-col gap-4"></div>
+    </div>
+  </div>
+
+  <!-- Pool Modal -->
+  <div id="poolModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-2xl max-h-[88vh] glass-panel rounded-3xl border border-teal-400/30 shadow-2xl flex flex-col overflow-hidden animate-pop">
+      <div class="px-5 py-3.5 border-b border-white/10 flex items-center justify-between bg-slate-900/70">
+        <h2 class="text-lg font-black text-teal-300">🌊 選擇魚池（免費與付費池）</h2>
+        <button onclick="closeModal('poolModal')" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-white font-bold">✕</button>
+      </div>
+      <div id="poolContent" class="p-4 overflow-y-auto grid grid-cols-1 gap-3"></div>
+    </div>
+  </div>
+
+  <!-- Dex Modal (Encyclopedia) -->
+  <div id="dexModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-4xl max-h-[90vh] glass-panel rounded-3xl border border-sky-400/30 shadow-2xl flex flex-col overflow-hidden animate-pop">
+      <div class="px-5 py-3.5 border-b border-white/10 flex items-center justify-between bg-slate-900/70">
+        <div>
+          <h2 class="text-lg font-black text-sky-300">📖 海洋與淡水生物圖鑑</h2>
+          <p id="dexProgressText" class="text-xs text-slate-400">已解鎖 0 / 20 種</p>
+        </div>
+        <button onclick="closeModal('dexModal')" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-white font-bold">✕</button>
+      </div>
+      <!-- Filter bar -->
+      <div class="px-4 py-2.5 border-b border-white/10 flex flex-wrap gap-2">
+        <button onclick="renderDex('all')" class="dex-filter px-3 py-1 rounded-lg text-xs font-bold bg-sky-500 text-white" data-filter="all">全部 (20)</button>
+        <button onclick="renderDex('pool1')" class="dex-filter px-3 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300" data-filter="pool1">社區小魚塘</button>
+        <button onclick="renderDex('pool2')" class="dex-filter px-3 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300" data-filter="pool2">山林秘境湖</button>
+        <button onclick="renderDex('pool3')" class="dex-filter px-3 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300" data-filter="pool3">珊瑚礁海灣</button>
+        <button onclick="renderDex('special')" class="dex-filter px-3 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300" data-filter="special">特定組合限定</button>
+      </div>
+      <div id="dexContent" class="p-4 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- Achievements Modal -->
+  <div id="achieveModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-2xl max-h-[88vh] glass-panel rounded-3xl border border-purple-400/30 shadow-2xl flex flex-col overflow-hidden animate-pop">
+      <div class="px-5 py-3.5 border-b border-white/10 flex items-center justify-between bg-slate-900/70">
+        <h2 class="text-lg font-black text-purple-300">🏆 成就系統</h2>
+        <button onclick="closeModal('achieveModal')" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-white font-bold">✕</button>
+      </div>
+      <div id="achieveContent" class="p-4 overflow-y-auto flex flex-col gap-2.5"></div>
+    </div>
+  </div>
+
+  <!-- Water Guide Modal -->
+  <div id="waterGuideModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-lg glass-panel rounded-3xl border border-sky-400/30 shadow-2xl overflow-hidden animate-pop">
+      <div class="px-5 py-3.5 border-b border-white/10 flex items-center justify-between bg-slate-900/70">
+        <h2 class="text-lg font-black text-sky-300">💧 水面狀態說明</h2>
+        <button onclick="closeModal('waterGuideModal')" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-white font-bold">✕</button>
+      </div>
+      <div class="p-4 space-y-2.5 text-xs sm:text-sm">
+        <div class="p-2.5 rounded-xl bg-slate-800/70 flex items-center gap-3">
+          <span class="text-2xl">〰️</span>
+          <div><div class="font-bold text-sky-200">平靜微瀾</div><div class="text-slate-300 text-xs">基礎魚蝦為主，咬餌穩定、挑戰簡單。</div></div>
+        </div>
+        <div class="p-2.5 rounded-xl bg-slate-800/70 flex items-center gap-3">
+          <span class="text-2xl">🫧</span>
+          <div><div class="font-bold text-cyan-300">密集氣泡群</div><div class="text-slate-300 text-xs">蝦蟹、海星、群游小魚聚集，上鉤速度極快！</div></div>
+        </div>
+        <div class="p-2.5 rounded-xl bg-slate-800/70 flex items-center gap-3">
+          <span class="text-2xl">🌑</span>
+          <div><div class="font-bold text-indigo-300">深色大影</div><div class="text-slate-300 text-xs">中大型魚、海龜、章魚出沒徵兆，賣價高但拉扯難度提升。</div></div>
+        </div>
+        <div class="p-2.5 rounded-xl bg-slate-800/70 flex items-center gap-3">
+          <span class="text-2xl">✨</span>
+          <div><div class="font-bold text-amber-300">閃光水花</div><div class="text-slate-300 text-xs">稀有魚、限定組合魚種極高機率出現！看到千萬別錯過。</div></div>
+        </div>
+        <div class="p-2.5 rounded-xl bg-slate-800/70 flex items-center gap-3">
+          <span class="text-2xl">🍃</span>
+          <div><div class="font-bold text-emerald-300">漂流雜物／水草</div><div class="text-slate-300 text-xs">容易釣到破靴或海草，建議繞開拋竿。</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * 1. GAME DATA DEFINITIONS
+     *************************************************************************/
+
+    const RODS = {
+      1: {
+        id: 1, name: '竹製練習竿', level: 1, price: 0, maxDurability: Infinity, repairCost: 0,
+        zoneBonus: 0, speedMult: 1.0, rareBonus: 0,
+        desc: '耐用度無限，手感輕盈。適合新手與捕捉機警的小魚蝦。'
+      },
+      2: {
+        id: 2, name: '玻璃纖維竿', level: 2, price: 280, maxDurability: 30, repairCost: 60,
+        zoneBonus: 0.06, speedMult: 0.9, rareBonus: 0.12,
+        desc: '耐用度 30。有效區間微幅變寬，可拉起中大型魚與海龜。'
+      },
+      3: {
+        id: 3, name: '碳纖維專業竿', level: 3, price: 780, maxDurability: 50, repairCost: 140,
+        zoneBonus: 0.11, speedMult: 0.82, rareBonus: 0.24,
+        desc: '耐用度 50。抗拉扯力強，解鎖深海巨物與傳說物種！'
+      }
+    };
+
+    const BAITS = {
+      1: {
+        id: 1, name: '麵團', level: 1, price: 0, packSize: Infinity,
+        biteSpeed: 1.0, gradeBonus: 0,
+        desc: '數量無限。最樸實的魚餌，沒想到有些老魚只愛吃這個！'
+      },
+      2: {
+        id: 2, name: '鮮蝦仁', level: 2, price: 70, packSize: 10,
+        biteSpeed: 1.4, gradeBonus: 0.12,
+        desc: '一組 10 個。鮮味十足，大幅吸引蝦蟹、海星與中型魚。'
+      },
+      3: {
+        id: 3, name: '黃金香餌', level: 3, price: 160, packSize: 6,
+        biteSpeed: 1.8, gradeBonus: 0.28,
+        desc: '一組 6 個。特調香氣，專攻高價、稀有與傳說級物種。'
+      }
+    };
+
+    const POOLS = {
+      1: {
+        id: 1, name: '社區小魚塘', tierName: '免費池', entryFee: 0,
+        bgTop: '#0e7490', bgBottom: '#083344', bankColor: '#15803d',
+        desc: '免費入場！水面平靜，常見魚蝦、海星與小海龜偶爾會溜進來。',
+        waterRates: { calm: 0.35, bubble: 0.32, shadow: 0.14, sparkle: 0.08, junk: 0.11 }
+      },
+      2: {
+        id: 2, name: '山林秘境湖', tierName: '進階付費池', entryFee: 80,
+        bgTop: '#0f766e', bgBottom: '#042f2e', bankColor: '#166534',
+        desc: '入場費 80 金幣（解鎖後可隨時進入）。大影與閃光水花增多，藏著老練烏鰡與黃金鱸魚。',
+        waterRates: { calm: 0.22, bubble: 0.24, shadow: 0.28, sparkle: 0.16, junk: 0.10 }
+      },
+      3: {
+        id: 3, name: '珊瑚礁海灣', tierName: '高級付費池', entryFee: 220,
+        bgTop: '#1d4ed8', bgBottom: '#0f172a', bankColor: '#d97706',
+        desc: '入場費 220 金幣。海洋生態豐富，綠蠵龜、章魚、幻影旗魚與龍宮皇帶魚皆棲息於此！',
+        waterRates: { calm: 0.12, bubble: 0.22, shadow: 0.30, sparkle: 0.28, junk: 0.08 }
+      }
+    };
+
+    const SPECIAL_ITEMS = {
+      watch: { id: 'watch', name: '倒轉懷錶', icon: '⏱️', price: 90, desc: '魚掙脫逃跑時，可立即重來一次上鉤判定小遊戲！' },
+      net: { id: 'net', name: '寬幅手撈網', icon: '🥅', price: 55, desc: '單次讓上鉤小遊戲的金色有效區間加大 45%。' },
+      slow: { id: 'slow', name: '鎮靜浮標', icon: '🐢', price: 60, desc: '單次讓游標移動速度減慢 30%，對付敏捷魚神隊友。' },
+      chum: { id: 'chum', name: '強力窩料', icon: '✨', price: 75, desc: '立刻在水面強制刷新 1 個「閃光水花」與「深色大影」。' },
+      glasses: { id: 'glasses', name: '偏光眼鏡', icon: '🕶️', price: 85, desc: '接下來 60 秒內，直接透視水面各熱區的稀有度星等。' },
+      cooler: { id: 'cooler', name: '保鮮冰桶', icon: '🧊', price: 110, desc: '接下來 5 次成功起魚，賣價額外 +25%。' }
+    };
+
+    /**
+     * 20 Diverse Species (including fish, shrimp, crab, starfish, turtles, octopus, junk)
+     * reqRod: exact level required if isExactCombo, else minimum
+     * reqBait: exact level required if isExactCombo, else minimum
+     */
+    const SPECIES = [
+      // Common / Pool 1
+      { id: 'crucian', name: '小鯽魚', icon: '🐟', rarity: 1, pools: [1,2], minRod: 1, minBait: 1, exact: false, basePrice: 18, minW: 0.2, maxW: 1.2, diff: 1, hint: '最常見的小魚，任何裝備皆可釣到。', waterPref: ['calm', 'bubble'] },
+      { id: 'shrimp', name: '晶瑩河蝦', icon: '🦐', rarity: 1, pools: [1,2], minRod: 1, minBait: 1, exact: false, basePrice: 22, minW: 0.05, maxW: 0.35, diff: 1, hint: '喜歡待在密集氣泡群裡。', waterPref: ['bubble'] },
+      { id: 'boot', name: '破舊長靴', icon: '👢', rarity: 1, pools: [1,2,3], minRod: 1, minBait: 1, exact: false, basePrice: 5, minW: 0.8, maxW: 1.8, diff: 1, hint: '出沒：漂流雜物區。釣到純屬倒楣。', waterPref: ['junk'] },
+      { id: 'starfish', name: '陽光海星', icon: '⭐', rarity: 2, pools: [1,3], minRod: 1, minBait: 1, exact: false, basePrice: 45, minW: 0.2, maxW: 0.9, diff: 1, hint: '偶爾漂到淺水或珊瑚礁，氣泡區常見。', waterPref: ['bubble', 'calm'] },
+      { id: 'bluecrab', name: '藍殼小蟹', icon: '🦀', rarity: 2, pools: [1,3], minRod: 1, minBait: 2, exact: false, basePrice: 68, minW: 0.3, maxW: 1.4, diff: 2, hint: '需要鲜味餌料才會夾上來（Lv.2 餌以上）。', waterPref: ['bubble'] },
+      { id: 'baby_turtle', name: '迷你小海龜', icon: '🐢', rarity: 2, pools: [1,2], minRod: 1, minBait: 1, exact: false, basePrice: 85, minW: 0.8, maxW: 2.8, diff: 2, hint: '可愛的小海龜，平靜水面與大影偶爾可見。', waterPref: ['shadow', 'calm'] },
+
+      // EXACT CROSS-COMBINATIONS (Specific Matrix!)
+      { id: 'king_shrimp', name: '貪吃螯蝦王', icon: '🦞', rarity: 3, pools: [1,2], reqRod: 1, reqBait: 2, exact: true, basePrice: 120, minW: 0.6, maxW: 2.2, diff: 2, hint: '出沒：小魚塘/秘境湖｜提示：蝦王只咬鮮餌，但怕大竿水花（需要：Lv.1 竿 + Lv.2 餌）', waterPref: ['bubble', 'sparkle'] },
+      { id: 'koi', name: '機警錦鯉', icon: '🐠', rarity: 3, pools: [1,2], reqRod: 1, reqBait: 3, exact: true, basePrice: 175, minW: 1.5, maxW: 5.5, diff: 3, hint: '出沒：小魚塘/秘境湖｜提示：高級香餌吸引觀賞魚，只有輕盈竹竿騙得到（需要：Lv.1 竿 + Lv.3 餌）', waterPref: ['sparkle', 'calm'] },
+      { id: 'old_carp', name: '老練烏鰡', icon: '🐡', rarity: 3, pools: [2], reqRod: 2, reqBait: 1, exact: true, basePrice: 190, minW: 4.0, maxW: 14.0, diff: 3, hint: '出沒：山林秘境湖｜提示：老魚似乎只愛吃最簡單的餌（需要：Lv.2 竿 + Lv.1 餌）', waterPref: ['shadow'] },
+      { id: 'gold_bass', name: '黃金鱸魚', icon: '🐠', rarity: 4, pools: [2,3], reqRod: 2, reqBait: 3, exact: true, basePrice: 280, minW: 2.5, maxW: 8.5, diff: 4, hint: '出沒：秘境湖/珊瑚礁｜提示：中階竿配頂級香餌的黃金組合（需要：Lv.2 竿 + Lv.3 餌）', waterPref: ['sparkle', 'shadow'] },
+      { id: 'shell_fish', name: '深水龜殼魚', icon: '🐢', rarity: 3, pools: [3], reqRod: 3, reqBait: 1, exact: true, basePrice: 240, minW: 5.0, maxW: 18.0, diff: 3, hint: '出沒：珊瑚礁海灣｜提示：不挑食的底棲巨物，但要碳纖維竿才拖得動（需要：Lv.3 竿 + Lv.1 餌）', waterPref: ['shadow'] },
+      { id: 'red_grouper', name: '巨型紅魽', icon: '🐟', rarity: 4, pools: [3], reqRod: 3, reqBait: 2, exact: true, basePrice: 310, minW: 6.0, maxW: 22.0, diff: 4, hint: '出沒：珊瑚礁海灣｜提示：海釣刷錢主力（需要：Lv.3 竿 + Lv.2 餌）', waterPref: ['shadow', 'sparkle'] },
+
+      // Pool 2 & 3 Regular Higher Tier
+      { id: 'catfish', name: '湖底鬍鬚鯰', icon: '🐋', rarity: 2, pools: [2], minRod: 2, minBait: 1, exact: false, basePrice: 95, minW: 2.5, maxW: 9.0, diff: 2, hint: '秘境湖常見的底部大魚，需要進階竿才拉得動。', waterPref: ['shadow'] },
+      { id: 'puffer', name: '氣鼓鼓河豚', icon: '🐡', rarity: 2, pools: [2,3], minRod: 1, minBait: 2, exact: false, basePrice: 110, minW: 0.8, maxW: 3.2, diff: 2, hint: '遇到驚嚇會膨脹，喜歡鮮蝦仁。', waterPref: ['bubble', 'calm'] },
+      { id: 'octopus', name: '聰明八爪章魚', icon: '🐙', rarity: 3, pools: [3], minRod: 2, minBait: 2, exact: false, basePrice: 195, minW: 2.0, maxW: 7.5, diff: 3, hint: '珊瑚礁高手，常躲在氣泡與大影間。', waterPref: ['shadow', 'bubble'] },
+      { id: 'green_turtle', name: '珊瑚綠蠵龜', icon: '🐢', rarity: 4, pools: [3], minRod: 2, minBait: 2, exact: false, basePrice: 320, minW: 15.0, maxW: 55.0, diff: 4, hint: '珍貴的大型海龜，在珊瑚礁海灣深色大影出沒。', waterPref: ['shadow', 'sparkle'] },
+      { id: 'pink_star', name: '皇冠粉海星', icon: '🌟', rarity: 3, pools: [3], minRod: 2, minBait: 3, exact: false, basePrice: 230, minW: 0.5, maxW: 1.8, diff: 3, hint: '閃閃發光的罕見海星，偏好黃金香餌。', waterPref: ['sparkle'] },
+      { id: 'squid', name: '螢光大透抽', icon: '🦑', rarity: 3, pools: [3], minRod: 2, minBait: 2, exact: false, basePrice: 185, minW: 1.2, maxW: 4.8, diff: 3, hint: '速度敏捷，游標判定較快。', waterPref: ['bubble', 'sparkle'] },
+
+      // Legendary
+      { id: 'marlin', name: '幻影旗魚', icon: '🦈', rarity: 5, pools: [3], reqRod: 3, reqBait: 3, exact: true, basePrice: 520, minW: 25.0, maxW: 90.0, diff: 5, hint: '出沒：珊瑚礁海灣｜提示：海上王者，必須頂級組合（需要：Lv.3 竿 + Lv.3 餌）', waterPref: ['sparkle'] },
+      { id: 'oarfish', name: '龍宮皇帶魚', icon: '🐉', rarity: 5, pools: [3], reqRod: 3, reqBait: 3, exact: true, basePrice: 750, minW: 40.0, maxW: 130.0, diff: 5, hint: '出沒：珊瑚礁海灣｜提示：傳說級深海神獸（需要：Lv.3 竿 + Lv.3 餌）', waterPref: ['sparkle'] }
+    ];
+
+    const ACHIEVEMENTS = [
+      { id: 'first_catch', name: '新手上路', desc: '成功釣起第 1 隻生物', reward: 50, check: s => s.totalCatch >= 1 },
+      { id: 'catch_10', name: '小有名氣', desc: '累計起魚達 10 次', reward: 120, check: s => s.totalCatch >= 10 },
+      { id: 'dex_5', name: '入門收藏家', desc: '解鎖 5 種圖鑑生物', reward: 100, check: s => Object.keys(s.dex).length >= 5 },
+      { id: 'dex_12', name: '海洋探險家', desc: '解鎖 12 種圖鑑生物', reward: 300, check: s => Object.keys(s.dex).length >= 12 },
+      { id: 'dex_20', name: '百魚圖鑑大師', desc: '解鎖全部 20 種圖鑑！', reward: 1000, check: s => Object.keys(s.dex).length >= 20 },
+      { id: 'grade_s', name: '完美手感', desc: '釣到第 1 隻 S 級品質的漁獲', reward: 180, check: s => s.hasSGrade },
+      { id: 'turtle_lover', name: '海龜守護者', desc: '成功釣起過任意一種海龜', reward: 150, check: s => s.dex['baby_turtle'] || s.dex['green_turtle'] || s.dex['shell_fish'] },
+      { id: 'combo_master', name: '配裝達人', desc: '釣起任意一種「特定交錯組合」限定魚', reward: 220, check: s => s.caughtExact },
+      { id: 'rich_1000', name: '漁業大亨', desc: '累計賺取超過 1,000 金幣', reward: 250, check: s => s.totalEarned >= 1000 },
+      { id: 'all_pools', name: '暢遊四海', desc: '解鎖所有 3 個魚池', reward: 350, check: s => s.unlockedPools.length >= 3 }
+    ];
+
+    /*************************************************************************
+     * 2. STATE & PERSISTENCE
+     *************************************************************************/
+
+    const DEFAULT_STATE = {
+      gold: 150,
+      totalEarned: 0,
+      totalCatch: 0,
+      currentPool: 1,
+      unlockedPools: [1],
+      currentRod: 1,
+      ownedRods: { 1: Infinity }, // rodId: durability
+      currentBait: 1,
+      baits: { 1: Infinity, 2: 0, 3: 0 },
+      items: { watch: 1, net: 1, slow: 0, chum: 1, glasses: 0, cooler: 0 }, // Give starter gifts
+      activeQuick: { net: false, slow: false },
+      glassesEndTime: 0,
+      coolerCharges: 0,
+      dex: {}, // speciesId: { count, maxW, bestGrade }
+      achievements: {}, // achId: true
+      hasSGrade: false,
+      caughtExact: false,
+      recentCatches: []
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem('bobber_story_save_v1');
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        const parsed = JSON.parse(raw);
+        return {
+          ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
+          ...parsed,
+          ownedRods: { ...DEFAULT_STATE.ownedRods, ...(parsed.ownedRods || {}) },
+          baits: { ...DEFAULT_STATE.baits, ...(parsed.baits || {}) },
+          items: { ...DEFAULT_STATE.items, ...(parsed.items || {}) },
+          dex: parsed.dex || {},
+          achievements: parsed.achievements || {},
+          activeQuick: { net: false, slow: false }
+        };
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+    }
+
+    function saveState() {
+      try {
+        // Infinity doesn't serialize well in JSON, handle cleanly
+        const clone = JSON.parse(JSON.stringify(state));
+        clone.ownedRods[1] = -1;
+        clone.baits[1] = -1;
+        localStorage.setItem('bobber_story_save_v1', JSON.stringify(clone));
+      } catch (e) {}
+    }
+
+    // Restore -1 back to Infinity on load
+    if (state.ownedRods[1] === -1 || state.ownedRods[1] === null) state.ownedRods[1] = Infinity;
+    if (state.baits[1] === -1 || state.baits[1] === null) state.baits[1] = Infinity;
+
+    /*************************************************************************
+     * 3. CANVAS & GAME LOOP ENGINE
+     *************************************************************************/
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let cw = 800;
+    let ch = 450;
+
+    // Fishing workflow phases: 'idle' | 'aim_dir' | 'aim_power' | 'flying' | 'waiting' | 'minigame' | 'result'
+    let phase = 'idle';
+    let rodOrigin = { x: 400, y: 390 };
+    let aimTarget = { x: 400, y: 180 };
+    let castPower = 0.5;
+    let castAngle = -Math.PI / 2;
+    let dirSwing = 1;
+    let powerSwing = 1;
+    const minAngle = -Math.PI * 0.86;
+    const maxAngle = -Math.PI * 0.14;
+    let maxCastDist = 360;
+    const minCastDist = 85;
+
+    let bobber = { x: 400, y: 390, startX: 400, startY: 390, targetX: 400, targetY: 180, progress: 0 };
+    let biteTimer = 0;
+    let biteSpotType = 'calm';
+    let ripples = [];
+    let waterSpots = [];
+    let currentFish = null;
+
+    // Mini-game state
+    let mg = {
+      cursorPos: 0, // 0..1
+      dir: 1,
+      speed: 0.7,
+      zoneStart: 0.35,
+      zoneWidth: 0.25,
+      hitsNeeded: 1,
+      hitsDone: 0,
+      lastTime: 0,
+      usedNet: false,
+      usedSlow: false
+    };
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cw = rect.width;
+      ch = rect.height;
+      canvas.width = cw * dpr;
+      canvas.height = ch * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      rodOrigin.x = cw / 2;
+      rodOrigin.y = ch - 28;
+      maxCastDist = Math.max(200, Math.min(cw * 0.48, ch - 82));
+      if (waterSpots.length === 0) spawnInitialSpots();
+    }
+
+    function spawnSpot(forcedType = null) {
+      const pool = POOLS[state.currentPool];
+      let type = forcedType;
+      if (!type) {
+        const r = Math.random();
+        let acc = 0;
+        for (const [k, v] of Object.entries(pool.waterRates)) {
+          acc += v;
+          if (r <= acc) { type = k; break; }
+        }
+        if (!type) type = 'calm';
+      }
+      const marginX = 56;
+      const topY = 58;
+      const botY = ch - 95;
+      const x = marginX + Math.random() * Math.max(80, cw - marginX * 2);
+      const y = topY + Math.random() * Math.max(60, botY - topY);
+      const radius = type === 'shadow' ? 42 : type === 'sparkle' ? 38 : type === 'bubble' ? 36 : 34;
+      waterSpots.push({
+        type, x, y, radius,
+        life: 16 + Math.random() * 14,
+        maxLife: 30,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+
+    function spawnInitialSpots() {
+      waterSpots = [];
+      for (let i = 0; i < 6; i++) spawnSpot();
+    }
+
+    function addRipple(x, y, maxR = 45, color = 'rgba(255,255,255,0.6)') {
+      ripples.push({ x, y, r: 4, maxR, alpha: 0.9, color });
+    }
+
+    // Pointer Events (unified mouse + touch)
+    function getPointerPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: clientX - rect.left, y: clientY - rect.top };
+    }
+
+    // Two-stage cast control (Click / Touch / Space)
+    function handleCastInput(e) {
+      if (e) e.preventDefault();
+      if (phase === 'idle') {
+        // Check durability / bait safety before starting aim
+        if (state.currentRod !== 1 && state.ownedRods[state.currentRod] <= 0) {
+          showToast('目前魚竿已損壞，請前往商城修理或切換竹製練習竿！', 'rose');
+          return;
+        }
+        if (state.currentBait !== 1 && state.baits[state.currentBait] <= 0) {
+          showToast('目前魚餌已用完，自動切換回無限「麵團」！', 'amber');
+          state.currentBait = 1;
+          updateHUD();
+        }
+        phase = 'aim_dir';
+        castAngle = -Math.PI / 2;
+        dirSwing = Math.random() < 0.5 ? 1 : -1;
+        document.getElementById('phaseHint').textContent = '🧭 步驟 1/2：點擊水面鎖定「拋竿方向」！';
+      } else if (phase === 'aim_dir') {
+        phase = 'aim_power';
+        castPower = 0.1;
+        powerSwing = 1;
+        document.getElementById('chargeBarWrap').classList.remove('hidden');
+        document.getElementById('phaseHint').textContent = '💪 步驟 2/2：對準水波，點擊決定「力道」拋出！';
+      } else if (phase === 'aim_power') {
+        document.getElementById('chargeBarWrap').classList.add('hidden');
+        updateAimTargetFromAnglePower();
+        startCast();
+      }
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      handleCastInput(e);
+    });
+
+    function updateAimTargetFromAnglePower() {
+      const dist = minCastDist + castPower * (maxCastDist - minCastDist);
+      const rawX = rodOrigin.x + Math.cos(castAngle) * dist;
+      const rawY = rodOrigin.y + Math.sin(castAngle) * dist;
+      aimTarget.x = Math.max(26, Math.min(cw - 26, rawX));
+      aimTarget.y = Math.max(42, Math.min(ch - 72, rawY));
+    }
+
+    function startCast() {
+      phase = 'flying';
+      bobber.startX = rodOrigin.x;
+      bobber.startY = rodOrigin.y;
+      bobber.targetX = aimTarget.x;
+      bobber.targetY = aimTarget.y;
+      bobber.progress = 0;
+      document.getElementById('phaseHint').textContent = '浮標飛行中...';
+    }
+
+    function cancelCast() {
+      if (phase === 'waiting' || phase === 'flying' || phase === 'aim_dir' || phase === 'aim_power') {
+        phase = 'idle';
+        document.getElementById('chargeBarWrap').classList.add('hidden');
+        document.getElementById('reelBackWrap').classList.add('hidden');
+        document.getElementById('spotInfoPill').classList.add('hidden');
+        document.getElementById('phaseHint').textContent = '🎯 點擊水面（或空白鍵）開始鎖定拋竿方向！';
+      }
+    }
+
+    function onBobberLand() {
+      addRipple(bobber.x, bobber.y, 48, 'rgba(255,255,255,0.85)');
+      phase = 'waiting';
+      document.getElementById('reelBackWrap').classList.remove('hidden');
+
+      // Detect nearest water spot
+      let hitSpot = null;
+      let bestDist = Infinity;
+      for (const s of waterSpots) {
+        const d = Math.hypot(bobber.x - s.x, bobber.y - s.y);
+        if (d <= s.radius + 22 && d < bestDist) {
+          bestDist = d;
+          hitSpot = s;
+        }
+      }
+      biteSpotType = hitSpot ? hitSpot.type : 'calm';
+
+      const spotNames = {
+        calm: '平靜微瀾', bubble: '密集氣泡群', shadow: '深色大影', sparkle: '閃光水花', junk: '漂流雜物'
+      };
+      const pill = document.getElementById('spotInfoPill');
+      pill.textContent = `落點狀態：${spotNames[biteSpotType]}`;
+      pill.classList.remove('hidden');
+
+      const baitObj = BAITS[state.currentBait];
+      const baseWait = biteSpotType === 'bubble' ? 1.8 : biteSpotType === 'sparkle' ? 2.4 : biteSpotType === 'shadow' ? 2.8 : 2.6;
+      biteTimer = Math.max(0.8, (baseWait + Math.random() * 1.4) / baitObj.biteSpeed);
+      document.getElementById('phaseHint').textContent = '⏳ 等待魚兒咬餌...';
+    }
+
+    /*************************************************************************
+     * 4. FISH SELECTION & MINI-GAME LOGIC
+     *************************************************************************/
+
+    function pickFish(spotType) {
+      const poolId = state.currentPool;
+      const rodLv = state.currentRod;
+      const baitLv = state.currentBait;
+
+      // Filter eligible species
+      const candidates = SPECIES.filter(sp => {
+        if (!sp.pools.includes(poolId)) return false;
+        if (sp.exact) {
+          return rodLv === sp.reqRod && baitLv === sp.reqBait;
+        } else {
+          return rodLv >= sp.minRod && baitLv >= sp.minBait;
+        }
+      });
+
+      if (candidates.length === 0) return SPECIES[0];
+
+      // Build weights based on spotType, exact combo bonus, rod rareBonus
+      const weighted = [];
+      const rareBonus = RODS[rodLv].rareBonus;
+      for (const sp of candidates) {
+        let w = 10;
+        if (sp.exact) w *= 2.8; // Reward player for discovering exact cross-combos!
+        if (sp.waterPref.includes(spotType)) w *= 3.0;
+        if (spotType === 'sparkle' && sp.rarity >= 3) w *= 2.6;
+        if (spotType === 'shadow' && sp.rarity >= 2 && sp.minW >= 1) w *= 2.0;
+        if (spotType === 'junk' && sp.id === 'boot') w *= 6.0;
+        if (sp.rarity >= 3) w *= (1 + rareBonus);
+        weighted.push({ sp, w });
+      }
+
+      const totalW = weighted.reduce((sum, item) => sum + item.w, 0);
+      let r = Math.random() * totalW;
+      for (const item of weighted) {
+        r -= item.w;
+        if (r <= 0) return item.sp;
+      }
+      return candidates[0];
+    }
+
+    function startMiniGame(fish, isRetry = false) {
+      currentFish = fish;
+      phase = 'minigame';
+      document.getElementById('reelBackWrap').classList.add('hidden');
+      document.getElementById('miniGameOverlay').classList.remove('hidden');
+
+      const rod = RODS[state.currentRod];
+      if (!isRetry) {
+        mg.usedNet = state.activeQuick.net && state.items.net > 0;
+        mg.usedSlow = state.activeQuick.slow && state.items.slow > 0;
+        if (mg.usedNet) {
+          state.items.net--;
+          state.activeQuick.net = false;
+        }
+        if (mg.usedSlow) {
+          state.items.slow--;
+          state.activeQuick.slow = false;
+        }
+        updateHUD();
+      }
+
+      // Compute difficulty parameters
+      const baseZone = [0.34, 0.28, 0.22, 0.17, 0.13][Math.min(4, fish.diff - 1)];
+      let zw = baseZone + rod.zoneBonus;
+      if (mg.usedNet) zw *= 1.45;
+      mg.zoneWidth = Math.min(0.68, zw);
+      mg.zoneStart = 0.1 + Math.random() * Math.max(0.05, 0.8 - mg.zoneWidth);
+
+      const baseSpeed = [0.68, 0.88, 1.12, 1.38, 1.65][Math.min(4, fish.diff - 1)];
+      let spd = baseSpeed * rod.speedMult;
+      if (mg.usedSlow) spd *= 0.7;
+      mg.speed = spd;
+
+      mg.hitsNeeded = fish.diff >= 5 ? 3 : fish.diff >= 3 ? 2 : 1;
+      mg.hitsDone = 0;
+      mg.cursorPos = Math.random() * 0.2;
+      mg.dir = 1;
+      mg.lastTime = performance.now();
+
+      // Update mini-game UI
+      const buffsEl = document.getElementById('miniGameBuffs');
+      buffsEl.innerHTML = '';
+      if (mg.usedNet) buffsEl.innerHTML += `<span class="px-2 py-0.5 rounded-full bg-sky-500/25 border border-sky-400/50 text-sky-200">🥅 手撈網生效 (+45% 區間)</span>`;
+      if (mg.usedSlow) buffsEl.innerHTML += `<span class="px-2 py-0.5 rounded-full bg-emerald-500/25 border border-emerald-400/50 text-emerald-200">🐢 鎮靜浮標生效 (-30% 速度)</span>`;
+      if (isRetry) buffsEl.innerHTML += `<span class="px-2 py-0.5 rounded-full bg-amber-500/25 border border-amber-400/50 text-amber-200">⏱️ 倒轉懷錶重試中</span>`;
+
+      document.getElementById('miniGameSub').textContent = `目標難度 ★${fish.diff}｜在游標進入金色區間時點擊「拉竿」！`;
+      applyZoneUI();
+    }
+
+    function applyZoneUI() {
+      const tz = document.getElementById('targetZone');
+      tz.style.left = (mg.zoneStart * 100) + '%';
+      tz.style.width = (mg.zoneWidth * 100) + '%';
+      document.getElementById('perfectLine').style.left = ((mg.zoneStart + mg.zoneWidth / 2) * 100) + '%';
+      document.getElementById('miniGameHits').textContent = `${mg.hitsDone} / ${mg.hitsNeeded}`;
+    }
+
+    function attemptStrike(e) {
+      if (e) e.preventDefault();
+      if (phase !== 'minigame') return;
+
+      const inZone = mg.cursorPos >= mg.zoneStart && mg.cursorPos <= (mg.zoneStart + mg.zoneWidth);
+      if (inZone) {
+        mg.hitsDone++;
+        addRipple(bobber.x, bobber.y, 60, 'rgba(253,224,71,0.9)');
+        if (mg.hitsDone >= mg.hitsNeeded) {
+          finishCatch(true);
+        } else {
+          // Shift zone for next hit
+          mg.zoneStart = 0.08 + Math.random() * Math.max(0.05, 0.84 - mg.zoneWidth);
+          mg.dir *= -1;
+          mg.speed *= 1.08;
+          applyZoneUI();
+          showToast(`命中！還差 ${mg.hitsNeeded - mg.hitsDone} 次拉竿！`, 'emerald');
+        }
+      } else {
+        finishCatch(false);
+      }
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        if (phase === 'minigame') {
+          attemptStrike(e);
+        } else if (phase === 'idle' || phase === 'aim_dir' || phase === 'aim_power') {
+          handleCastInput(e);
+        }
+      }
+    });
+
+    function finishCatch(success) {
+      document.getElementById('miniGameOverlay').classList.add('hidden');
+      phase = 'result';
+
+      // Consume bait on bite completion
+      if (state.currentBait !== 1 && state.baits[state.currentBait] > 0) {
+        state.baits[state.currentBait]--;
+      }
+
+      if (success) {
+        // Consume durability on success
+        if (state.currentRod !== 1 && state.ownedRods[state.currentRod] > 0) {
+          state.ownedRods[state.currentRod]--;
+        }
+
+        const sp = currentFish;
+        const weight = +(sp.minW + Math.random() * (sp.maxW - sp.minW)).toFixed(2);
+        const wRatio = (weight - sp.minW) / Math.max(0.01, (sp.maxW - sp.minW));
+        const baitBonus = BAITS[state.currentBait].gradeBonus;
+        const score = wRatio * 0.7 + Math.random() * 0.3 + baitBonus;
+
+        let grade = 'D', gMult = 0.85, gColor = 'text-slate-300';
+        if (score >= 0.92) { grade = 'S'; gMult = 2.1; gColor = 'text-amber-300'; state.hasSGrade = true; }
+        else if (score >= 0.74) { grade = 'A'; gMult = 1.6; gColor = 'text-purple-300'; }
+        else if (score >= 0.52) { grade = 'B'; gMult = 1.25; gColor = 'text-sky-300'; }
+        else if (score >= 0.30) { grade = 'C'; gMult = 1.0; gColor = 'text-emerald-300'; }
+
+        let price = Math.round(sp.basePrice * gMult * (0.85 + wRatio * 0.45));
+        let coolerApplied = false;
+        if (state.coolerCharges > 0) {
+          price = Math.round(price * 1.25);
+          state.coolerCharges--;
+          coolerApplied = true;
+        }
+
+        // Update stats & dex
+        state.gold += price;
+        state.totalEarned += price;
+        state.totalCatch++;
+        if (sp.exact) state.caughtExact = true;
+
+        const isNew = !state.dex[sp.id];
+        const prev = state.dex[sp.id] || { count: 0, maxW: 0, bestGrade: 'D' };
+        const isRecord = weight > prev.maxW && !isNew;
+        const gradeOrder = { D: 1, C: 2, B: 3, A: 4, S: 5 };
+        state.dex[sp.id] = {
+          count: prev.count + 1,
+          maxW: Math.max(prev.maxW, weight),
+          bestGrade: gradeOrder[grade] >= gradeOrder[prev.bestGrade] ? grade : prev.bestGrade
+        };
+
+        state.recentCatches.unshift({ icon: sp.icon, name: sp.name, grade, price });
+        if (state.recentCatches.length > 3) state.recentCatches.pop();
+
+        // Check auto-switch if broken or out of bait
+        if (state.currentBait !== 1 && state.baits[state.currentBait] <= 0) {
+          state.currentBait = 1;
+          showToast('高級魚餌已用完，已自動切換回「麵團」。', 'amber');
+        }
+        if (state.currentRod !== 1 && state.ownedRods[state.currentRod] <= 0) {
+          state.currentRod = 1;
+          showToast('魚竿耐用度歸零，已自動切換回「竹製練習竿」！', 'rose');
+        }
+
+        checkAchievements();
+        saveState();
+        updateHUD();
+
+        const card = document.getElementById('resultCard');
+        card.innerHTML = `
+          <div class="text-6xl mb-2 drop-shadow-lg">${sp.icon}</div>
+          <div class="flex items-center justify-center gap-2 mb-1">
+            ${isNew ? '<span class="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black">NEW 新圖鑑!</span>' : ''}
+            ${isRecord ? '<span class="px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-black">破紀錄!</span>' : ''}
+            ${sp.exact ? '<span class="px-2 py-0.5 rounded-full bg-indigo-500 text-white text-[10px] font-black">限定組合</span>' : ''}
+          </div>
+          <h3 class="text-2xl font-black text-white">${sp.name}</h3>
+          <div class="text-xs text-amber-300 tracking-widest my-1">${'★'.repeat(sp.rarity)}</div>
+          <div class="grid grid-cols-2 gap-2 my-4 bg-slate-900/70 rounded-2xl p-3 text-xs border border-white/10">
+            <div>
+              <div class="text-slate-400">重量</div>
+              <div class="text-base font-bold text-white">${weight} kg</div>
+            </div>
+            <div>
+              <div class="text-slate-400">品質等級</div>
+              <div class="text-base font-black ${gColor}">${grade} 級</div>
+            </div>
+          </div>
+          <div class="text-lg font-black text-amber-300 mb-4">
+            售出獲得 🪙 +${price} ${coolerApplied ? '<span class="text-xs text-cyan-300 font-normal">(保鮮桶 +25%)</span>' : ''}
+          </div>
+          <button onclick="closeResult()" class="btn-game w-full py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-teal-500 text-white font-black text-base shadow-lg">
+            太棒了！繼續釣魚
+          </button>
+        `;
+        document.getElementById('resultModal').classList.remove('hidden');
+
+      } else {
+        saveState();
+        updateHUD();
+        const canWatch = state.items.watch > 0;
+        const card = document.getElementById('resultCard');
+        card.innerHTML = `
+          <div class="text-5xl mb-2">💨</div>
+          <h3 class="text-xl font-black text-rose-300 mb-1">魚兒掙脫逃走了！</h3>
+          <p class="text-xs text-slate-300 mb-4">剛剛好像是 <strong class="text-white">${currentFish.icon} ${currentFish.name}</strong>，差一點點就釣上來了！</p>
+          <div class="flex flex-col gap-2">
+            ${canWatch ? `
+              <button onclick="useWatchRetry()" class="btn-game w-full py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-black text-sm shadow-lg">
+                ⏱️ 使用「倒轉懷錶」重新挑戰 (剩餘 ${state.items.watch})
+              </button>
+            ` : `
+              <div class="text-[11px] text-slate-400 bg-slate-900/70 rounded-xl p-2">提示：商城有販售「⏱️ 倒轉懷錶」，可以在魚逃走時立刻挽回重試！</div>
+            `}
+            <button onclick="closeResult()" class="btn-game w-full py-2.5 rounded-2xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm">
+              沒關係，繼續釣魚
+            </button>
+          </div>
+        `;
+        document.getElementById('resultModal').classList.remove('hidden');
+      }
+    }
+
+    function useWatchRetry() {
+      if (state.items.watch <= 0) return;
+      state.items.watch--;
+      document.getElementById('resultModal').classList.add('hidden');
+      updateHUD();
+      saveState();
+      startMiniGame(currentFish, true);
+    }
+
+    function closeResult() {
+      document.getElementById('resultModal').classList.add('hidden');
+      phase = 'idle';
+      document.getElementById('spotInfoPill').classList.add('hidden');
+      document.getElementById('phaseHint').textContent = '🎯 點擊水面（或空白鍵）開始鎖定拋竿方向！';
+    }
+
+    /*************************************************************************
+     * 5. MAIN ANIMATION LOOP
+     *************************************************************************/
+
+    let lastFrameTime = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      update(dt, now);
+      render(now);
+      requestAnimationFrame(loop);
+    }
+
+    function update(dt, now) {
+      // Spawn / age water spots
+      for (let i = waterSpots.length - 1; i >= 0; i--) {
+        waterSpots[i].life -= dt;
+        if (waterSpots[i].life <= 0) waterSpots.splice(i, 1);
+      }
+      if (waterSpots.length < 6 && Math.random() < dt * 0.9) spawnSpot();
+
+      // Update ripples
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const r = ripples[i];
+        r.r += 38 * dt;
+        r.alpha -= 0.75 * dt;
+        if (r.alpha <= 0 || r.r >= r.maxR) ripples.splice(i, 1);
+      }
+
+      // Stage 1: Swing cast direction left/right
+      if (phase === 'aim_dir') {
+        castAngle += dirSwing * 1.45 * dt;
+        if (castAngle >= maxAngle) { castAngle = maxAngle; dirSwing = -1; }
+        if (castAngle <= minAngle) { castAngle = minAngle; dirSwing = 1; }
+      }
+
+      // Stage 2: Move cast power up/down
+      if (phase === 'aim_power') {
+        castPower += powerSwing * 1.15 * dt;
+        if (castPower >= 1) { castPower = 1; powerSwing = -1; }
+        if (castPower <= 0.05) { castPower = 0.05; powerSwing = 1; }
+        updateAimTargetFromAnglePower();
+        const pct = Math.round(castPower * 100);
+        document.getElementById('chargeBarFill').style.width = pct + '%';
+        document.getElementById('chargeCursor').style.left = pct + '%';
+        document.getElementById('chargePercent').textContent = pct + '%';
+      }
+
+      // Bobber flying
+      if (phase === 'flying') {
+        bobber.progress += dt * 2.2;
+        if (bobber.progress >= 1) {
+          bobber.progress = 1;
+          bobber.x = bobber.targetX;
+          bobber.y = bobber.targetY;
+          onBobberLand();
+        } else {
+          const t = bobber.progress;
+          bobber.x = bobber.startX + (bobber.targetX - bobber.startX) * t;
+          bobber.y = bobber.startY + (bobber.targetY - bobber.startY) * t - Math.sin(t * Math.PI) * 90;
+        }
+      }
+
+      // Waiting for bite
+      if (phase === 'waiting') {
+        biteTimer -= dt;
+        if (Math.random() < dt * 1.6) {
+          addRipple(bobber.x, bobber.y, 26, 'rgba(255,255,255,0.45)');
+        }
+        if (biteTimer <= 0) {
+          const fish = pickFish(biteSpotType);
+          addRipple(bobber.x, bobber.y, 70, 'rgba(251,191,36,0.9)');
+          startMiniGame(fish, false);
+        }
+      }
+
+      // Mini-game cursor movement
+      if (phase === 'minigame') {
+        mg.cursorPos += mg.dir * mg.speed * dt;
+        if (mg.cursorPos >= 1) { mg.cursorPos = 1; mg.dir = -1; }
+        if (mg.cursorPos <= 0) { mg.cursorPos = 0; mg.dir = 1; }
+        document.getElementById('movingCursor').style.left = (mg.cursorPos * 100) + '%';
+      }
+
+      // Refresh buff banner if glasses active
+      if (state.glassesEndTime > 0 && now % 500 < 20) {
+        updateBuffBanner();
+      }
+    }
+
+    function render(now) {
+      const pool = POOLS[state.currentPool];
+      // Water Gradient
+      const grad = ctx.createLinearGradient(0, 0, 0, ch);
+      grad.addColorStop(0, pool.bgTop);
+      grad.addColorStop(1, pool.bgBottom);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, cw, ch);
+
+      // Subtle animated water lines
+      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 8; i++) {
+        const y = ((i * 60) + (now * 0.015)) % (ch - 50);
+        ctx.beginPath();
+        for (let x = 0; x <= cw; x += 40) {
+          const wave = Math.sin(x * 0.02 + now * 0.002 + i) * 4;
+          if (x === 0) ctx.moveTo(x, y + wave);
+          else ctx.lineTo(x, y + wave);
+        }
+        ctx.stroke();
+      }
+
+      // Water spots
+      const glassesOn = Date.now() < state.glassesEndTime;
+      for (const s of waterSpots) {
+        const pulse = Math.sin(now * 0.004 + s.phase);
+        if (s.type === 'calm') {
+          ctx.strokeStyle = 'rgba(186,230,253,0.3)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.ellipse(s.x, s.y, s.radius * 0.7 + pulse * 4, s.radius * 0.4 + pulse * 2, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (s.type === 'bubble') {
+          ctx.fillStyle = 'rgba(165,243,252,0.55)';
+          for (let b = 0; b < 5; b++) {
+            const ang = b * 1.25 + now * 0.0015;
+            const bx = s.x + Math.cos(ang) * (10 + (b % 3) * 8);
+            const by = s.y + Math.sin(ang) * (6 + (b % 2) * 6);
+            ctx.beginPath();
+            ctx.arc(bx, by, 3 + (b % 2) * 2 + pulse * 0.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (s.type === 'shadow') {
+          ctx.fillStyle = 'rgba(2,6,23,0.42)';
+          ctx.beginPath();
+          ctx.ellipse(s.x + Math.sin(now * 0.001 + s.phase) * 8, s.y, s.radius * 0.85, s.radius * 0.42, 0.2, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (s.type === 'sparkle') {
+          ctx.strokeStyle = `rgba(253,224,71,${0.55 + pulse * 0.35})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(s.x, s.y, s.radius * 0.75 + pulse * 5, s.radius * 0.45 + pulse * 3, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(254,240,138,0.9)';
+          ctx.font = '18px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('✨', s.x + pulse * 5, s.y - 6);
+        } else if (s.type === 'junk') {
+          ctx.fillStyle = 'rgba(74,222,128,0.35)';
+          ctx.beginPath();
+          ctx.ellipse(s.x, s.y, 14, 7, 0.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(180,83,9,0.5)';
+          ctx.fillRect(s.x - 10, s.y - 2, 18, 4);
+        }
+
+        // Polarized glasses overlay
+        if (glassesOn) {
+          const labels = { calm: '★1', bubble: '★1-3', shadow: '★2-4', sparkle: '★3-5!', junk: '雜物' };
+          ctx.fillStyle = 'rgba(15,23,42,0.8)';
+          ctx.fillRect(s.x - 24, s.y - 28, 48, 16);
+          ctx.fillStyle = s.type === 'sparkle' ? '#fde047' : '#e0f2fe';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(labels[s.type], s.x, s.y - 16);
+        }
+      }
+
+      // Ripples
+      for (const r of ripples) {
+        ctx.strokeStyle = r.color.replace(/[\d.]+\)$/, r.alpha.toFixed(2) + ')');
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(r.x, r.y, r.r, r.r * 0.55, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Shoreline / Pier
+      ctx.fillStyle = pool.bankColor;
+      ctx.beginPath();
+      ctx.moveTo(0, ch);
+      ctx.lineTo(0, ch - 46);
+      ctx.quadraticCurveTo(cw * 0.5, ch - 68, cw, ch - 46);
+      ctx.lineTo(cw, ch);
+      ctx.closePath();
+      ctx.fill();
+
+      // Wooden Dock
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(cw / 2 - 48, ch - 46, 96, 46);
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(cw / 2 - 52, ch - 48, 104, 8);
+
+      // Stage 1: Direction swinging ray
+      if (phase === 'aim_dir') {
+        const endX = rodOrigin.x + Math.cos(castAngle) * maxCastDist;
+        const endY = rodOrigin.y + Math.sin(castAngle) * maxCastDist;
+        ctx.setLineDash([10, 7]);
+        ctx.strokeStyle = 'rgba(253,224,71,0.9)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(rodOrigin.x, rodOrigin.y);
+        ctx.lineTo(endX, Math.max(40, endY));
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Compass arc hint
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(rodOrigin.x, rodOrigin.y, 78, minAngle, maxAngle);
+        ctx.stroke();
+      }
+
+      // Stage 2: Locked direction + moving landing zone
+      if (phase === 'aim_power') {
+        // Full possible range line
+        const maxX = Math.max(26, Math.min(cw - 26, rodOrigin.x + Math.cos(castAngle) * maxCastDist));
+        const maxY = Math.max(42, Math.min(ch - 72, rodOrigin.y + Math.sin(castAngle) * maxCastDist));
+        const minX = Math.max(26, Math.min(cw - 26, rodOrigin.x + Math.cos(castAngle) * minCastDist));
+        const minY = Math.max(42, Math.min(ch - 72, rodOrigin.y + Math.sin(castAngle) * minCastDist));
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(minX, minY);
+        ctx.lineTo(maxX, maxY);
+        ctx.stroke();
+
+        // Highlighted trajectory to current power target
+        ctx.setLineDash([8, 6]);
+        ctx.strokeStyle = 'rgba(253,224,71,0.9)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(rodOrigin.x, rodOrigin.y);
+        ctx.quadraticCurveTo(
+          (rodOrigin.x + aimTarget.x) / 2,
+          Math.min(rodOrigin.y, aimTarget.y) - 55,
+          aimTarget.x, aimTarget.y
+        );
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Landing zone preview ellipse
+        ctx.fillStyle = 'rgba(253,224,71,0.18)';
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(aimTarget.x, aimTarget.y, 24, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Fishing Rod & Line
+      const rodTipX = rodOrigin.x + Math.sin((aimTarget.x - rodOrigin.x) * 0.002) * 35;
+      const rodTipY = rodOrigin.y - 36;
+      ctx.strokeStyle = state.currentRod === 3 ? '#38bdf8' : state.currentRod === 2 ? '#fbbf24' : '#d97706';
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(rodOrigin.x, rodOrigin.y + 18);
+      ctx.lineTo(rodTipX, rodTipY);
+      ctx.stroke();
+
+      if (phase === 'flying' || phase === 'waiting' || phase === 'minigame') {
+        ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(rodTipX, rodTipY);
+        ctx.lineTo(bobber.x, bobber.y);
+        ctx.stroke();
+
+        // Bobber
+        const bobY = phase === 'waiting' ? bobber.y + Math.sin(now * 0.008) * 3 : bobber.y;
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(bobber.x, bobY, 8, Math.PI, 0);
+        ctx.fill();
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.arc(bobber.x, bobY, 8, 0, Math.PI);
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(bobber.x, bobY, 8, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    /*************************************************************************
+     * 6. SPECIAL ITEMS & SHOP / MODALS UI
+     *************************************************************************/
+
+    function toggleQuickItem(key) {
+      if (state.items[key] <= 0) {
+        showToast(`「${SPECIAL_ITEMS[key].name}」數量不足，請到商城購買！`, 'amber');
+        return;
+      }
+      state.activeQuick[key] = !state.activeQuick[key];
+      updateHUD();
+      showToast(state.activeQuick[key] ? `已預約下次上鉤使用「${SPECIAL_ITEMS[key].name}」` : `已取消預約「${SPECIAL_ITEMS[key].name}」`, 'sky');
+    }
+
+    function useChum() {
+      if (state.items.chum <= 0) {
+        showToast('「強力窩料」數量不足，請到商城購買！', 'amber');
+        return;
+      }
+      state.items.chum--;
+      spawnSpot('sparkle');
+      spawnSpot('shadow');
+      addRipple(cw / 2, ch / 2, 90, 'rgba(253,224,71,0.8)');
+      saveState();
+      updateHUD();
+      showToast('撒出強力窩料！水面出現了新的閃光水花與大影！', 'emerald');
+    }
+
+    function useGlasses() {
+      if (state.items.glasses <= 0) {
+        showToast('「偏光眼鏡」數量不足，請到商城購買！', 'amber');
+        return;
+      }
+      state.items.glasses--;
+      state.glassesEndTime = Date.now() + 60000;
+      saveState();
+      updateHUD();
+      showToast('戴上偏光眼鏡！接下來 60 秒可透視水面稀有度。', 'sky');
+    }
+
+    function useCooler() {
+      if (state.items.cooler <= 0) {
+        showToast('「保鮮冰桶」數量不足，請到商城購買！', 'amber');
+        return;
+      }
+      state.items.cooler--;
+      state.coolerCharges += 5;
+      saveState();
+      updateHUD();
+      showToast('開啟保鮮冰桶！接下來 5 次起魚賣價 +25%。', 'sky');
+    }
+
+    function updateBuffBanner() {
+      const el = document.getElementById('buffBanner');
+      const parts = [];
+      const rem = Math.max(0, Math.ceil((state.glassesEndTime - Date.now()) / 1000));
+      if (rem > 0) parts.push(`<span class="px-2.5 py-1 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-200 font-bold">🕶️ 偏光眼鏡 ${rem}s</span>`);
+      if (state.coolerCharges > 0) parts.push(`<span class="px-2.5 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 font-bold">🧊 保鮮桶剩餘 ${state.coolerCharges} 次 (+25%賣價)</span>`);
+      if (state.activeQuick.net) parts.push(`<span class="px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 font-bold">🥅 手撈網已就緒</span>`);
+      if (state.activeQuick.slow) parts.push(`<span class="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-bold">🐢 鎮靜浮標已就緒</span>`);
+      if (parts.length > 0) {
+        el.innerHTML = parts.join('');
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+      } else {
+        el.classList.add('hidden');
+      }
+    }
+
+    function updateHUD() {
+      document.getElementById('goldDisplay').textContent = state.gold;
+      document.getElementById('shopGoldDisplay').textContent = state.gold;
+      document.getElementById('poolBadge').textContent = POOLS[state.currentPool].name;
+      document.getElementById('dexCountBadge').textContent = `圖鑑 ${Object.keys(state.dex).length}/${SPECIES.length}`;
+
+      const rod = RODS[state.currentRod];
+      const dur = state.ownedRods[state.currentRod];
+      document.getElementById('curRodName').textContent = rod.name;
+      document.getElementById('curRodDur').textContent = dur === Infinity ? '(∞)' : `(${dur}/${rod.maxDurability})`;
+
+      const bait = BAITS[state.currentBait];
+      const bq = state.baits[state.currentBait];
+      document.getElementById('curBaitName').textContent = bait.name;
+      document.getElementById('curBaitQty').textContent = bq === Infinity ? '(∞)' : `(x${bq})`;
+
+      document.getElementById('qtyNet').textContent = state.items.net;
+      document.getElementById('qtySlow').textContent = state.items.slow;
+      document.getElementById('qtyChum').textContent = state.items.chum;
+      document.getElementById('qtyGlasses').textContent = state.items.glasses;
+      document.getElementById('qtyCooler').textContent = state.items.cooler;
+
+      document.getElementById('quickNet').classList.toggle('buff-active', state.activeQuick.net);
+      document.getElementById('quickSlow').classList.toggle('buff-active', state.activeQuick.slow);
+
+      // Combo hint
+      document.getElementById('comboTag').textContent = `Lv.${state.currentRod} 竿 + Lv.${state.currentBait} 餌`;
+      const exactMatches = SPECIES.filter(s => s.exact && s.reqRod === state.currentRod && s.reqBait === state.currentBait);
+      if (exactMatches.length > 0) {
+        const names = exactMatches.map(s => `${s.icon}${s.name}`).join('、');
+        document.getElementById('comboHintText').innerHTML = `✨ <strong class="text-amber-300">目前觸發特定組合！</strong> 可釣起限定目標：<strong>${names}</strong>`;
+      } else {
+        document.getElementById('comboHintText').textContent = '試著在圖鑑中查看「特定組合限定」，交錯搭配不同等級的魚竿與魚餌可解鎖隱藏生物！';
+      }
+
+      // Recent catches
+      document.getElementById('totalCatchCount').textContent = `總計起魚：${state.totalCatch}`;
+      const rc = document.getElementById('recentCatchList');
+      if (state.recentCatches.length > 0) {
+        rc.innerHTML = state.recentCatches.map(c =>
+          `<div class="px-2 py-1 rounded-xl bg-slate-800/90 border border-white/10 flex items-center gap-1 text-[11px]">
+            <span>${c.icon}</span><span class="font-bold text-white">${c.name}</span><span class="text-amber-300">${c.grade}</span>
+          </div>`
+        ).join('');
+      }
+      updateBuffBanner();
+    }
+
+    function openModal(id) {
+      if (id === 'shopModal') switchShopTab('rods');
+      if (id === 'equipModal') renderEquip();
+      if (id === 'poolModal') renderPools();
+      if (id === 'dexModal') renderDex('all');
+      if (id === 'achieveModal') renderAchievements();
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function switchShopTab(tab) {
+      document.querySelectorAll('.shop-tab').forEach(btn => {
+        btn.className = 'shop-tab px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 text-slate-300';
+      });
+      const activeBtn = document.getElementById(tab === 'rods' ? 'tabRods' : tab === 'baits' ? 'tabBaits' : 'tabItems');
+      activeBtn.className = 'shop-tab px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 text-white';
+
+      const wrap = document.getElementById('shopContent');
+      wrap.innerHTML = '';
+
+      if (tab === 'rods') {
+        Object.values(RODS).forEach(rod => {
+          const owned = state.ownedRods[rod.id] !== undefined;
+          const dur = state.ownedRods[rod.id];
+          wrap.innerHTML += `
+            <div class="p-3.5 rounded-2xl bg-slate-800/80 border border-white/10 flex flex-col justify-between gap-2">
+              <div>
+                <div class="flex items-center justify-between">
+                  <h4 class="font-black text-sky-200">Lv.${rod.level} ${rod.name}</h4>
+                  <span class="text-xs px-2 py-0.5 rounded-full bg-slate-900 text-slate-300">耐用: ${rod.maxDurability === Infinity ? '無限' : rod.maxDurability}</span>
+                </div>
+                <p class="text-xs text-slate-300 mt-1">${rod.desc}</p>
+              </div>
+              <div class="flex items-center gap-2 mt-1">
+                ${!owned ? `
+                  <button onclick="buyRod(${rod.id})" class="btn-game flex-1 py-2 rounded-xl bg-amber-500 text-white font-bold text-xs">🪙 ${rod.price} 購買</button>
+                ` : rod.maxDurability === Infinity ? `
+                  <div class="flex-1 py-2 rounded-xl bg-emerald-500/20 text-emerald-300 font-bold text-xs text-center">已擁有 (無限使用)</div>
+                ` : `
+                  <button onclick="repairRod(${rod.id})" class="btn-game flex-1 py-2 rounded-xl bg-sky-500 text-white font-bold text-xs">
+                    ${dur >= rod.maxDurability ? '耐用度已滿' : `🪙 ${rod.repairCost} 修復 (${dur}/${rod.maxDurability})`}
+                  </button>
+                `}
+              </div>
+            </div>
+          `;
+        });
+      } else if (tab === 'baits') {
+        Object.values(BAITS).forEach(bait => {
+          const qty = state.baits[bait.id];
+          wrap.innerHTML += `
+            <div class="p-3.5 rounded-2xl bg-slate-800/80 border border-white/10 flex flex-col justify-between gap-2">
+              <div>
+                <div class="flex items-center justify-between">
+                  <h4 class="font-black text-amber-200">Lv.${bait.level} ${bait.name}</h4>
+                  <span class="text-xs px-2 py-0.5 rounded-full bg-slate-900 text-emerald-300">擁有: ${qty === Infinity ? '∞' : qty}</span>
+                </div>
+                <p class="text-xs text-slate-300 mt-1">${bait.desc}</p>
+              </div>
+              ${bait.price === 0 ? `
+                <div class="py-2 rounded-xl bg-emerald-500/20 text-emerald-300 font-bold text-xs text-center">基礎無限供應</div>
+              ` : `
+                <button onclick="buyBait(${bait.id})" class="btn-game w-full py-2 rounded-xl bg-amber-500 text-white font-bold text-xs">🪙 ${bait.price} 購買 +${bait.packSize} 個</button>
+              `}
+            </div>
+          `;
+        });
+      } else {
+        Object.values(SPECIAL_ITEMS).forEach(it => {
+          wrap.innerHTML += `
+            <div class="p-3.5 rounded-2xl bg-slate-800/80 border border-white/10 flex flex-col justify-between gap-2">
+              <div>
+                <div class="flex items-center justify-between">
+                  <h4 class="font-black text-white">${it.icon} ${it.name}</h4>
+                  <span class="text-xs px-2 py-0.5 rounded-full bg-slate-900 text-sky-300">擁有: ${state.items[it.id] || 0}</span>
+                </div>
+                <p class="text-xs text-slate-300 mt-1">${it.desc}</p>
+              </div>
+              <button onclick="buyItem('${it.id}')" class="btn-game w-full py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-bold text-xs">🪙 ${it.price} 購買 1 個</button>
+            </div>
+          `;
+        });
+      }
+    }
+
+    function buyRod(id) {
+      const rod = RODS[id];
+      if (state.gold < rod.price) return showToast('金幣不足！', 'rose');
+      state.gold -= rod.price;
+      state.ownedRods[id] = rod.maxDurability;
+      state.currentRod = id;
+      saveState(); updateHUD(); switchShopTab('rods');
+      showToast(`購買並裝備了「${rod.name}」！`, 'emerald');
+    }
+
+    function repairRod(id) {
+      const rod = RODS[id];
+      if (state.ownedRods[id] >= rod.maxDurability) return showToast('耐用度已滿！', 'sky');
+      if (state.gold < rod.repairCost) return showToast('金幣不足！', 'rose');
+      state.gold -= rod.repairCost;
+      state.ownedRods[id] = rod.maxDurability;
+      saveState(); updateHUD(); switchShopTab('rods');
+      showToast(`已修復「${rod.name}」！`, 'emerald');
+    }
+
+    function buyBait(id) {
+      const bait = BAITS[id];
+      if (state.gold < bait.price) return showToast('金幣不足！', 'rose');
+      state.gold -= bait.price;
+      state.baits[id] = (state.baits[id] || 0) + bait.packSize;
+      saveState(); updateHUD(); switchShopTab('baits');
+      showToast(`購買了 ${bait.packSize} 個「${bait.name}」！`, 'emerald');
+    }
+
+    function buyItem(id) {
+      const it = SPECIAL_ITEMS[id];
+      if (state.gold < it.price) return showToast('金幣不足！', 'rose');
+      state.gold -= it.price;
+      state.items[id] = (state.items[id] || 0) + 1;
+      saveState(); updateHUD(); switchShopTab('items');
+      showToast(`購買了 1 個「${it.name}」！`, 'emerald');
+    }
+
+    function renderEquip() {
+      const wrap = document.getElementById('equipContent');
+      let rodHtml = `<h3 class="text-sm font-black text-sky-300 mb-2">🦯 選擇魚竿</h3><div class="grid grid-cols-1 sm:grid-cols-3 gap-2">`;
+      Object.values(RODS).forEach(r => {
+        const owned = state.ownedRods[r.id] !== undefined;
+        const active = state.currentRod === r.id;
+        rodHtml += `
+          <button onclick="${owned ? `selectRod(${r.id})` : ''}" class="p-3 rounded-2xl text-left border ${active ? 'bg-sky-500/25 border-sky-400' : 'bg-slate-800/80 border-white/10'} ${owned ? 'btn-game' : 'opacity-45 cursor-not-allowed'}">
+            <div class="font-bold text-xs text-white">Lv.${r.level} ${r.name}</div>
+            <div class="text-[11px] text-slate-300 mt-1">${owned ? (r.maxDurability === Infinity ? '無限耐用' : `耐用 ${state.ownedRods[r.id]}/${r.maxDurability}`) : '未購買'}</div>
+          </button>
+        `;
+      });
+      rodHtml += `</div>`;
+
+      let baitHtml = `<h3 class="text-sm font-black text-amber-300 mb-2">🪱 選擇魚餌</h3><div class="grid grid-cols-1 sm:grid-cols-3 gap-2">`;
+      Object.values(BAITS).forEach(b => {
+        const qty = state.baits[b.id] || 0;
+        const usable = b.id === 1 || qty > 0;
+        const active = state.currentBait === b.id;
+        baitHtml += `
+          <button onclick="${usable ? `selectBait(${b.id})` : ''}" class="p-3 rounded-2xl text-left border ${active ? 'bg-amber-500/25 border-amber-400' : 'bg-slate-800/80 border-white/10'} ${usable ? 'btn-game' : 'opacity-45 cursor-not-allowed'}">
+            <div class="font-bold text-xs text-white">Lv.${b.level} ${b.name}</div>
+            <div class="text-[11px] text-slate-300 mt-1">${b.id === 1 ? '無限數量' : `剩餘 ${qty} 個`}</div>
+          </button>
+        `;
+      });
+      baitHtml += `</div>`;
+      wrap.innerHTML = rodHtml + baitHtml;
+    }
+
+    function selectRod(id) { state.currentRod = id; saveState(); updateHUD(); renderEquip(); }
+    function selectBait(id) { state.currentBait = id; saveState(); updateHUD(); renderEquip(); }
+
+    function renderPools() {
+      const wrap = document.getElementById('poolContent');
+      wrap.innerHTML = '';
+      Object.values(POOLS).forEach(p => {
+        const unlocked = state.unlockedPools.includes(p.id);
+        const active = state.currentPool === p.id;
+        wrap.innerHTML += `
+          <div class="p-4 rounded-2xl bg-slate-800/80 border ${active ? 'border-teal-400 ring-2 ring-teal-400/30' : 'border-white/10'} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <h4 class="font-black text-base text-white">${p.name}</h4>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${p.entryFee === 0 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">${p.tierName}</span>
+              </div>
+              <p class="text-xs text-slate-300 mt-1">${p.desc}</p>
+            </div>
+            ${active ? `
+              <span class="px-4 py-2 rounded-xl bg-teal-500/25 text-teal-200 font-bold text-xs text-center shrink-0">目前所在</span>
+            ` : unlocked ? `
+              <button onclick="enterPool(${p.id})" class="btn-game px-4 py-2 rounded-xl bg-teal-500 text-white font-bold text-xs shrink-0">前往魚池</button>
+            ` : `
+              <button onclick="unlockPool(${p.id})" class="btn-game px-4 py-2 rounded-xl bg-amber-500 text-white font-bold text-xs shrink-0">🪙 ${p.entryFee} 解鎖</button>
+            `}
+          </div>
+        `;
+      });
+    }
+
+    function unlockPool(id) {
+      const p = POOLS[id];
+      if (state.gold < p.entryFee) return showToast('金幣不足！', 'rose');
+      state.gold -= p.entryFee;
+      state.unlockedPools.push(id);
+      state.currentPool = id;
+      spawnInitialSpots();
+      checkAchievements();
+      saveState(); updateHUD(); closeModal('poolModal');
+      showToast(`已解鎖並前往「${p.name}」！`, 'emerald');
+    }
+
+    function enterPool(id) {
+      state.currentPool = id;
+      spawnInitialSpots();
+      saveState(); updateHUD(); closeModal('poolModal');
+      showToast(`已切換至「${POOLS[id].name}」！`, 'sky');
+    }
+
+    function renderDex(filter = 'all') {
+      document.querySelectorAll('.dex-filter').forEach(btn => {
+        btn.className = btn.dataset.filter === filter
+          ? 'dex-filter px-3 py-1 rounded-lg text-xs font-bold bg-sky-500 text-white'
+          : 'dex-filter px-3 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300';
+      });
+      document.getElementById('dexProgressText').textContent = `已解鎖 ${Object.keys(state.dex).length} / ${SPECIES.length} 種`;
+
+      const list = SPECIES.filter(s => {
+        if (filter === 'pool1') return s.pools.includes(1);
+        if (filter === 'pool2') return s.pools.includes(2);
+        if (filter === 'pool3') return s.pools.includes(3);
+        if (filter === 'special') return s.exact;
+        return true;
+      });
+
+      const wrap = document.getElementById('dexContent');
+      wrap.innerHTML = '';
+      list.forEach(s => {
+        const rec = state.dex[s.id];
+        const unlocked = !!rec;
+        const poolNames = s.pools.map(pid => POOLS[pid].name).join('/');
+        wrap.innerHTML += `
+          <div class="p-3 rounded-2xl bg-slate-800/80 border ${s.exact ? 'border-amber-400/40' : 'border-white/10'} flex flex-col gap-1.5">
+            <div class="flex items-center gap-2.5">
+              <div class="w-11 h-11 rounded-xl bg-slate-900 flex items-center justify-center text-2xl shrink-0 ${unlocked ? '' : 'grayscale opacity-30'}">${s.icon}</div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-black text-sm text-white truncate">${unlocked ? s.name : '？？？'}</span>
+                  ${s.exact ? '<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold">限定</span>' : ''}
+                </div>
+                <div class="text-[11px] text-amber-300">${'★'.repeat(s.rarity)}</div>
+              </div>
+            </div>
+            <div class="text-[11px] text-sky-200">出沒：${poolNames}</div>
+            <div class="text-[11px] text-slate-300 leading-snug">${s.hint}</div>
+            ${unlocked ? `
+              <div class="mt-1 pt-1.5 border-t border-white/10 flex justify-between text-[11px] text-emerald-300 font-medium">
+                <span>最大: ${rec.maxW}kg</span>
+                <span>最佳: ${rec.bestGrade}級</span>
+                <span>捕獲: ${rec.count}</span>
+              </div>
+            ` : `
+              <div class="mt-1 pt-1.5 border-t border-white/10 text-[11px] text-slate-500">尚未釣獲</div>
+            `}
+          </div>
+        `;
+      });
+    }
+
+    function checkAchievements() {
+      let gained = false;
+      for (const a of ACHIEVEMENTS) {
+        if (!state.achievements[a.id] && a.check(state)) {
+          state.achievements[a.id] = true;
+          state.gold += a.reward;
+          state.totalEarned += a.reward;
+          gained = true;
+          showToast(`🏆 成就解鎖「${a.name}」！獎勵 🪙 +${a.reward}`, 'amber');
+        }
+      }
+      if (gained) updateHUD();
+    }
+
+    function renderAchievements() {
+      const wrap = document.getElementById('achieveContent');
+      wrap.innerHTML = ACHIEVEMENTS.map(a => {
+        const done = !!state.achievements[a.id];
+        return `
+          <div class="p-3 rounded-2xl border ${done ? 'bg-purple-500/20 border-purple-400/50' : 'bg-slate-800/80 border-white/10'} flex items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-sm ${done ? 'text-purple-200' : 'text-slate-300'}">${done ? '✅' : '🔒'} ${a.name}</div>
+              <div class="text-xs text-slate-400">${a.desc}</div>
+            </div>
+            <div class="text-xs font-bold ${done ? 'text-amber-300' : 'text-slate-500'} shrink-0">🪙 +${a.reward}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function showToast(msg, color = 'sky') {
+      const colors = {
+        sky: 'bg-sky-600/95 border-sky-300/60',
+        emerald: 'bg-emerald-600/95 border-emerald-300/60',
+        amber: 'bg-amber-600/95 border-amber-300/60',
+        rose: 'bg-rose-600/95 border-rose-300/60'
+      };
+      const el = document.createElement('div');
+      el.className = `animate-toast px-4 py-2 rounded-2xl border text-white text-xs sm:text-sm font-bold shadow-xl ${colors[color] || colors.sky}`;
+      el.textContent = msg;
+      document.getElementById('toastContainer').appendChild(el);
+      setTimeout(() => el.remove(), 3300);
+    }
+
+    // Boot
+    window.addEventListener('resize', resizeCanvas);
+    window.onload = function () {
+      resizeCanvas();
+      updateHUD();
+      requestAnimationFrame(loop);
+    };
+  </script>
+</body>
+</html>
