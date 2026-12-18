@@ -1012,31 +1012,39 @@
       const candidates = SPECIES.filter(sp => {
         if (!sp.pools.includes(poolId)) return false;
         if (sp.exact) {
-          return rodLv === sp.reqRod && baitLv === sp.reqBait;
-        } else {
-          return rodLv >= sp.minRod && baitLv >= sp.minBait;
+          return sp.reqRod === rodLv && sp.reqBait === baitLv;
         }
+        return rodLv >= sp.minRod && baitLv >= sp.minBait;
       });
 
+      // Fallback in case no species match
       if (candidates.length === 0) return SPECIES[0];
 
-      // Build weights based on spotType, exact combo bonus, rod rareBonus
+      // Build weights based on spotType, rarity, exact combo, rod rareBonus
       const weighted = [];
       const rareBonus = RODS[rodLv].rareBonus;
       const curWeather = WEATHERS[weatherIdx].id;
       for (const sp of candidates) {
-        let w = 10;
-        if (sp.exact) w *= 2.8; // Reward player for discovering exact cross-combos!
-        if (sp.waterPref.includes(spotType)) w *= 3.0;
-        if (spotType === 'sparkle' && sp.rarity >= 3) w *= 2.6;
-        if (spotType === 'shadow' && sp.rarity >= 2 && sp.minW >= 1) w *= 2.0;
-        if (spotType === 'junk' && sp.id === 'boot') w *= 6.0;
-        if (sp.rarity >= 3) w *= (1 + rareBonus);
-        // 天氣生態加成
-        if (curWeather === 'rain' && (sp.id === 'puffer' || sp.id === 'catfish')) w *= 2.5;
-        if (curWeather === 'night' && (sp.id === 'squid' || sp.id === 'oarfish' || sp.id === 'pink_star')) w *= 2.8;
+        // 依星等設定基礎權重，讓高星等與傳說魚自然稀缺
+        let w = [18, 13, 6.5, 3.2, 1.2][Math.min(4, sp.rarity - 1)];
+
+        // 限定組合不再過度放大，改為保留驚喜感（符合水面熱區時才會提高）
+        if (sp.exact) {
+          w *= (sp.rarity >= 5 ? 0.55 : sp.rarity >= 4 ? 0.75 : 0.9);
+        }
+
+        if (sp.waterPref.includes(spotType)) w *= 1.9;
+        if (spotType === 'sparkle' && sp.rarity >= 3) w *= 1.8;
+        if (spotType === 'shadow' && sp.rarity >= 2 && sp.minW >= 1) w *= 1.5;
+        if (spotType === 'junk' && sp.id === 'boot') w *= 5.5;
+        if (sp.rarity >= 3) w *= (1 + rareBonus * 0.5);
+
+        // 天氣生態加成（溫和提升）
+        if (curWeather === 'rain' && (sp.id === 'puffer' || sp.id === 'catfish')) w *= 1.7;
+        if (curWeather === 'night' && (sp.id === 'squid' || sp.id === 'oarfish' || sp.id === 'pink_star')) w *= 1.8;
+
         // 彩虹氣泡必出稀有
-        if (guaranteedRareNext && sp.rarity >= 3) w *= 12.0;
+        if (guaranteedRareNext && sp.rarity >= 3) w *= 10.0;
         weighted.push({ sp, w });
       }
       if (guaranteedRareNext) {
