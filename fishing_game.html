@@ -113,6 +113,12 @@
 
       <!-- Currency & Quick Actions -->
       <div class="flex items-center gap-2 flex-wrap">
+        <button id="weatherBtn" onclick="cycleWeather()" class="btn-game px-2.5 py-1.5 rounded-xl bg-slate-800/90 border border-sky-400/30 text-sky-100 font-bold text-xs flex items-center gap-1" title="點擊切換天氣（也會自動輪替）">
+          <span>☀️</span><span class="hidden sm:inline">晴天</span>
+        </button>
+        <button id="soundBtn" onclick="toggleSound()" class="btn-game px-2.5 py-1.5 rounded-xl bg-slate-800/90 border border-slate-500/40 text-sky-200 font-bold text-xs flex items-center gap-1" title="開啟/關閉音效">
+          <span>🔊</span>
+        </button>
         <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-200 font-bold text-sm shadow-inner">
           <span>🪙</span>
           <span id="goldDisplay">150</span>
@@ -622,6 +628,96 @@
     let eventSpawnTimer = 6;
     let currentFish = null;
 
+    // Juice: Particles, Weather & Audio
+    let particles = [];
+    let rainDrops = [];
+    let soundEnabled = true;
+    let audioCtx = null;
+    let guaranteedRareNext = false; // 彩虹氣泡效果：下次必定稀有
+
+    const WEATHERS = [
+      { id: 'sunny', name: '晴天', icon: '☀️', tint: null },
+      { id: 'sunset', name: '黃昏', icon: '🌅', tint: 'rgba(249, 115, 22, 0.18)' },
+      { id: 'rain', name: '下雨', icon: '🌧️', tint: 'rgba(15, 23, 42, 0.25)' },
+      { id: 'night', name: '夜晚', icon: '🌙', tint: 'rgba(2, 6, 23, 0.45)' }
+    ];
+    let weatherIdx = 0;
+    let weatherTimer = 90; // 每 90 秒自動切換天氣
+
+    function ensureAudio() {
+      if (!soundEnabled) return null;
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playTone(freq, endFreq, dur, type = 'sine', vol = 0.12) {
+      const ctxA = ensureAudio();
+      if (!ctxA) return;
+      try {
+        const osc = ctxA.createOscillator();
+        const gain = ctxA.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctxA.currentTime);
+        if (endFreq !== freq) osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), ctxA.currentTime + dur);
+        gain.gain.setValueAtTime(vol, ctxA.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctxA.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(ctxA.destination);
+        osc.start();
+        osc.stop(ctxA.currentTime + dur);
+      } catch (e) {}
+    }
+
+    function playSfx(name) {
+      if (!soundEnabled) return;
+      if (name === 'cast') playTone(520, 180, 0.22, 'triangle', 0.1);
+      else if (name === 'splash') playTone(220, 85, 0.18, 'sine', 0.15);
+      else if (name === 'bite') { playTone(880, 1175, 0.12, 'sine', 0.14); setTimeout(() => playTone(1175, 1568, 0.16, 'sine', 0.12), 90); }
+      else if (name === 'hit') playTone(520 + mg.hitsDone * 140, 680 + mg.hitsDone * 160, 0.12, 'triangle', 0.14);
+      else if (name === 'catch') { playTone(523, 523, 0.12, 'triangle', 0.13); setTimeout(() => playTone(659, 659, 0.12, 'triangle', 0.13), 100); setTimeout(() => playTone(784, 1046, 0.25, 'triangle', 0.15), 200); }
+      else if (name === 'fail') playTone(260, 110, 0.28, 'sawtooth', 0.08);
+      else if (name === 'bonus') { playTone(740, 987, 0.12, 'sine', 0.12); setTimeout(() => playTone(987, 1318, 0.2, 'sine', 0.12), 100); }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundBtn').innerHTML = `<span>${soundEnabled ? '🔊' : '🔇'}</span>`;
+      showToast(soundEnabled ? '已開啟遊戲音效' : '已靜音', 'sky');
+    }
+
+    function cycleWeather(auto = false) {
+      weatherIdx = (weatherIdx + 1) % WEATHERS.length;
+      weatherTimer = 90;
+      const w = WEATHERS[weatherIdx];
+      document.getElementById('weatherBtn').innerHTML = `<span>${w.icon}</span><span class="hidden sm:inline">${w.name}</span>`;
+      if (auto) showToast(`${w.icon} 天氣轉變為「${w.name}」！${w.id === 'night' ? '夜間發光與深海魚出現率提升！' : w.id === 'rain' ? '河豚與鬍鬚鯰更活躍了！' : ''}`, 'sky');
+      if (w.id === 'rain' && rainDrops.length === 0) {
+        for (let i = 0; i < 45; i++) {
+          rainDrops.push({ x: Math.random() * cw, y: Math.random() * ch, len: 10 + Math.random() * 12, spd: 260 + Math.random() * 140 });
+        }
+      }
+    }
+
+    function spawnParticles(x, y, count = 14, colorList = ['#fde047', '#38bdf8', '#f8fafc']) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 40 + Math.random() * 130;
+        particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 45,
+          r: 2.5 + Math.random() * 3.5,
+          color: colorList[Math.floor(Math.random() * colorList.length)],
+          life: 0.5 + Math.random() * 0.45,
+          maxLife: 0.95
+        });
+      }
+    }
+
     // Mini-game state
     let mg = {
       cursorPos: 0, // 0..1
@@ -652,7 +748,7 @@
     }
 
     function spawnWaterEvent() {
-      const types = ['bottle', 'duck', 'goldfish'];
+      const types = ['bottle', 'duck', 'goldfish', 'crab', 'rainbow'];
       const type = types[Math.floor(Math.random() * types.length)];
       const fromLeft = Math.random() < 0.5;
       const y = 70 + Math.random() * Math.max(80, ch - 180);
@@ -667,6 +763,28 @@
           maxLife: 2.8,
           icon: '🐟',
           radius: 26
+        });
+      } else if (type === 'crab') {
+        waterEvents.push({
+          type: 'crab',
+          x: fromLeft ? -25 : cw + 25,
+          y: ch - 34,
+          vx: fromLeft ? 75 : -75,
+          life: 12,
+          maxLife: 12,
+          icon: '🦀',
+          radius: 28
+        });
+      } else if (type === 'rainbow') {
+        waterEvents.push({
+          type: 'rainbow',
+          x: 60 + Math.random() * Math.max(80, cw - 120),
+          y: 65 + Math.random() * Math.max(70, ch - 190),
+          vx: (Math.random() < 0.5 ? 1 : -1) * 16,
+          life: 6.5,
+          maxLife: 6.5,
+          icon: '🌈',
+          radius: 28
         });
       } else {
         waterEvents.push({
@@ -683,6 +801,8 @@
     }
 
     function triggerWaterEvent(ev) {
+      playSfx('bonus');
+      spawnParticles(ev.x, ev.y, 18, ['#fde047', '#38bdf8', '#f472b6', '#4ade80']);
       addRipple(ev.x, ev.y, 55, 'rgba(253,224,71,0.9)');
       if (ev.type === 'bottle') {
         if (Math.random() < 0.55) {
@@ -707,6 +827,20 @@
         state.gold += coin;
         state.totalEarned += coin;
         showToast(`🐟 抓準時機點到躍出金魚！驚喜 🪙 +${coin}！`, 'amber');
+      } else if (ev.type === 'crab') {
+        if (Math.random() < 0.5) {
+          state.baits[2] = (state.baits[2] || 0) + 1;
+          showToast(`🦀 抓到橫行大螃蟹！掉落 🦐 鮮蝦仁 x1！`, 'emerald');
+        } else {
+          const coin = 50 + Math.floor(Math.random() * 51);
+          state.gold += coin;
+          state.totalEarned += coin;
+          showToast(`🦀 抓到橫行大螃蟹！獲得 🪙 +${coin}！`, 'amber');
+        }
+      } else if (ev.type === 'rainbow') {
+        guaranteedRareNext = true;
+        spawnSpot('sparkle');
+        showToast(`🌈 點破彩虹氣泡！下一次拋竿必定出現 ★3 以上稀有目標！`, 'amber');
       }
       saveState();
       updateHUD();
@@ -813,6 +947,7 @@
     }
 
     function startCast() {
+      playSfx('cast');
       phase = 'flying';
       bobber.startX = rodOrigin.x;
       bobber.startY = rodOrigin.y;
@@ -833,6 +968,8 @@
     }
 
     function onBobberLand() {
+      playSfx('splash');
+      spawnParticles(bobber.x, bobber.y, 12, ['#e0f2fe', '#7dd3fc', '#ffffff']);
       addRipple(bobber.x, bobber.y, 48, 'rgba(255,255,255,0.85)');
       phase = 'waiting';
       document.getElementById('reelBackWrap').classList.remove('hidden');
@@ -886,6 +1023,7 @@
       // Build weights based on spotType, exact combo bonus, rod rareBonus
       const weighted = [];
       const rareBonus = RODS[rodLv].rareBonus;
+      const curWeather = WEATHERS[weatherIdx].id;
       for (const sp of candidates) {
         let w = 10;
         if (sp.exact) w *= 2.8; // Reward player for discovering exact cross-combos!
@@ -894,7 +1032,16 @@
         if (spotType === 'shadow' && sp.rarity >= 2 && sp.minW >= 1) w *= 2.0;
         if (spotType === 'junk' && sp.id === 'boot') w *= 6.0;
         if (sp.rarity >= 3) w *= (1 + rareBonus);
+        // 天氣生態加成
+        if (curWeather === 'rain' && (sp.id === 'puffer' || sp.id === 'catfish')) w *= 2.5;
+        if (curWeather === 'night' && (sp.id === 'squid' || sp.id === 'oarfish' || sp.id === 'pink_star')) w *= 2.8;
+        // 彩虹氣泡必出稀有
+        if (guaranteedRareNext && sp.rarity >= 3) w *= 12.0;
         weighted.push({ sp, w });
+      }
+      if (guaranteedRareNext) {
+        guaranteedRareNext = false;
+        showToast('🌈 彩虹氣泡祝福生效！稀有目標上鉤了！', 'amber');
       }
 
       const totalW = weighted.reduce((sum, item) => sum + item.w, 0);
@@ -971,6 +1118,8 @@
       const inZone = mg.cursorPos >= mg.zoneStart && mg.cursorPos <= (mg.zoneStart + mg.zoneWidth);
       if (inZone) {
         mg.hitsDone++;
+        playSfx('hit');
+        spawnParticles(bobber.x, bobber.y, 14, ['#fde047', '#facc15', '#ffffff']);
         addRipple(bobber.x, bobber.y, 60, 'rgba(253,224,71,0.9)');
         if (mg.hitsDone >= mg.hitsNeeded) {
           finishCatch(true);
@@ -1007,6 +1156,8 @@
       }
 
       if (success) {
+        playSfx('catch');
+        spawnParticles(bobber.x, bobber.y, 26, ['#fde047', '#38bdf8', '#f472b6', '#4ade80']);
         // Consume durability on success
         if (state.currentRod !== 1 && state.ownedRods[state.currentRod] > 0) {
           state.ownedRods[state.currentRod]--;
@@ -1095,6 +1246,7 @@
         document.getElementById('resultModal').classList.remove('hidden');
 
       } else {
+        playSfx('fail');
         saveState();
         updateHUD();
         const canWatch = state.items.watch > 0;
@@ -1166,6 +1318,27 @@
         if (r.alpha <= 0 || r.r >= r.maxR) ripples.splice(i, 1);
       }
 
+      // Update particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.life -= dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 260 * dt; // gravity
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      // Weather auto-cycle & rain update
+      weatherTimer -= dt;
+      if (weatherTimer <= 0) cycleWeather(true);
+      if (WEATHERS[weatherIdx].id === 'rain') {
+        for (const d of rainDrops) {
+          d.y += d.spd * dt;
+          d.x -= 45 * dt;
+          if (d.y > ch) { d.y = -15; d.x = Math.random() * (cw + 60); }
+        }
+      }
+
       // Spawn & update random water events
       eventSpawnTimer -= dt;
       if (eventSpawnTimer <= 0) {
@@ -1226,6 +1399,7 @@
         }
         if (biteTimer <= 0) {
           const fish = pickFish(biteSpotType);
+          playSfx('bite');
           addRipple(bobber.x, bobber.y, 70, 'rgba(251,191,36,0.9)');
           startMiniGame(fish, false);
         }
@@ -1352,6 +1526,43 @@
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(ev.icon, ev.x, drawY);
+      }
+
+      // Particles
+      for (const p of particles) {
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Weather Overlay & Rain
+      const curW = WEATHERS[weatherIdx];
+      if (curW.tint) {
+        ctx.fillStyle = curW.tint;
+        ctx.fillRect(0, 0, cw, ch);
+      }
+      if (curW.id === 'rain') {
+        ctx.strokeStyle = 'rgba(186,230,253,0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (const d of rainDrops) {
+          ctx.moveTo(d.x, d.y);
+          ctx.lineTo(d.x - 5, d.y + d.len);
+        }
+        ctx.stroke();
+      }
+      if (curW.id === 'night') {
+        ctx.fillStyle = 'rgba(254,240,138,0.5)';
+        for (let i = 0; i < 6; i++) {
+          const sx = ((i * 137 + 40) % cw);
+          const sy = ((i * 53 + 20) % Math.max(40, ch * 0.35));
+          ctx.beginPath();
+          ctx.arc(sx, sy, 1.5 + Math.sin(now * 0.004 + i) * 0.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
       // Shoreline / Pier
