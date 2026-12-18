@@ -303,7 +303,7 @@
                 osc.start(now);
                 osc.stop(now + 0.25);
             }
-            // 誤擊無辜警告音
+            // 誤擊無辜平民的低沉錯誤音效
             playError() {
                 if (!this.ctx) return;
                 const now = this.ctx.currentTime;
@@ -311,32 +311,73 @@
                 const gain = this.ctx.createGain();
                 osc.type = 'sawtooth';
                 osc.frequency.setValueAtTime(150, now);
-                osc.frequency.linearRampToValueAtTime(110, now + 0.25);
-                gain.gain.setValueAtTime(0.3, now);
-                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                osc.frequency.exponentialRampToValueAtTime(80, now + 0.22);
+                gain.gain.setValueAtTime(0.28, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
                 osc.connect(gain);
                 gain.connect(this.ctx.destination);
                 osc.start(now);
-                osc.stop(now + 0.25);
+                osc.stop(now + 0.22);
             }
         }
 
         const sfx = new SoundEffects();
-
-        // --- 遊戲狀態與設定 ---
         const canvas = document.getElementById('game-canvas');
         const ctx = canvas.getContext('2d');
 
-        // 目標衣著顏色池
+        function resizeCanvas() {
+            const dpr = window.devicePixelRatio || 1;
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+            canvas.width = w * dpr;
+            canvas.height = h * dpr;
+            canvas.style.width = `${w}px`;
+            canvas.style.height = `${h}px`;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            // Generate city skyline buildings background
+            state.buildings = [];
+            let bx = 0;
+            while (bx < w) {
+                const bw = 45 + Math.random() * 65;
+                const bh = 120 + Math.random() * (h * 0.35);
+                state.buildings.push({
+                    x: bx,
+                    w: bw,
+                    h: bh,
+                    color: Math.random() > 0.5 ? '#0f172a' : '#1e293b'
+                });
+                bx += bw + 4;
+            }
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        function createHitParticles(x, y, color) {
+            for (let i = 0; i < 16; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 60 + Math.random() * 140;
+                state.particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 60,
+                    color,
+                    life: 0.6 + Math.random() * 0.4
+                });
+            }
+        }
+
+        // 目標衣著顏色池 (擴充造型配件)
         const OUTFIT_TYPES = [
-            { id: 'red', name: '紅衣特務', color: '#ef4444', hat: false },
-            { id: 'yellow', name: '黃衣間諜', color: '#eab308', hat: false },
-            { id: 'purple', name: '紫衣首領', color: '#a855f7', hat: true },
-            { id: 'blue', name: '藍衣目標', color: '#3b82f6', hat: true }
+            { id: 'red', name: '紅衣特務', color: '#ef4444', hat: 'fedora', accessory: 'briefcase', sunglasses: true },
+            { id: 'yellow', name: '黃衣間諜', color: '#eab308', hat: 'beret', accessory: 'none', sunglasses: true },
+            { id: 'purple', name: '紫衣首領', color: '#a855f7', hat: 'tophat', accessory: 'briefcase', sunglasses: false },
+            { id: 'blue', name: '藍衣目標', color: '#3b82f6', hat: 'cap', accessory: 'tie', sunglasses: false }
         ];
 
-        // 無辜平民顏色池
+        // 無辜平民顏色與隨機配件池
         const CIVILIAN_COLORS = ['#94a3b8', '#64748b', '#cbd5e1', '#14b8a6', '#f97316'];
+        const HAT_TYPES = ['none', 'none', 'cap', 'beret', 'fedora', 'helmet'];
 
         let state = {
             isPlaying: false,
@@ -357,52 +398,26 @@
             swayPhase: 0,
             recoilOffset: 0,
             flashAlpha: 0,
-            // 關卡目標
+            // 關卡目標與場景元素
             currentTargetType: OUTFIT_TYPES[0],
             entities: [],
+            covers: [],          // 遮蔽物
+            stairs: [],          // 上下樓梯
             particles: [],
             floatingTexts: [],
-            buildings: []
+            buildings: [],
+            // 特殊事件系統
+            activeEvent: null,   // 'double_score' | 'rain' | 'vip'
+            eventTimer: 0,
+            nextEventCooldown: 12,
+            rainDrops: []
         };
-
-        // 調整畫布尺寸 (RWD)
-        function resizeCanvas() {
-            const dpr = window.devicePixelRatio || 1;
-            canvas.width = window.innerWidth * dpr;
-            canvas.height = window.innerHeight * dpr;
-            ctx.scale(dpr, dpr);
-            if (!state.isPlaying) {
-                state.aimX = window.innerWidth / 2;
-                state.aimY = window.innerHeight / 2;
-            }
-            generateCityBackground();
-        }
-        window.addEventListener('resize', resizeCanvas);
-
-        // 生成都市背景建築與平台 (讓場景有層次感)
-        function generateCityBackground() {
-            const w = window.innerWidth;
-            const h = window.innerHeight;
-            state.buildings = [];
-            const cols = Math.max(4, Math.floor(w / 140));
-            const colWidth = w / cols;
-
-            for (let i = 0; i < cols; i++) {
-                const bh = h * (0.35 + ((i * 37) % 30) / 100);
-                state.buildings.push({
-                    x: i * colWidth + 6,
-                    y: h - bh - 40,
-                    w: colWidth - 12,
-                    h: bh,
-                    color: i % 2 === 0 ? '#1e293b' : '#263349'
-                });
-            }
-        }
-
-        // 初始化關卡人物
+        // 初始化關卡人物、遮蔽物與樓梯
         function setupLevel(levelNum) {
             state.level = levelNum;
             state.entities = [];
+            state.covers = [];
+            state.stairs = [];
             const w = window.innerWidth;
             const h = window.innerHeight;
 
@@ -411,53 +426,151 @@
 
             const targetCount = Math.min(2 + Math.floor(levelNum / 2), 5);
             const civilianCount = Math.min(6 + levelNum * 2, 18);
-            const baseSpeed = 45 + levelNum * 12; // 像素/秒
+            const baseSpeed = 48 + levelNum * 12; // 像素/秒
 
             // 定義可走動的水平樓層/街道高度
             const lanes = [h * 0.45, h * 0.62, h * 0.78];
 
-            // 建立懸賞目標
-            for (let i = 0; i < targetCount; i++) {
-                const laneY = lanes[i % lanes.length];
-                state.entities.push({
-                    isTarget: true,
-                    color: state.currentTargetType.color,
-                    hasHat: state.currentTargetType.hat,
-                    x: 50 + Math.random() * (w - 100),
+            // 建立連接樓層的樓梯
+            state.stairs = [
+                { x: w * 0.25, fromLane: 0, toLane: 1, yTop: lanes[0], yBottom: lanes[1] },
+                { x: w * 0.72, fromLane: 0, toLane: 1, yTop: lanes[0], yBottom: lanes[1] },
+                { x: w * 0.35, fromLane: 1, toLane: 2, yTop: lanes[1], yBottom: lanes[2] },
+                { x: w * 0.65, fromLane: 1, toLane: 2, yTop: lanes[1], yBottom: lanes[2] }
+            ];
+
+            // 在各樓層隨機生成遮蔽物（看板、花圃、石柱）
+            const coverTypes = ['billboard', 'bush', 'pillar'];
+            lanes.forEach((ly, laneIdx) => {
+                const count = 2 + (laneIdx % 2);
+                for (let c = 0; c < count; c++) {
+                    const cw = 52 + Math.random() * 28;
+                    const ch = 48 + Math.random() * 22;
+                    const cx = (w / (count + 1)) * (c + 1) + (Math.random() * 60 - 30);
+                    state.covers.push({
+                        lane: laneIdx,
+                        x: Math.max(40, Math.min(w - 40 - cw, cx - cw / 2)),
+                        y: ly + 8 - ch,
+                        w: cw,
+                        h: ch,
+                        type: coverTypes[(laneIdx + c) % coverTypes.length]
+                    });
+                }
+            });
+
+            // 輔助函式：建立人物物件
+            const createPerson = (isTarget, color, hat, accessory, sunglasses, laneIdx, speedFactor) => {
+                const laneY = lanes[laneIdx];
+                return {
+                    isTarget,
+                    isVIP: false,
+                    color,
+                    hat,
+                    accessory,
+                    sunglasses,
+                    laneIdx,
+                    x: 40 + Math.random() * (w - 80),
                     y: laneY,
-                    vx: (Math.random() > 0.5 ? 1 : -1) * (baseSpeed * (0.85 + Math.random() * 0.4)),
+                    vx: (Math.random() > 0.5 ? 1 : -1) * (baseSpeed * speedFactor),
+                    baseSpeed: baseSpeed * speedFactor,
                     walkCycle: Math.random() * Math.PI * 2,
                     alive: true,
-                    scale: laneY === lanes[0] ? 0.85 : (laneY === lanes[1] ? 1.0 : 1.15)
-                });
+                    scale: laneIdx === 0 ? 0.85 : (laneIdx === 1 ? 1.0 : 1.15),
+                    // 動作狀態機: 'walk' | 'idle' | 'look' | 'panic' | 'climb' | 'hide'
+                    action: 'walk',
+                    actionTimer: 1.5 + Math.random() * 3,
+                    panicTimer: 0,
+                    climbTargetLane: null,
+                    climbTargetY: 0,
+                    facing: Math.random() > 0.5 ? 1 : -1
+                };
+            };
+
+            // 建立懸賞目標
+            for (let i = 0; i < targetCount; i++) {
+                const laneIdx = i % lanes.length;
+                state.entities.push(
+                    createPerson(
+                        true,
+                        state.currentTargetType.color,
+                        state.currentTargetType.hat,
+                        state.currentTargetType.accessory,
+                        state.currentTargetType.sunglasses,
+                        laneIdx,
+                        0.85 + Math.random() * 0.4
+                    )
+                );
             }
 
-            // 建立無辜平民 (包含干擾色)
+            // 建立無辜平民 (包含干擾色與多樣帽子配件)
             for (let i = 0; i < civilianCount; i++) {
-                const laneY = lanes[i % lanes.length];
-                // 偶爾混入其他非目標的鮮豔顏色增加辨識挑戰
+                const laneIdx = i % lanes.length;
                 let color = CIVILIAN_COLORS[i % CIVILIAN_COLORS.length];
                 if (levelNum >= 2 && i % 3 === 0) {
                     const otherTypes = OUTFIT_TYPES.filter(t => t.id !== state.currentTargetType.id);
                     color = otherTypes[i % otherTypes.length].color;
                 }
+                const hat = HAT_TYPES[i % HAT_TYPES.length];
+                const accessory = i % 5 === 0 ? 'briefcase' : (i % 6 === 0 ? 'tie' : 'none');
 
-                state.entities.push({
-                    isTarget: false,
-                    color: color,
-                    hasHat: i % 4 === 0,
-                    x: 40 + Math.random() * (w - 80),
-                    y: laneY,
-                    vx: (Math.random() > 0.5 ? 1 : -1) * (baseSpeed * (0.7 + Math.random() * 0.5)),
-                    walkCycle: Math.random() * Math.PI * 2,
-                    alive: true,
-                    scale: laneY === lanes[0] ? 0.85 : (laneY === lanes[1] ? 1.0 : 1.15)
-                });
+                state.entities.push(
+                    createPerson(false, color, hat, accessory, i % 7 === 0, laneIdx, 0.7 + Math.random() * 0.5)
+                );
             }
 
-            // 依 Y 軸排序確保前後遮擋正確
             state.entities.sort((a, b) => a.y - b.y);
             updateHUD();
+        }
+
+        // 觸發隨機特殊事件
+        function triggerRandomEvent() {
+            const events = ['double_score', 'rain', 'vip'];
+            const pick = events[Math.floor(Math.random() * events.length)];
+            state.activeEvent = pick;
+
+            if (pick === 'double_score') {
+                state.eventTimer = 10;
+                showToast('⚡ 特殊事件：限時 10 秒雙倍積分！', 'text-amber-300');
+            } else if (pick === 'rain') {
+                state.eventTimer = 12;
+                state.rainDrops = Array.from({ length: 70 }, () => ({
+                    x: Math.random() * window.innerWidth,
+                    y: Math.random() * window.innerHeight,
+                    len: 12 + Math.random() * 14,
+                    speed: 380 + Math.random() * 200
+                }));
+                showToast('🌧️ 特殊事件：大雨滂沱！大家腳步變快了', 'text-sky-300');
+            } else if (pick === 'vip') {
+                state.eventTimer = 14;
+                const w = window.innerWidth;
+                const h = window.innerHeight;
+                const lanes = [h * 0.45, h * 0.62, h * 0.78];
+                const laneIdx = Math.floor(Math.random() * 3);
+                state.entities.push({
+                    isTarget: true,
+                    isVIP: true,
+                    color: '#facc15',
+                    hat: 'crown',
+                    accessory: 'briefcase',
+                    sunglasses: true,
+                    laneIdx,
+                    x: Math.random() > 0.5 ? 20 : w - 20,
+                    y: lanes[laneIdx],
+                    vx: (Math.random() > 0.5 ? 1 : -1) * 115,
+                    baseSpeed: 115,
+                    walkCycle: 0,
+                    alive: true,
+                    scale: laneIdx === 0 ? 0.85 : (laneIdx === 1 ? 1.0 : 1.15),
+                    action: 'walk',
+                    actionTimer: 99,
+                    panicTimer: 0,
+                    climbTargetLane: null,
+                    climbTargetY: 0,
+                    facing: 1
+                });
+                showToast('👑 黃金 VIP 現身！擊中 +500分 / +5秒', 'text-yellow-300');
+                updateHUD();
+            }
         }
 
         // 更新頂部與底部 UI
@@ -570,34 +683,43 @@
             const hitX = state.aimX + swayX;
             const hitY = state.aimY + swayY;
 
+            // 先檢查是否打中遮蔽物 (子彈無法穿透遮蔽物)
+            let blockedByCover = false;
+            for (const cov of state.covers) {
+                if (hitX >= cov.x && hitX <= cov.x + cov.w && hitY >= cov.y && hitY <= cov.y + cov.h) {
+                    blockedByCover = true;
+                    break;
+                }
+            }
+
             // 由前景往背景檢查是否命中人物
             let hitEntity = null;
             let isHeadshot = false;
 
-            for (let i = state.entities.length - 1; i >= 0; i--) {
-                const ent = state.entities[i];
-                if (!ent.alive) continue;
+            if (!blockedByCover) {
+                for (let i = state.entities.length - 1; i >= 0; i--) {
+                    const ent = state.entities[i];
+                    if (!ent.alive) continue;
 
-                const s = ent.scale;
-                // 頭部判定圓心 (ent.x, ent.y - 38 * s)
-                const headY = ent.y - 38 * s;
-                const distHead = Math.hypot(hitX - ent.x, hitY - headY);
+                    const s = ent.scale;
+                    const headY = ent.y - 38 * s;
+                    const distHead = Math.hypot(hitX - ent.x, hitY - headY);
 
-                if (distHead <= 13 * s) {
-                    hitEntity = ent;
-                    isHeadshot = true;
-                    break;
-                }
+                    if (distHead <= 13 * s) {
+                        hitEntity = ent;
+                        isHeadshot = true;
+                        break;
+                    }
 
-                // 身體判定矩形
-                const bodyTop = ent.y - 28 * s;
-                const bodyBottom = ent.y + 8 * s;
-                const bodyHalfW = 14 * s;
+                    const bodyTop = ent.y - 28 * s;
+                    const bodyBottom = ent.y + 8 * s;
+                    const bodyHalfW = 14 * s;
 
-                if (Math.abs(hitX - ent.x) <= bodyHalfW && hitY >= bodyTop && hitY <= bodyBottom) {
-                    hitEntity = ent;
-                    isHeadshot = false;
-                    break;
+                    if (Math.abs(hitX - ent.x) <= bodyHalfW && hitY >= bodyTop && hitY <= bodyBottom) {
+                        hitEntity = ent;
+                        isHeadshot = false;
+                        break;
+                    }
                 }
             }
 
@@ -610,20 +732,23 @@
                     if (isHeadshot) state.headshots++;
                     sfx.playHit(isHeadshot);
 
-                    const points = isHeadshot ? 200 : 100;
-                    const timeBonus = isHeadshot ? 3 : 1.5;
+                    let points = hitEntity.isVIP ? 500 : (isHeadshot ? 200 : 100);
+                    if (state.activeEvent === 'double_score') points *= 2;
+                    const timeBonus = hitEntity.isVIP ? 5 : (isHeadshot ? 3 : 1.5);
                     state.score += points;
                     state.timeLeft = Math.min(state.maxTime, state.timeLeft + timeBonus);
 
                     showToast(
-                        isHeadshot ? `🎯 完美爆頭！+${points}分 (+${timeBonus}秒)` : `✓ 擊中目標！+${points}分`,
-                        isHeadshot ? 'text-amber-400' : 'text-emerald-400'
+                        hitEntity.isVIP
+                            ? `👑 擊中黃金 VIP！+${points}分 (+${timeBonus}秒)`
+                            : (isHeadshot ? `🎯 完美爆頭！+${points}分 (+${timeBonus}秒)` : `✓ 擊中目標！+${points}分`),
+                        hitEntity.isVIP ? 'text-yellow-300' : (isHeadshot ? 'text-amber-400' : 'text-emerald-400')
                     );
 
                     updateHUD();
 
-                    // 檢查是否清空本關所有目標
-                    const remaining = state.entities.filter(e => e.isTarget && e.alive).length;
+                    // 檢查是否清空本關所有非 VIP 目標
+                    const remaining = state.entities.filter(e => e.isTarget && !e.isVIP && e.alive).length;
                     if (remaining === 0) {
                         state.score += 300;
                         showToast(`🏆 關卡完成！獎勵 +300分`, 'text-sky-400');
@@ -632,79 +757,55 @@
                         }, 700);
                     }
                 } else {
-                    // 誤擊無辜平民
                     sfx.playError();
                     state.timeLeft = Math.max(0, state.timeLeft - 5);
                     showToast('⚠️ 誤擊平民！時間 -5 秒', 'text-rose-400');
                 }
             } else {
-                // 射偏打中牆壁火花
-                createHitParticles(hitX, hitY, '#94a3b8');
-            }
-        }
-
-        // 擊中特效粒子
-        function createHitParticles(x, y, color) {
-            for (let i = 0; i < 14; i++) {
-                const angle = Math.random() * Math.PI * 2;
-                const speed = 40 + Math.random() * 140;
-                state.particles.push({
-                    x, y,
-                    vx: Math.cos(angle) * speed,
-                    vy: Math.sin(angle) * speed,
-                    life: 1.0,
-                    color
+                // 未命中或打中遮蔽物：產生火花並驚嚇附近人群逃竄！
+                createHitParticles(hitX, hitY, blockedByCover ? '#cbd5e1' : '#94a3b8');
+                if (blockedByCover) {
+                    showToast('🛡️ 打中遮蔽物！目標沒事', 'text-slate-300');
+                }
+                const panicRadius = 180;
+                state.entities.forEach(ent => {
+                    if (!ent.alive) return;
+                    const dist = Math.hypot(ent.x - hitX, ent.y - hitY);
+                    if (dist <= panicRadius) {
+                        ent.panicTimer = 3.5 + Math.random() * 1.5;
+                        ent.action = 'panic';
+                        // 往槍聲反方向逃竄
+                        ent.facing = ent.x >= hitX ? 1 : -1;
+                        ent.vx = ent.facing * ent.baseSpeed * 2.1;
+                    }
                 });
             }
         }
 
-        // --- 繪製場景與人物 ---
+        // 繪製整個遊戲世界（天空、城市剪影、樓層、樓梯、人物與遮蔽物）
         function drawWorld(ctx) {
             const w = window.innerWidth;
             const h = window.innerHeight;
 
             // 夜空漸層背景
             const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
-            skyGrad.addColorStop(0, '#090d16');
-            skyGrad.addColorStop(0.6, '#131c31');
+            skyGrad.addColorStop(0, '#020617');
+            skyGrad.addColorStop(0.55, '#0f172a');
             skyGrad.addColorStop(1, '#1e293b');
             ctx.fillStyle = skyGrad;
             ctx.fillRect(0, 0, w, h);
 
-            // 遠景月亮
-            ctx.fillStyle = 'rgba(254, 249, 195, 0.15)';
-            ctx.beginPath();
-            ctx.arc(w * 0.82, h * 0.22, 48, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = '#fef08a';
-            ctx.beginPath();
-            ctx.arc(w * 0.82, h * 0.22, 34, 0, Math.PI * 2);
-            ctx.fill();
-
-            // 城市剪影建築與窗戶燈光
-            state.buildings.forEach((b, idx) => {
+            // 城市遠景大樓剪影
+            state.buildings.forEach(b => {
                 ctx.fillStyle = b.color;
-                ctx.fillRect(b.x, b.y, b.w, b.h);
-
-                // 裝飾窗戶
-                ctx.fillStyle = 'rgba(250, 204, 21, 0.18)';
-                const cols = Math.floor(b.w / 26);
-                const rows = Math.floor(b.h / 34);
-                for (let r = 1; r < rows; r++) {
-                    for (let c = 0; c < cols; c++) {
-                        if ((r + c + idx) % 3 === 0) {
-                            ctx.fillRect(b.x + 10 + c * 24, b.y + r * 30, 10, 14);
-                        }
-                    }
-                }
+                ctx.fillRect(b.x, h * 0.48 - b.h, b.w, b.h + h * 0.52);
             });
 
-            // 繪製三條街道平台線
+            // 繪製三條街道平台線與樓梯
             const lanes = [h * 0.45, h * 0.62, h * 0.78];
             lanes.forEach((ly, idx) => {
                 ctx.fillStyle = idx === 0 ? '#1e293b' : (idx === 1 ? '#273549' : '#334155');
                 ctx.fillRect(0, ly + 8, w, 14);
-                // 護欄與路燈點綴
                 ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
                 ctx.lineWidth = 2;
                 ctx.beginPath();
@@ -713,11 +814,54 @@
                 ctx.stroke();
             });
 
-            // 繪製所有人物
-            state.entities.forEach(ent => {
-                if (!ent.alive) return;
-                drawPerson(ctx, ent);
+            // 繪製連接樓層的樓梯
+            state.stairs.forEach(st => {
+                ctx.save();
+                ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(st.x - 14, st.yTop + 8);
+                ctx.lineTo(st.x - 14, st.yBottom + 8);
+                ctx.moveTo(st.x + 14, st.yTop + 8);
+                ctx.lineTo(st.x + 14, st.yBottom + 8);
+                ctx.stroke();
+                // 橫階梯
+                ctx.lineWidth = 2;
+                const steps = 6;
+                for (let s = 1; s < steps; s++) {
+                    const sy = st.yTop + 8 + ((st.yBottom - st.yTop) / steps) * s;
+                    ctx.beginPath();
+                    ctx.moveTo(st.x - 14, sy);
+                    ctx.lineTo(st.x + 14, sy);
+                    ctx.stroke();
+                }
+                ctx.restore();
             });
+
+            // 依樓層前後順序繪製人物與遮蔽物 (確保人物躲在遮蔽物後方)
+            lanes.forEach((_, laneIdx) => {
+                state.entities.forEach(ent => {
+                    if (!ent.alive) return;
+                    if (ent.laneIdx === laneIdx) drawPerson(ctx, ent);
+                });
+                state.covers.forEach(cov => {
+                    if (cov.lane === laneIdx) drawCover(ctx, cov);
+                });
+            });
+
+            // 大雨事件雨滴特效
+            if (state.activeEvent === 'rain') {
+                ctx.save();
+                ctx.strokeStyle = 'rgba(147, 197, 253, 0.45)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                state.rainDrops.forEach(d => {
+                    ctx.moveTo(d.x, d.y);
+                    ctx.lineTo(d.x - 3, d.y + d.len);
+                });
+                ctx.stroke();
+                ctx.restore();
+            }
 
             // 繪製粒子特效
             state.particles.forEach(p => {
@@ -730,13 +874,51 @@
             ctx.globalAlpha = 1.0;
         }
 
-        // 繪製精緻向量人物
+        // 繪製遮蔽物 (看板、花圃、石柱)
+        function drawCover(ctx, cov) {
+            ctx.save();
+            if (cov.type === 'billboard') {
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(cov.x + cov.w * 0.2, cov.y + cov.h * 0.6, 6, cov.h * 0.4);
+                ctx.fillRect(cov.x + cov.w * 0.75, cov.y + cov.h * 0.6, 6, cov.h * 0.4);
+                ctx.fillStyle = '#334155';
+                ctx.strokeStyle = '#64748b';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.roundRect(cov.x, cov.y, cov.w, cov.h * 0.72, 6);
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = '#38bdf8';
+                ctx.fillRect(cov.x + 8, cov.y + 10, cov.w - 16, 4);
+                ctx.fillStyle = '#94a3b8';
+                ctx.fillRect(cov.x + 8, cov.y + 18, cov.w - 24, 3);
+            } else if (cov.type === 'bush') {
+                ctx.fillStyle = '#15803d';
+                ctx.beginPath();
+                ctx.arc(cov.x + cov.w * 0.25, cov.y + cov.h * 0.65, cov.w * 0.28, 0, Math.PI * 2);
+                ctx.arc(cov.x + cov.w * 0.5, cov.y + cov.h * 0.45, cov.w * 0.34, 0, Math.PI * 2);
+                ctx.arc(cov.x + cov.w * 0.75, cov.y + cov.h * 0.65, cov.w * 0.28, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#78350f';
+                ctx.fillRect(cov.x + 4, cov.y + cov.h * 0.75, cov.w - 8, cov.h * 0.25);
+            } else {
+                ctx.fillStyle = '#475569';
+                ctx.strokeStyle = '#94a3b8';
+                ctx.lineWidth = 1.5;
+                ctx.fillRect(cov.x + 8, cov.y, cov.w - 16, cov.h);
+                ctx.strokeRect(cov.x + 8, cov.y, cov.w - 16, cov.h);
+            }
+            ctx.restore();
+        }
+
+        // 繪製精緻向量人物 (支援多樣帽子、配件與動作)
         function drawPerson(ctx, ent) {
             ctx.save();
             ctx.translate(ent.x, ent.y);
             ctx.scale(ent.scale, ent.scale);
 
-            const legSwing = Math.sin(ent.walkCycle) * 6;
+            const isMoving = ent.action === 'walk' || ent.action === 'panic' || ent.action === 'climb';
+            const legSwing = isMoving ? Math.sin(ent.walkCycle) * (ent.action === 'panic' ? 8 : 6) : 0;
 
             // 腳底陰影
             ctx.fillStyle = 'rgba(0,0,0,0.35)';
@@ -744,7 +926,7 @@
             ctx.ellipse(0, 8, 12, 4, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            // 雙腿 (走路擺動)
+            // 雙腿
             ctx.strokeStyle = '#0f172a';
             ctx.lineWidth = 4.5;
             ctx.lineCap = 'round';
@@ -755,16 +937,49 @@
             ctx.lineTo(4 - legSwing, 7);
             ctx.stroke();
 
-            // 身體外套 (任務辨識關鍵顏色)
+            // 身體外套
             ctx.fillStyle = ent.color;
             ctx.beginPath();
             ctx.roundRect(-10, -28, 20, 23, 6);
             ctx.fill();
 
-            // 如果是懸賞目標，加上微弱的輪廓高光與公事包細節
             if (ent.isTarget) {
-                ctx.strokeStyle = 'rgba(255,255,255,0.6)';
-                ctx.lineWidth = 1.5;
+                ctx.strokeStyle = ent.isVIP ? '#fef08a' : 'rgba(255,255,255,0.75)';
+                ctx.lineWidth = ent.isVIP ? 2.5 : 1.5;
+                ctx.stroke();
+            }
+
+            // 領帶
+            if (ent.accessory === 'tie') {
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath();
+                ctx.moveTo(0, -27);
+                ctx.lineTo(-2.5, -16);
+                ctx.lineTo(0, -13);
+                ctx.lineTo(2.5, -16);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // 公事包
+            if (ent.accessory === 'briefcase') {
+                const handX = ent.facing > 0 ? 13 : -13;
+                ctx.fillStyle = '#451a03';
+                ctx.fillRect(handX - 5, -14, 10, 8);
+                ctx.strokeStyle = '#fbbf24';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(handX - 5, -14, 10, 8);
+            }
+
+            // 受驚嚇舉手或揮手動作
+            if (ent.action === 'panic') {
+                ctx.strokeStyle = ent.color;
+                ctx.lineWidth = 3.5;
+                ctx.beginPath();
+                ctx.moveTo(-10, -24);
+                ctx.lineTo(-16, -38);
+                ctx.moveTo(10, -24);
+                ctx.lineTo(16, -38);
                 ctx.stroke();
             }
 
@@ -774,11 +989,54 @@
             ctx.arc(0, -37, 8.5, 0, Math.PI * 2);
             ctx.fill();
 
-            // 帽子 (部分目標特徵)
-            if (ent.hasHat) {
+            // 墨鏡
+            if (ent.sunglasses) {
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(-6.5, -39, 13, 3.8);
+            }
+
+            // 多樣化帽子造型
+            if (ent.hat === 'fedora' || ent.hat === 'tophat') {
                 ctx.fillStyle = '#1e293b';
                 ctx.fillRect(-11, -44, 22, 3);
-                ctx.fillRect(-7, -50, 14, 7);
+                ctx.fillRect(-7, ent.hat === 'tophat' ? -54 : -50, 14, ent.hat === 'tophat' ? 11 : 7);
+            } else if (ent.hat === 'cap') {
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath();
+                ctx.arc(0, -41, 8.5, Math.PI, 0);
+                ctx.fill();
+                ctx.fillRect(ent.facing > 0 ? 0 : -12, -43, 12, 3);
+            } else if (ent.hat === 'beret') {
+                ctx.fillStyle = '#7f1d1d';
+                ctx.beginPath();
+                ctx.ellipse(-2, -44, 10, 4.5, -0.2, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (ent.hat === 'helmet') {
+                ctx.fillStyle = '#facc15';
+                ctx.beginPath();
+                ctx.arc(0, -40, 9.5, Math.PI, 0);
+                ctx.fill();
+                ctx.fillRect(-10, -41, 20, 2.5);
+            } else if (ent.hat === 'crown') {
+                ctx.fillStyle = '#facc15';
+                ctx.beginPath();
+                ctx.moveTo(-8, -43);
+                ctx.lineTo(-8, -52);
+                ctx.lineTo(-3, -47);
+                ctx.lineTo(0, -54);
+                ctx.lineTo(3, -47);
+                ctx.lineTo(8, -52);
+                ctx.lineTo(8, -43);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // 驚嘆號提示（受到槍聲驚嚇逃竄時顯示）
+            if (ent.action === 'panic') {
+                ctx.fillStyle = '#ef4444';
+                ctx.font = 'bold 16px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('!', 0, -58);
             }
 
             ctx.restore();
@@ -893,19 +1151,111 @@
                 state.recoilOffset *= Math.pow(0.05, dt);
                 state.flashAlpha *= Math.pow(0.01, dt);
 
-                // 更新人物移動
+                // 特殊事件倒數與觸發
+                if (state.activeEvent) {
+                    state.eventTimer -= dt;
+                    if (state.activeEvent === 'rain') {
+                        state.rainDrops.forEach(d => {
+                            d.y += d.speed * dt;
+                            d.x -= 40 * dt;
+                            if (d.y > window.innerHeight) {
+                                d.y = -20;
+                                d.x = Math.random() * (window.innerWidth + 100);
+                            }
+                        });
+                    }
+                    if (state.eventTimer <= 0) {
+                        state.activeEvent = null;
+                        state.nextEventCooldown = 10 + Math.random() * 6;
+                    }
+                } else {
+                    state.nextEventCooldown -= dt;
+                    if (state.nextEventCooldown <= 0) {
+                        triggerRandomEvent();
+                    }
+                }
+
+                // 更新人物 AI 動作、變速與上下樓
                 const w = window.innerWidth;
+                const h = window.innerHeight;
+                const lanes = [h * 0.45, h * 0.62, h * 0.78];
+                const rainBoost = state.activeEvent === 'rain' ? 1.35 : 1.0;
+
                 state.entities.forEach(ent => {
                     if (!ent.alive) return;
-                    ent.x += ent.vx * dt;
-                    ent.walkCycle += dt * 10;
 
+                    // 1. 驚嚇逃竄優先
+                    if (ent.panicTimer > 0) {
+                        ent.panicTimer -= dt;
+                        ent.action = 'panic';
+                        ent.x += ent.vx * dt * rainBoost;
+                        ent.walkCycle += dt * 16;
+
+                        // 目標逃竄時如果碰到遮蔽物會暫時躲藏
+                        if (ent.isTarget) {
+                            const cov = state.covers.find(c => c.lane === ent.laneIdx && ent.x > c.x + 8 && ent.x < c.x + c.w - 8);
+                            if (cov && Math.random() < 0.08) {
+                                ent.action = 'hide';
+                                ent.vx = 0;
+                            }
+                        }
+                        if (ent.panicTimer <= 0) {
+                            ent.action = 'walk';
+                            ent.vx = ent.facing * ent.baseSpeed;
+                        }
+                    } else if (ent.action === 'climb') {
+                        // 上下樓移動中
+                        const dirY = ent.climbTargetY > ent.y ? 1 : -1;
+                        ent.y += dirY * 65 * dt;
+                        ent.walkCycle += dt * 10;
+                        if ((dirY > 0 && ent.y >= ent.climbTargetY) || (dirY < 0 && ent.y <= ent.climbTargetY)) {
+                            ent.y = ent.climbTargetY;
+                            ent.laneIdx = ent.climbTargetLane;
+                            ent.scale = ent.laneIdx === 0 ? 0.85 : (ent.laneIdx === 1 ? 1.0 : 1.15);
+                            ent.action = 'walk';
+                            ent.vx = (Math.random() > 0.5 ? 1 : -1) * ent.baseSpeed;
+                            ent.facing = ent.vx >= 0 ? 1 : -1;
+                        }
+                    } else {
+                        // 一般狀態機：走路 / 停下東張西望
+                        ent.actionTimer -= dt;
+                        if (ent.actionTimer <= 0) {
+                            if (Math.random() < 0.28) {
+                                ent.action = 'idle';
+                                ent.actionTimer = 1.2 + Math.random() * 1.8;
+                            } else {
+                                ent.action = 'walk';
+                                const speedMult = 0.75 + Math.random() * 0.65;
+                                ent.facing = Math.random() > 0.5 ? 1 : -1;
+                                ent.vx = ent.facing * ent.baseSpeed * speedMult;
+                                ent.actionTimer = 2.0 + Math.random() * 3.0;
+                            }
+                        }
+
+                        if (ent.action === 'walk') {
+                            ent.x += ent.vx * dt * rainBoost;
+                            ent.walkCycle += dt * 10 * rainBoost;
+
+                            // 經過樓梯時有機會上下樓
+                            const stair = state.stairs.find(st => Math.abs(ent.x - st.x) < 10 && (st.fromLane === ent.laneIdx || st.toLane === ent.laneIdx));
+                            if (stair && Math.random() < 0.015) {
+                                ent.action = 'climb';
+                                ent.climbTargetLane = stair.fromLane === ent.laneIdx ? stair.toLane : stair.fromLane;
+                                ent.climbTargetY = lanes[ent.climbTargetLane];
+                                ent.x = stair.x;
+                            }
+                        }
+                    }
+
+                    // 邊界折返
                     if (ent.x < 30) {
                         ent.x = 30;
-                        ent.vx = Math.abs(ent.vx);
+                        ent.facing = 1;
+                        ent.vx = Math.abs(ent.vx || ent.baseSpeed);
                     } else if (ent.x > w - 30) {
                         ent.x = w - 30;
-                        ent.vx = -Math.abs(ent.vx);
+                        ent.facing = -1;
+                        ent.vx = -Math.abs(ent.vx || ent.baseSpeed);
                     }
                 });
 
