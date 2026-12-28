@@ -2,41 +2,139 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>猴子架橋過河 - 滑動跟隨與雙塊預覽版</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>猴子架橋過河 - 平板放大與進度存檔版</title>
+    <!-- 嘗試載入原本的樣式，並提供內建預設主題變數作為備援 -->
     <link rel="stylesheet" href="style.css">
     <style>
-        .game-container { text-align: center; max-width: 620px; margin: 0 auto; }
-
-        .status-bar {
-            display: flex; justify-content: space-around;
-            background: #FFF3CD !important; color: #2C3E50 !important;
-            padding: 10px; border-radius: 14px; font-size: 1.2rem; font-weight: bold;
-            margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        :root {
+            --bg-color: #E3F2FD;
+            --text-color: #2C3E50;
+            --card-bg: #FFFFFF;
+            /* 動態格子尺寸：手機約 44px，平板與桌機自動放大至最大 82px，確保單一螢幕放得下 */
+            --cell-size: clamp(42px, min(11vw, 9vh), 82px);
+            --grid-gap: clamp(3px, 0.5vw, 6px);
+            --bank-width: clamp(46px, min(12vw, 9.5vh), 88px);
         }
 
+        [data-theme="dark"] {
+            --bg-color: #1A252F;
+            --text-color: #ECF0F1;
+            --card-bg: #243342;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: var(--bg-color);
+            color: var(--text-color);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Microsoft JhengHei", sans-serif;
+            margin: 0;
+            padding: 8px 12px 16px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        /* 頂部導覽列 */
+        .top-nav {
+            width: 100%;
+            max-width: 960px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .top-nav button {
+            border: none;
+            padding: 8px 14px;
+            border-radius: 12px;
+            font-size: clamp(0.9rem, 1.8vw, 1.1rem);
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 3px 0 rgba(0,0,0,0.15);
+            transition: transform 0.1s;
+        }
+        .top-nav button:active { transform: translateY(2px); box-shadow: none; }
+
+        .btn-home { background: #3498DB; color: white; }
+        .btn-theme { background: #9B59B6; color: white; }
+        .score-display {
+            background: var(--card-bg);
+            padding: 6px 14px;
+            border-radius: 12px;
+            font-size: clamp(0.95rem, 1.9vw, 1.15rem);
+            font-weight: bold;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        /* 遊戲主容器：平板與電腦版自動放寬 */
+        .game-container {
+            text-align: center;
+            width: 100%;
+            max-width: 960px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h2 {
+            margin: 4px 0 8px;
+            font-size: clamp(1.3rem, 3vw, 2rem);
+        }
+
+        .status-bar {
+            width: 100%;
+            max-width: 720px;
+            display: flex;
+            justify-content: space-around;
+            background: #FFF3CD !important;
+            color: #2C3E50 !important;
+            padding: clamp(6px, 1.2vh, 12px);
+            border-radius: 14px;
+            font-size: clamp(1rem, 2.2vw, 1.35rem);
+            font-weight: bold;
+            margin-bottom: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        #msg-bar {
+            margin-bottom: 8px;
+            font-size: clamp(0.95rem, 2vw, 1.2rem);
+            font-weight: bold;
+            min-height: 1.5em;
+        }
+
+        /* 河道外框 */
         .river-wrapper {
             display: flex;
-            align-items: center;
+            align-items: stretch;
             justify-content: center;
             background: var(--card-bg);
-            padding: 12px;
-            border-radius: 20px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-            margin-bottom: 15px;
-            gap: 6px;
+            padding: clamp(8px, 1.5vw, 16px);
+            border-radius: 22px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+            margin-bottom: 12px;
+            gap: clamp(5px, 1vw, 10px);
+            max-width: 100%;
         }
 
         .bank-column {
             display: flex;
             flex-direction: column;
             justify-content: space-around;
-            width: 46px;
-            min-height: 260px;
+            width: var(--bank-width);
             background: linear-gradient(135deg, #689F38, #8BC34A);
-            border-radius: 12px;
+            border-radius: 14px;
             box-shadow: inset 0 0 8px rgba(0,0,0,0.2);
-            padding: 3px 0;
+            padding: 4px 0;
         }
 
         .bank-slot {
@@ -44,23 +142,34 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.7rem;
+            font-size: calc(var(--cell-size) * 0.62);
             position: relative;
+            transition: transform 0.2s;
         }
         .bank-slot.active-start, .bank-slot.active-end {
             background: rgba(255, 255, 255, 0.45);
-            border-radius: 8px;
-            box-shadow: 0 0 8px rgba(255,255,255,0.9);
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(255,255,255,0.9);
+        }
+
+        /* 猴子開心吃香蕉的跳動動畫 */
+        @keyframes happyBounce {
+            0%, 100% { transform: scale(1) translateY(0); }
+            50% { transform: scale(1.22) translateY(-6px); }
+        }
+        .eating-happy {
+            animation: happyBounce 0.45s infinite ease-in-out;
+            z-index: 5;
         }
 
         .river-grid {
             display: grid;
-            gap: 3px;
+            gap: var(--grid-gap);
             background: #0288D1;
-            padding: 6px;
-            border-radius: 12px;
+            padding: clamp(5px, 0.8vw, 10px);
+            border-radius: 14px;
             box-shadow: inset 0 0 15px rgba(0,0,0,0.25);
-            touch-action: none; /* 手機滑動時防止整頁捲動 */
+            touch-action: none;
             user-select: none;
         }
         [data-theme="dark"] .river-grid {
@@ -68,16 +177,16 @@
         }
 
         .cell {
-            width: 44px;
-            height: 44px;
+            width: var(--cell-size);
+            height: var(--cell-size);
             background: #29B6F6;
-            border-radius: 6px;
+            border-radius: clamp(6px, 0.8vw, 10px);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.7rem;
+            font-size: calc(var(--cell-size) * 0.62);
             cursor: pointer;
-            transition: background-color 0.1s, transform 0.1s;
+            transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
             position: relative;
             -webkit-tap-highlight-color: transparent;
         }
@@ -92,9 +201,9 @@
         .cell.entry-cell::after {
             content: "IN";
             position: absolute;
-            bottom: 1px;
-            right: 2px;
-            font-size: 0.62rem;
+            bottom: 2px;
+            right: 3px;
+            font-size: calc(var(--cell-size) * 0.22);
             font-weight: 900;
             color: #1B5E20;
             background: rgba(238, 255, 65, 0.9);
@@ -110,9 +219,9 @@
         .cell.exit-cell::after {
             content: "OUT";
             position: absolute;
-            bottom: 1px;
-            right: 2px;
-            font-size: 0.62rem;
+            bottom: 2px;
+            right: 3px;
+            font-size: calc(var(--cell-size) * 0.22);
             font-weight: 900;
             color: #BF360C;
             background: rgba(255, 245, 157, 0.95);
@@ -126,6 +235,13 @@
             background: linear-gradient(135deg, #7CB342, #9CCC65) !important;
             box-shadow: 0 3px 0 #558B2F;
             transform: translateY(-1px);
+        }
+
+        /* 猴子走過的軌跡樣式 */
+        .cell.path-trail {
+            background: linear-gradient(135deg, #FFD54F, #FFB300) !important;
+            box-shadow: 0 3px 0 #FF8F00, 0 0 12px rgba(255, 213, 79, 0.85) !important;
+            transform: scale(0.96);
         }
 
         .cell.rock {
@@ -144,13 +260,15 @@
 
         /* 底部方塊展示與操作區 */
         .dock-area {
+            width: 100%;
+            max-width: 720px;
             background: var(--card-bg);
-            padding: 15px;
+            padding: clamp(10px, 1.8vw, 18px);
             border-radius: 20px;
             box-shadow: 0 4px 12px rgba(0,0,0,0.08);
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            gap: 10px;
         }
 
         .pieces-row {
@@ -167,15 +285,15 @@
             align-items: center;
         }
         .piece-label {
-            font-size: 0.92rem;
+            font-size: clamp(0.88rem, 1.6vw, 1.05rem);
             font-weight: bold;
             margin-bottom: 6px;
         }
 
         .piece-preview {
             display: grid;
-            grid-template-columns: repeat(4, 24px);
-            grid-template-rows: repeat(4, 24px);
+            grid-template-columns: repeat(4, clamp(20px, 3.2vw, 28px));
+            grid-template-rows: repeat(4, clamp(20px, 3.2vw, 28px));
             gap: 2px;
             background: rgba(0,0,0,0.06);
             padding: 6px;
@@ -186,8 +304,8 @@
             transform: scale(0.92);
         }
         .p-cell {
-            width: 24px;
-            height: 24px;
+            width: 100%;
+            height: 100%;
             border-radius: 4px;
         }
         .p-cell.active {
@@ -213,8 +331,8 @@
             background: #FF9F1C;
             color: white;
             border: none;
-            padding: 11px 20px;
-            font-size: 1.15rem;
+            padding: clamp(10px, 1.5vh, 14px) clamp(18px, 3vw, 28px);
+            font-size: clamp(1rem, 2vw, 1.25rem);
             font-weight: bold;
             border-radius: 14px;
             cursor: pointer;
@@ -226,8 +344,8 @@
             background: #7F8C8D;
             color: white;
             border: none;
-            padding: 9px 16px;
-            font-size: 1rem;
+            padding: clamp(8px, 1.2vh, 11px) 16px;
+            font-size: clamp(0.92rem, 1.8vw, 1.1rem);
             font-weight: bold;
             border-radius: 14px;
             cursor: pointer;
@@ -240,7 +358,7 @@
             align-items: center;
             justify-content: center;
             gap: 8px;
-            font-size: 0.98rem;
+            font-size: clamp(0.9rem, 1.6vw, 1.05rem);
             font-weight: bold;
             padding-top: 6px;
             border-top: 1px solid rgba(128,128,128,0.2);
@@ -253,18 +371,131 @@
             cursor: pointer;
         }
 
+        /* 過關後選擇按鈕區（位於河道下方，絕不遮擋路徑） */
+        .win-box {
+            display: none;
+            width: 100%;
+            max-width: 720px;
+            background: var(--card-bg);
+            padding: 18px 20px;
+            border-radius: 20px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+            border: 3px solid #FFD54F;
+            animation: popIn 0.3s ease-out;
+        }
+        @keyframes popIn {
+            from { opacity: 0; transform: translateY(10px) scale(0.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .win-box h3 {
+            margin: 0 0 12px;
+            color: #27AE60;
+            font-size: clamp(1.2rem, 2.5vw, 1.6rem);
+        }
+        .win-btns {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .btn-next-level {
+            background: #27AE60;
+            color: white;
+            border: none;
+            padding: 12px 26px;
+            font-size: clamp(1.05rem, 2vw, 1.25rem);
+            font-weight: bold;
+            border-radius: 14px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #1E8449;
+        }
+        .btn-next-level:active { transform: translateY(3px); box-shadow: 0 1px 0 #1E8449; }
+
+        .btn-save-home {
+            background: #3498DB;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: clamp(1.05rem, 2vw, 1.25rem);
+            font-weight: bold;
+            border-radius: 14px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #21618C;
+        }
+        .btn-save-home:active { transform: translateY(3px); box-shadow: 0 1px 0 #21618C; }
+
+        /* 遊戲結束區 */
+        .gameover-box {
+            display: none;
+            width: 100%;
+            max-width: 720px;
+            margin-top: 8px;
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .btn-big {
+            background: #E74C3C;
+            color: white;
+            border: none;
+            padding: 12px 28px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 14px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #B03A2E;
+        }
         .fail-piece-wrap {
             display: flex;
             flex-direction: column;
             align-items: center;
             margin: 10px auto 15px;
         }
+
+        /* 自訂確認放置彈窗（取代原生的 confirm） */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .modal-card {
+            background: var(--card-bg);
+            color: var(--text-color);
+            padding: 22px 24px;
+            border-radius: 20px;
+            max-width: 340px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+        }
+        .modal-btns {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 16px;
+        }
+        .modal-btns button {
+            border: none;
+            padding: 10px 20px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-ok { background: #27AE60; color: white; }
+        .btn-cancel { background: #95A5A6; color: white; }
     </style>
 </head>
 <body>
     <div class="top-nav">
-        <button class="btn-home" onclick="exitToHome(isStarted)">🏠 回首頁</button>
-        <button class="btn-theme" onclick="toggleTheme()">🌓 切換模式</button>
+        <button class="btn-home" onclick="handleSaveAndExit()">🏠 回首頁</button>
+        <button class="btn-theme" onclick="safeToggleTheme()">🌓 切換模式</button>
         <div class="score-display">過關數：<span id="score">0</span></div>
     </div>
 
@@ -276,8 +507,8 @@
             <div>🧱 已用島嶼：<span id="blocks-used">0</span> 塊</div>
         </div>
 
-        <div style="margin-bottom: 10px; font-size: 1.02rem; font-weight: bold;" id="msg-bar">
-            電腦：移動游標、點左鍵落下 ｜ 手機：滑動移動、放開落下
+        <div id="msg-bar">
+            電腦：移動游標、點左鍵落下 ｜ 手機/平板：滑動移動、放開落下
         </div>
 
         <div class="river-wrapper">
@@ -286,6 +517,7 @@
             <div class="bank-column" id="right-bank-col"></div>
         </div>
 
+        <!-- 遊戲中操作區 -->
         <div class="dock-area" id="dock-area">
             <div class="pieces-row">
                 <div class="piece-box">
@@ -308,21 +540,47 @@
             </label>
         </div>
 
-        <div id="gameover-box" style="display:none; margin-top: 15px; background: var(--card-bg); padding: 20px; border-radius: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
+        <!-- 過關後選擇按鈕區（位於河道下方，不遮擋過關路徑） -->
+        <div class="win-box" id="win-box">
+            <h3 id="win-title">🎉 過關成功！小猴子開心地吃香蕉！</h3>
+            <div class="win-btns">
+                <button class="btn-next-level" onclick="goToNextLevel()">繼續下一關 ▶</button>
+                <button class="btn-save-home" onclick="saveNextLevelAndExit()">🏠 保留進度回首頁</button>
+            </div>
+        </div>
+
+        <!-- 遊戲結束區 -->
+        <div class="gameover-box" id="gameover-box">
             <h3 style="color: #E74C3C; margin-bottom: 8px;">💥 遊戲結束！這個方塊放不進去！</h3>
             <p id="gameover-desc" style="font-size: 1.05rem; margin-bottom: 8px;"></p>
             <div class="fail-piece-wrap">
                 <div style="font-size: 0.95rem; font-weight: bold; color: #E74C3C; margin-bottom: 6px;">卡住的方塊：</div>
                 <div class="piece-preview" id="fail-piece-preview"></div>
             </div>
-            <button class="btn-big" onclick="restartGame()">重新挑戰 ▶</button>
+            <button class="btn-big" onclick="restartGame()">重新挑戰本關 ▶</button>
         </div>
     </div>
 
+    <!-- 自訂確認放置彈窗 -->
+    <div class="modal-overlay" id="confirm-modal">
+        <div class="modal-card">
+            <h3 style="margin-top:0;">確認放置方塊</h3>
+            <p id="confirm-modal-text" style="font-size:1.05rem;"></p>
+            <div class="modal-btns">
+                <button class="btn-cancel" onclick="resolveDropConfirm(false)">取消</button>
+                <button class="btn-ok" onclick="resolveDropConfirm(true)">確定放置</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 嘗試載入原本的 common.js -->
     <script src="common.js"></script>
     <script>
+        const SAVE_KEY = 'monkey_bridge_save_v4';
+
         let isStarted = false;
         let isGameOver = false;
+        let isLevelCleared = false;
         let level = 1;
         let clearedCount = 0;
         let blocksUsed = 0;
@@ -334,6 +592,7 @@
         let previewPos = null;
         let isAnimating = false;
         let isConfirmingDrop = false;
+        let pendingDropPos = null;
 
         let startRow = 0;
         let endRow = 0;
@@ -349,8 +608,115 @@
             [[0,0], [0,1]]
         ];
 
+        // --- 與 common.js 相容的安全呼叫包裝 ---
+        function safePlaySound(type) {
+            if (typeof playSound === 'function') {
+                playSound(type);
+            }
+        }
+
+        function safeToggleTheme() {
+            if (typeof toggleTheme === 'function') {
+                toggleTheme();
+            } else {
+                const curr = document.documentElement.getAttribute('data-theme');
+                document.documentElement.setAttribute('data-theme', curr === 'dark' ? 'light' : 'dark');
+            }
+        }
+
+        function safeSaveHighScore(game, score) {
+            if (typeof saveHighScore === 'function') {
+                return saveHighScore(game, score);
+            }
+            const best = parseInt(localStorage.getItem('best_' + game) || '0', 10);
+            if (score > best) {
+                localStorage.setItem('best_' + game, String(score));
+                return true;
+            }
+            return false;
+        }
+
+        // --- 進度存檔與讀取功能 ---
+        function saveGameProgress(overrideLevel = null) {
+            try {
+                const data = {
+                    level: overrideLevel !== null ? overrideLevel : level,
+                    clearedCount,
+                    blocksUsed,
+                    rerollsLeft,
+                    gridSize,
+                    grid,
+                    startRow,
+                    endRow,
+                    currentPiece,
+                    nextPiece,
+                    // 如果 overrideLevel 有值，表示存的是下一關的起始狀態，需要重新生成盤面
+                    isNewLevelStart: overrideLevel !== null
+                };
+                localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+            } catch (e) {
+                console.warn('無法儲存進度：', e);
+            }
+        }
+
+        function loadGameProgress() {
+            try {
+                const raw = localStorage.getItem(SAVE_KEY);
+                if (!raw) return null;
+                return JSON.parse(raw);
+            } catch (e) {
+                console.warn('讀取進度失敗：', e);
+                return null;
+            }
+        }
+
+        function clearSavedGridOnly() {
+            saveGameProgress(level);
+        }
+
+        // 點擊左上角「回首頁」：保留目前進度再跳轉
+        function handleSaveAndExit() {
+            if (isLevelCleared) {
+                saveGameProgress(level + 1);
+            } else if (!isGameOver) {
+                saveGameProgress();
+            } else {
+                // 遊戲結束狀態回首頁時，保留目前關卡數以便下次重試該關
+                saveGameProgress(level);
+            }
+            if (typeof exitToHome === 'function') {
+                exitToHome(false); // 傳入 false 避免 common.js 又跳出確認放棄進度的視窗
+            } else {
+                safeNavigateHome();
+            }
+        }
+
+        // 過關後點擊「保留進度回首頁」：把下一關進度存起來並回首頁
+        function saveNextLevelAndExit() {
+            saveGameProgress(level + 1);
+            if (typeof exitToHome === 'function') {
+                exitToHome(false);
+            } else {
+                safeNavigateHome();
+            }
+        }
+
+        // 安全跳轉回首頁（避免在 Blob 預覽環境下發生 Location.href 錯誤）
+        function safeNavigateHome() {
+            if (window.location.protocol === 'blob:') {
+                document.getElementById('msg-bar').innerText = '💾 進度已自動儲存！（預覽環境無首頁可跳轉）';
+                return;
+            }
+            try {
+                window.location.href = 'index.html';
+            } catch (e) {
+                console.warn('無法跳轉至首頁：', e);
+                document.getElementById('msg-bar').innerText = '💾 進度已自動儲存！';
+            }
+        }
+
         window.addEventListener('keydown', (e) => {
-            if ((e.key === 'r' || e.key === 'R') && isStarted && !isAnimating && !isGameOver && !isConfirmingDrop) {
+            if ((e.key === 'r' || e.key === 'R') && isStarted && !isAnimating && !isGameOver && !isConfirmingDrop && !isLevelCleared) {
                 rotatePiece();
             }
         });
@@ -373,13 +739,63 @@
         }
 
         function startGame() {
-            level = 1;
-            clearedCount = 0;
-            document.getElementById('score').innerText = clearedCount;
-            initLevel();
+            const saved = loadGameProgress();
+            if (saved && typeof saved.level === 'number') {
+                level = saved.level;
+                clearedCount = saved.clearedCount || 0;
+                document.getElementById('score').innerText = clearedCount;
+
+                if (saved.isNewLevelStart || !Array.isArray(saved.grid) || saved.grid.length === 0) {
+                    initLevel();
+                } else {
+                    restoreLevel(saved);
+                }
+            } else {
+                level = 1;
+                clearedCount = 0;
+                document.getElementById('score').innerText = clearedCount;
+                initLevel();
+            }
+        }
+
+        function restoreLevel(saved) {
+            isStarted = true;
+            isGameOver = false;
+            isAnimating = false;
+            isConfirmingDrop = false;
+            isLevelCleared = false;
+            previewPos = null;
+
+            gridSize = saved.gridSize || 5;
+            grid = saved.grid;
+            startRow = saved.startRow;
+            endRow = saved.endRow;
+            blocksUsed = saved.blocksUsed || 0;
+            rerollsLeft = typeof saved.rerollsLeft === 'number' ? saved.rerollsLeft : 2;
+            currentPiece = saved.currentPiece || createRandomPiece();
+            nextPiece = saved.nextPiece || createRandomPiece();
+
+            document.getElementById('gameover-box').style.display = 'none';
+            document.getElementById('win-box').style.display = 'none';
+            document.getElementById('dock-area').style.display = 'flex';
+
+            renderBanks();
+            document.getElementById('level').innerText = level;
+            document.getElementById('blocks-used').innerText = blocksUsed;
+            document.getElementById('reroll-count').innerText = rerollsLeft;
+            document.getElementById('reroll-btn').disabled = rerollsLeft <= 0;
+            document.getElementById('msg-bar').innerText = `歡迎回來！繼續挑戰第 ${level} 關（從左側 🐒 到右側 🍌）`;
+
+            renderPiecesPreview();
+            renderGrid();
         }
 
         function restartGame() {
+            initLevel();
+        }
+
+        function goToNextLevel() {
+            level++;
             initLevel();
         }
 
@@ -388,11 +804,13 @@
             isGameOver = false;
             isAnimating = false;
             isConfirmingDrop = false;
+            isLevelCleared = false;
             blocksUsed = 0;
             rerollsLeft = 2;
             previewPos = null;
 
             document.getElementById('gameover-box').style.display = 'none';
+            document.getElementById('win-box').style.display = 'none';
             document.getElementById('dock-area').style.display = 'flex';
 
             gridSize = level <= 2 ? 5 : (level <= 5 ? 6 : 7);
@@ -425,6 +843,7 @@
 
             renderPiecesPreview();
             renderGrid();
+            saveGameProgress();
         }
 
         function renderBanks() {
@@ -438,6 +857,7 @@
                 lSlot.className = 'bank-slot';
                 if (i === startRow) {
                     lSlot.classList.add('active-start');
+                    lSlot.id = 'start-bank-slot';
                     lSlot.innerHTML = '🐒';
                 }
                 leftCol.appendChild(lSlot);
@@ -446,6 +866,7 @@
                 rSlot.className = 'bank-slot';
                 if (i === endRow) {
                     rSlot.classList.add('active-end');
+                    rSlot.id = 'end-bank-slot';
                     rSlot.innerHTML = '🍌';
                 }
                 rightCol.appendChild(rSlot);
@@ -459,14 +880,15 @@
         }
 
         function rotatePiece() {
-            if (isAnimating || isGameOver || isConfirmingDrop) return;
+            if (isAnimating || isGameOver || isConfirmingDrop || isLevelCleared) return;
             currentPiece = rotateShapeData(currentPiece);
             renderPiecesPreview();
             updatePreviewHighlight();
+            saveGameProgress();
         }
 
         function rerollPiece() {
-            if (rerollsLeft <= 0 || isAnimating || isGameOver || isConfirmingDrop) return;
+            if (rerollsLeft <= 0 || isAnimating || isGameOver || isConfirmingDrop || isLevelCleared) return;
             rerollsLeft--;
             document.getElementById('reroll-count').innerText = rerollsLeft;
             if (rerollsLeft === 0) document.getElementById('reroll-btn').disabled = true;
@@ -474,6 +896,7 @@
             currentPiece = createRandomPiece();
             renderPiecesPreview();
             updatePreviewHighlight();
+            saveGameProgress();
 
             if (!hasAnyValidMove(currentPiece) && rerollsLeft === 0) {
                 triggerGameOver("重抽後這個方塊仍無處可放，河道死局！", currentPiece);
@@ -520,7 +943,6 @@
                     cell.dataset.r = r;
                     cell.dataset.c = c;
 
-                    // 入口與出口格子特別標示
                     if (r === startRow && c === 0) cell.classList.add('entry-cell');
                     if (r === endRow && c === gridSize - 1) cell.classList.add('exit-cell');
 
@@ -534,9 +956,8 @@
                 }
             }
 
-            // 電腦滑鼠移動跟隨預覽與左鍵點擊落下
             gridEl.onmousemove = (e) => {
-                if (isAnimating || isGameOver || isConfirmingDrop) return;
+                if (isAnimating || isGameOver || isConfirmingDrop || isLevelCleared) return;
                 const target = e.target.closest('.cell');
                 if (!target) return;
                 const r = parseInt(target.dataset.r, 10);
@@ -554,8 +975,8 @@
             };
 
             gridEl.onclick = (e) => {
-                if (e.button !== 0) return; // 僅限滑鼠左鍵
-                if (isAnimating || isGameOver || isConfirmingDrop) return;
+                if (e.button !== 0) return;
+                if (isAnimating || isGameOver || isConfirmingDrop || isLevelCleared) return;
                 const target = e.target.closest('.cell');
                 if (!target) return;
                 const r = parseInt(target.dataset.r, 10);
@@ -565,9 +986,8 @@
                 attemptDropPiece(r, c);
             };
 
-            // 手機觸控：滑動移動方塊，手指放開螢幕就落下方塊
             gridEl.ontouchstart = (e) => {
-                if (isAnimating || isGameOver || isConfirmingDrop) return;
+                if (isAnimating || isGameOver || isConfirmingDrop || isLevelCleared) return;
                 const touch = e.touches[0];
                 const pos = getCellPosFromPoint(touch.clientX, touch.clientY);
                 if (pos) {
@@ -577,7 +997,7 @@
             };
 
             gridEl.ontouchmove = (e) => {
-                if (isAnimating || isGameOver || isConfirmingDrop) return;
+                if (isAnimating || isGameOver || isConfirmingDrop || isLevelCleared) return;
                 const touch = e.touches[0];
                 const pos = getCellPosFromPoint(touch.clientX, touch.clientY);
                 if (pos && (!previewPos || previewPos.r !== pos.r || previewPos.c !== pos.c)) {
@@ -586,8 +1006,8 @@
                 }
             };
 
-            gridEl.ontouchend = (e) => {
-                if (isAnimating || isGameOver || isConfirmingDrop) return;
+            gridEl.ontouchend = () => {
+                if (isAnimating || isGameOver || isConfirmingDrop || isLevelCleared) return;
                 if (!previewPos) return;
                 const { r, c } = previewPos;
                 attemptDropPiece(r, c);
@@ -611,7 +1031,7 @@
             const cells = document.querySelectorAll('.cell');
             cells.forEach(cell => cell.classList.remove('preview-valid', 'preview-invalid'));
 
-            if (!previewPos || isAnimating || isGameOver) return;
+            if (!previewPos || isAnimating || isGameOver || isLevelCleared) return;
             const valid = canPlace(previewPos.r, previewPos.c);
             const cls = valid ? 'preview-valid' : 'preview-invalid';
 
@@ -625,7 +1045,7 @@
 
         function attemptDropPiece(baseR, baseC) {
             if (!canPlace(baseR, baseC)) {
-                playSound('bad');
+                safePlaySound('bad');
                 document.getElementById('msg-bar').innerText = '⚠️ 這裡放不下或超出邊界！請換位置或旋轉方塊。';
                 return;
             }
@@ -633,15 +1053,27 @@
             const needConfirm = document.getElementById('confirm-checkbox').checked;
             if (needConfirm) {
                 isConfirmingDrop = true;
-                const ok = window.confirm(`確定要將方塊放在第 ${baseR + 1} 列、第 ${baseC + 1} 欄的位置嗎？`);
-                isConfirmingDrop = false;
-                if (!ok) {
-                    document.getElementById('msg-bar').innerText = '已取消放置，請重新選擇位置。';
-                    return;
-                }
+                pendingDropPos = { r: baseR, c: baseC };
+                document.getElementById('confirm-modal-text').innerText =
+                    `確定要將方塊放在第 ${baseR + 1} 列、第 ${baseC + 1} 欄的位置嗎？`;
+                document.getElementById('confirm-modal').style.display = 'flex';
+                return;
             }
 
             placePiece(baseR, baseC);
+        }
+
+        function resolveDropConfirm(accepted) {
+            document.getElementById('confirm-modal').style.display = 'none';
+            isConfirmingDrop = false;
+            const pos = pendingDropPos;
+            pendingDropPos = null;
+
+            if (accepted && pos) {
+                placePiece(pos.r, pos.c);
+            } else {
+                document.getElementById('msg-bar').innerText = '已取消放置，請重新選擇位置。';
+            }
         }
 
         function placePiece(baseR, baseC) {
@@ -651,7 +1083,7 @@
             blocksUsed++;
             previewPos = null;
             document.getElementById('blocks-used').innerText = blocksUsed;
-            playSound('good');
+            safePlaySound('good');
 
             const path = findBridgePath();
             if (path) {
@@ -660,6 +1092,7 @@
             } else {
                 advancePieceQueue();
                 renderGrid();
+                saveGameProgress();
 
                 if (!hasAnyValidMove(currentPiece)) {
                     triggerGameOver("河道空間不足，這個方塊已經放不進去了！", currentPiece);
@@ -708,9 +1141,12 @@
             isGameOver = true;
             previewPos = null;
             updatePreviewHighlight();
-            playSound('bad');
+            safePlaySound('bad');
 
-            const isNewBest = saveHighScore('monkey', clearedCount);
+            // 遊戲結束後重設本關存檔，保留關卡數與過關數
+            saveGameProgress(level);
+
+            const isNewBest = safeSaveHighScore('monkey', clearedCount);
             document.getElementById('msg-bar').innerText = '💥 遊戲結束！';
             document.getElementById('dock-area').style.display = 'none';
             document.getElementById('gameover-box').style.display = 'block';
@@ -726,29 +1162,53 @@
             isAnimating = true;
             document.getElementById('msg-bar').innerText = '🎉 路線連通成功！小猴子過河囉！';
 
+            // 讓左側起點的猴子先出發
+            const startSlot = document.getElementById('start-bank-slot');
+            if (startSlot) startSlot.innerHTML = '';
+
             let step = 0;
             const cells = document.querySelectorAll('.cell');
 
             const walkInterval = setInterval(() => {
-                cells.forEach(c => { if (c.innerText === '🐒') c.innerText = ''; });
+                cells.forEach(c => {
+                    if (c.innerText === '🐒') c.innerText = '';
+                });
 
                 if (step < path.length) {
                     const [r, c] = path[step];
                     const targetCell = document.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
-                    if (targetCell) targetCell.innerText = '🐒';
-                    playSound('good');
+                    if (targetCell) {
+                        // 標記猴子走過的金色軌跡
+                        targetCell.classList.add('path-trail');
+                        targetCell.innerText = '🐒';
+                    }
+                    safePlaySound('good');
                     step++;
                 } else {
                     clearInterval(walkInterval);
+                    isAnimating = false;
+                    isLevelCleared = true;
+
+                    // 猴子抵達終點，在右側河岸開心地吃香蕉
+                    const endSlot = document.getElementById('end-bank-slot');
+                    if (endSlot) {
+                        endSlot.innerHTML = '🐒🍌';
+                        endSlot.classList.add('eating-happy');
+                    }
+
                     clearedCount++;
                     document.getElementById('score').innerText = clearedCount;
-                    saveHighScore('monkey', clearedCount);
-                    document.getElementById('msg-bar').innerText = `🍌 吃到香蕉過關！準備進入第 ${level + 1} 關...`;
+                    safeSaveHighScore('monkey', clearedCount);
 
-                    setTimeout(() => {
-                        level++;
-                        initLevel();
-                    }, 1500);
+                    // 預先將下一關進度存起來，確保隨時關閉或回首頁都不會遺失
+                    saveGameProgress(level + 1);
+
+                    document.getElementById('msg-bar').innerText = `🍌 太棒了！成功通過第 ${level} 關（使用了 ${blocksUsed} 塊島嶼）`;
+
+                    // 隱藏下方操作區，顯示不遮擋河道軌跡的過關選擇區
+                    document.getElementById('dock-area').style.display = 'none';
+                    document.getElementById('win-title').innerText = `🎉 第 ${level} 關過關！小猴子開心地吃香蕉！`;
+                    document.getElementById('win-box').style.display = 'block';
                 }
             }, 220);
         }
