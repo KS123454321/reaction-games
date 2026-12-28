@@ -23,8 +23,71 @@
             --card-bg: #243342;
         }
 
-        * {
-            box-sizing: border-box;
+        /* 隱藏版主題：冬天雪地河流 */
+        body.theme-snow {
+            --bg-color: #E8F4F8;
+            --text-color: #1B4F72;
+        }
+        body.theme-snow .river-grid { background: #2E86C1; }
+        body.theme-snow .cell { background: #5DADE2; }
+        body.theme-snow .bank-column { background: linear-gradient(135deg, #D6EAF8, #EBF5FB); border: 2px solid #85C1E9; }
+        body.theme-snow .cell.island { background: linear-gradient(135deg, #FFFFFF, #EBF5FB) !important; box-shadow: 0 3px 0 #7FB3D5; }
+        body.theme-snow .cell.path-trail { background: linear-gradient(135deg, #FFB300, #FF6F00) !important; box-shadow: 0 3px 0 #E65100, 0 0 14px rgba(255, 179, 0, 0.95) !important; }
+
+        /* 隱藏版主題：岩漿火山地圖 */
+        body.theme-lava {
+            --bg-color: #2C0E0E;
+            --text-color: #FADBD8;
+            --card-bg: #3E1515;
+        }
+        body.theme-lava .river-grid { background: #7B241C; }
+        body.theme-lava .cell { background: #B03A2E; }
+        body.theme-lava .bank-column { background: linear-gradient(135deg, #424949, #2E4053); }
+        body.theme-lava .cell.island { background: linear-gradient(135deg, #7F8C8D, #566573) !important; box-shadow: 0 3px 0 #2C3E50; }
+        body.theme-lava .cell.path-trail { background: linear-gradient(135deg, #00E5FF, #00B0FF) !important; box-shadow: 0 3px 0 #0081CB, 0 0 14px rgba(0, 229, 255, 0.95) !important; }
+
+        /* 隱藏版主題：櫻花溪流 */
+        body.theme-sakura {
+            --bg-color: #FCE4EC;
+            --text-color: #880E4F;
+        }
+        body.theme-sakura .river-grid { background: #C2185B; }
+        body.theme-sakura .cell { background: #EC407A; }
+        body.theme-sakura .bank-column { background: linear-gradient(135deg, #880E4F, #AD1457); }
+        body.theme-sakura .cell.island { background: linear-gradient(135deg, #FFF8E1, #FFE082) !important; box-shadow: 0 3px 0 #F57F17; }
+        body.theme-sakura .cell.path-trail { background: linear-gradient(135deg, #00E676, #00C853) !important; box-shadow: 0 3px 0 #1B5E20, 0 0 14px rgba(0, 230, 118, 0.9) !important; }
+
+        /* 隱藏版主題：星空宇宙 */
+        body.theme-space {
+            --bg-color: #0B0C1A;
+            --text-color: #E0E6FF;
+            --card-bg: #171A36;
+        }
+        body.theme-space .river-grid { background: #1A237E; }
+        body.theme-space .cell { background: #283593; }
+        body.theme-space .bank-column { background: linear-gradient(135deg, #311B92, #512DA8); }
+        body.theme-space .cell.island { background: linear-gradient(135deg, #9575CD, #7E57C2) !important; box-shadow: 0 3px 0 #4527A0; }
+        body.theme-space .cell.path-trail { background: linear-gradient(135deg, #FFEA00, #FFC400) !important; box-shadow: 0 3px 0 #FF8F00, 0 0 16px rgba(255, 234, 0, 0.95) !important; }
+
+        /* 隱藏版主題：黃金沙漠 */
+        body.theme-desert {
+            --bg-color: #FFF8E1;
+            --text-color: #4E342E;
+        }
+        body.theme-desert .river-grid { background: #E67E22; }
+        body.theme-desert .cell { background: #F5B041; }
+        body.theme-desert .bank-column { background: linear-gradient(135deg, #A04000, #D35400); }
+        body.theme-desert .cell.island { background: linear-gradient(135deg, #2ECC71, #27AE60) !important; box-shadow: 0 3px 0 #1E8449; }
+        body.theme-desert .cell.path-trail { background: linear-gradient(135deg, #00B0FF, #0091EA) !important; box-shadow: 0 3px 0 #01579B, 0 0 14px rgba(0, 176, 255, 0.95) !important; }
+
+        /* 過關慶祝彩帶畫布（點擊穿透，不阻擋操作與路徑） */
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 900;
         }
 
         body {
@@ -179,6 +242,7 @@
         .cell {
             width: var(--cell-size);
             height: var(--cell-size);
+            box-sizing: border-box;
             background: #29B6F6;
             border-radius: clamp(6px, 0.8vw, 10px);
             display: flex;
@@ -186,8 +250,9 @@
             justify-content: center;
             font-size: calc(var(--cell-size) * 0.62);
             cursor: pointer;
-            transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+            transition: background 0.15s, box-shadow 0.15s;
             position: relative;
+            overflow: hidden;
             -webkit-tap-highlight-color: transparent;
         }
         [data-theme="dark"] .cell {
@@ -249,9 +314,52 @@
             cursor: not-allowed;
         }
 
+        /* 特殊障礙：漩渦與鱷魚 */
+        .cell.whirlpool {
+            background: #01579B !important;
+            cursor: not-allowed;
+        }
+        .cell.whirlpool::before {
+            content: "🌀";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            font-size: calc(var(--cell-size) * 0.62);
+            line-height: 1;
+            transform: translate(-50%, -50%);
+            transform-origin: center center;
+            animation: spinSlow 2.8s linear infinite;
+            pointer-events: none;
+        }
+        @keyframes spinSlow {
+            from { transform: translate(-50%, -50%) rotate(0deg); }
+            to { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        .cell.croc {
+            background: #1B5E20 !important;
+            cursor: not-allowed;
+        }
+
+        /* 河中金香蕉 */
+        .cell.gold-banana {
+            box-shadow: inset 0 0 0 2px rgba(255, 215, 0, 0.85), 0 0 10px rgba(255, 215, 0, 0.7);
+            animation: bananaGlow 1.5s infinite ease-in-out;
+        }
+        @keyframes bananaGlow {
+            0%, 100% { filter: brightness(1); }
+            50% { filter: brightness(1.22); }
+        }
+
         .cell.preview-valid {
             background: rgba(139, 195, 74, 0.88) !important;
-            border: 2px dashed #FFF;
+            outline: 2px dashed #FFF;
+            outline-offset: -3px;
+        }
+        .cell.preview-invalid {
+            background: rgba(231, 76, 60, 0.78) !important;
+            outline: 2px dashed #FFF;
+            outline-offset: -3px;
         }
         .cell.preview-invalid {
             background: rgba(231, 76, 60, 0.78) !important;
@@ -439,12 +547,22 @@
             background: #E74C3C;
             color: white;
             border: none;
-            padding: 12px 28px;
-            font-size: 1.2rem;
+            padding: 12px 24px;
+            font-size: 1.1rem;
             font-weight: bold;
             border-radius: 14px;
             cursor: pointer;
             box-shadow: 0 4px 0 #B03A2E;
+        }
+        .btn-big.secondary {
+            background: #7F8C8D;
+            box-shadow: 0 4px 0 #566573;
+        }
+        .gameover-btns {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 12px;
         }
         .fail-piece-wrap {
             display: flex;
@@ -549,6 +667,9 @@
             </div>
         </div>
 
+        <!-- 過關慶祝彩帶畫布 -->
+        <canvas id="confetti-canvas"></canvas>
+
         <!-- 遊戲結束區 -->
         <div class="gameover-box" id="gameover-box">
             <h3 style="color: #E74C3C; margin-bottom: 8px;">💥 遊戲結束！這個方塊放不進去！</h3>
@@ -557,7 +678,10 @@
                 <div style="font-size: 0.95rem; font-weight: bold; color: #E74C3C; margin-bottom: 6px;">卡住的方塊：</div>
                 <div class="piece-preview" id="fail-piece-preview"></div>
             </div>
-            <button class="btn-big" onclick="restartGame()">重新挑戰本關 ▶</button>
+            <div class="gameover-btns">
+                <button class="btn-big" onclick="restartGame()">🔄 繼續挑戰本關</button>
+                <button class="btn-big secondary" onclick="restartFromBeginning()">🏠 從第 1 關重頭開始</button>
+            </div>
         </div>
     </div>
 
@@ -597,6 +721,32 @@
         let startRow = 0;
         let endRow = 0;
 
+        // 新增：金香蕉、神秘猴子與特殊地圖主題
+        let goldBananas = []; // 格式: [{ r, c, collected: false }]
+        let goldBananaTotal = 0;
+        let currentMonkeyIcon = '🐒';
+        let currentThemeClass = ''; // '' | 'theme-snow' | 'theme-lava'
+
+        const RARE_MONKEYS = [
+            { icon: '🐒', name: '小猴子' },
+            { icon: '😎', name: '墨鏡酷客' },
+            { icon: '👨‍🚀', name: '太空人' },
+            { icon: '👑', name: '國王' },
+            { icon: '🥷', name: '忍者' },
+            { icon: '🏴‍☠️', name: '海盜' },
+            { icon: '🧙‍♂️', name: '魔法師' },
+            { icon: '🤖', name: '機器人' },
+            { icon: '🧛', name: '吸血鬼' }
+        ];
+
+        const HIDDEN_THEMES = [
+            { cls: 'theme-snow', msg: '❄️ 遇見神秘的冬天雪地河流！' },
+            { cls: 'theme-lava', msg: '🌋 進入熾熱的岩漿火山地圖！' },
+            { cls: 'theme-sakura', msg: '🌸 來到浪漫的櫻花溪流！' },
+            { cls: 'theme-space', msg: '🌌 飄移到了星空宇宙河道！' },
+            { cls: 'theme-desert', msg: '🏜️ 踏入傳說中的黃金沙漠綠洲！' }
+        ];
+
         const SHAPES = [
             [[0,0], [0,1], [0,2]],
             [[0,0], [1,0], [1,1]],
@@ -609,18 +759,98 @@
         ];
 
         // --- 與 common.js 相容的安全呼叫包裝 ---
+        function safeToggleTheme() {
+            if (typeof toggleTheme === 'function') {
+                toggleTheme();
+            } else {
+                const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+                document.documentElement.setAttribute('data-theme', isDark ? 'light' : 'dark');
+            }
+        }
+
         function safePlaySound(type) {
             if (typeof playSound === 'function') {
                 playSound(type);
             }
         }
 
-        function safeToggleTheme() {
-            if (typeof toggleTheme === 'function') {
-                toggleTheme();
-            } else {
-                const curr = document.documentElement.getAttribute('data-theme');
-                document.documentElement.setAttribute('data-theme', curr === 'dark' ? 'light' : 'dark');
+        // 生動的過關勝利音效（使用 Web Audio API 合成，不需外部音檔）
+        function playVictoryFanfare() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+                const times = [0, 0.12, 0.24, 0.36];
+                notes.forEach((freq, i) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = i === notes.length - 1 ? 'triangle' : 'sine';
+                    osc.frequency.setValueAtTime(freq, ctx.currentTime + times[i]);
+                    gain.gain.setValueAtTime(0.18, ctx.currentTime + times[i]);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + times[i] + 0.45);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(ctx.currentTime + times[i]);
+                    osc.stop(ctx.currentTime + times[i] + 0.45);
+                });
+            } catch (e) {
+                safePlaySound('good');
+            }
+        }
+
+        // 過關彩帶灑落動畫
+        function launchConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const colors = ['#FFD54F', '#FF7043', '#66BB6A', '#29B6F6', '#AB47BC', '#FFCA28'];
+            const particles = Array.from({ length: 75 }, () => ({
+                x: Math.random() * canvas.width,
+                y: -20 - Math.random() * canvas.height * 0.3,
+                w: 8 + Math.random() * 8,
+                h: 6 + Math.random() * 6,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                vx: (Math.random() - 0.5) * 4,
+                vy: 3 + Math.random() * 4.5,
+                angle: Math.random() * 360,
+                vAngle: (Math.random() - 0.5) * 10
+            }));
+
+            let frames = 0;
+            function draw() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                let alive = false;
+                particles.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.angle += p.vAngle;
+                    if (p.y < canvas.height + 20) alive = true;
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate((p.angle * Math.PI) / 180);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    ctx.restore();
+                });
+                frames++;
+                if (alive && frames < 160) {
+                    requestAnimationFrame(draw);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            }
+            requestAnimationFrame(draw);
+        }
+
+        function applyMapTheme(themeClass) {
+            document.body.classList.remove('theme-snow', 'theme-lava', 'theme-sakura', 'theme-space', 'theme-desert');
+            currentThemeClass = themeClass || '';
+            if (currentThemeClass) {
+                document.body.classList.add(currentThemeClass);
             }
         }
 
@@ -650,6 +880,10 @@
                     endRow,
                     currentPiece,
                     nextPiece,
+                    goldBananas,
+                    goldBananaTotal,
+                    currentMonkeyIcon,
+                    currentThemeClass,
                     // 如果 overrideLevel 有值，表示存的是下一關的起始狀態，需要重新生成盤面
                     isNewLevelStart: overrideLevel !== null
                 };
@@ -774,6 +1008,10 @@
             rerollsLeft = typeof saved.rerollsLeft === 'number' ? saved.rerollsLeft : 2;
             currentPiece = saved.currentPiece || createRandomPiece();
             nextPiece = saved.nextPiece || createRandomPiece();
+            goldBananas = Array.isArray(saved.goldBananas) ? saved.goldBananas : [];
+            goldBananaTotal = saved.goldBananaTotal || 0;
+            currentMonkeyIcon = saved.currentMonkeyIcon || '🐒';
+            applyMapTheme(saved.currentThemeClass || '');
 
             document.getElementById('gameover-box').style.display = 'none';
             document.getElementById('win-box').style.display = 'none';
@@ -784,13 +1022,22 @@
             document.getElementById('blocks-used').innerText = blocksUsed;
             document.getElementById('reroll-count').innerText = rerollsLeft;
             document.getElementById('reroll-btn').disabled = rerollsLeft <= 0;
-            document.getElementById('msg-bar').innerText = `歡迎回來！繼續挑戰第 ${level} 關（從左側 🐒 到右側 🍌）`;
+            document.getElementById('msg-bar').innerText = `歡迎回來！繼續挑戰第 ${level} 關（從左側 ${currentMonkeyIcon} 到右側 🍌）`;
 
             renderPiecesPreview();
             renderGrid();
         }
 
         function restartGame() {
+            initLevel();
+        }
+
+        function restartFromBeginning() {
+            level = 1;
+            clearedCount = 0;
+            goldBananaTotal = 0;
+            document.getElementById('score').innerText = clearedCount;
+            saveGameProgress(1);
             initLevel();
         }
 
@@ -815,16 +1062,53 @@
 
             gridSize = level <= 2 ? 5 : (level <= 5 ? 6 : 7);
             grid = Array.from({ length: gridSize }, () => Array(gridSize).fill(0));
+            goldBananas = [];
 
             startRow = Math.floor(Math.random() * gridSize);
             endRow = Math.floor(Math.random() * gridSize);
 
+            // 低機率出現隱藏版主題地圖（保持神秘感，約 25% 機率隨機抽 1 種）
+            const themeRoll = Math.random();
+            let themeMsg = '';
+            if (themeRoll < 0.25) {
+                const pickedTheme = HIDDEN_THEMES[Math.floor(Math.random() * HIDDEN_THEMES.length)];
+                applyMapTheme(pickedTheme.cls);
+                themeMsg = pickedTheme.msg;
+            } else {
+                applyMapTheme('');
+            }
+
+            // 低機率出現特殊裝扮的猴子
+            const monkeyRoll = Math.random();
+            if (monkeyRoll < 0.28) {
+                const picked = RARE_MONKEYS[1 + Math.floor(Math.random() * (RARE_MONKEYS.length - 1))];
+                currentMonkeyIcon = picked.icon;
+                themeMsg = themeMsg ? `${themeMsg} ${picked.name}登場！` : `✨ 稀有${picked.name}來幫你過河囉！`;
+            } else {
+                currentMonkeyIcon = '🐒';
+            }
+
+            // 障礙物：2=石頭、3=漩渦、4=鱷魚
             const rockCount = level >= 3 ? Math.min(gridSize - 1, Math.floor(level / 2)) : 0;
             for (let i = 0; i < rockCount; i++) {
                 let r = Math.floor(Math.random() * gridSize);
                 let c = Math.floor(Math.random() * (gridSize - 2)) + 1;
                 if ((r !== startRow || c !== 0) && (r !== endRow || c !== gridSize - 1)) {
-                    grid[r][c] = 2;
+                    const obsRoll = Math.random();
+                    grid[r][c] = obsRoll < 0.5 ? 2 : (obsRoll < 0.78 ? 3 : 4);
+                }
+            }
+
+            // 第 2 關起才有機會出現河中金香蕉，且維持較低機率（約 35%）
+            const bananaCount = (level >= 2 && Math.random() < 0.35)
+                ? (level >= 5 && Math.random() < 0.3 ? 2 : 1)
+                : 0;
+            for (let i = 0; i < bananaCount; i++) {
+                let r = Math.floor(Math.random() * gridSize);
+                let c = Math.floor(Math.random() * (gridSize - 2)) + 1;
+                const exists = goldBananas.some(b => b.r === r && b.c === c);
+                if (!exists && grid[r][c] === 0) {
+                    goldBananas.push({ r, c, collected: false });
                 }
             }
 
@@ -833,7 +1117,7 @@
             document.getElementById('blocks-used').innerText = blocksUsed;
             document.getElementById('reroll-count').innerText = rerollsLeft;
             document.getElementById('reroll-btn').disabled = false;
-            document.getElementById('msg-bar').innerText = `請從左側 🐒 (第${startRow+1}行) 連到右側 🍌 (第${endRow+1}行)！`;
+            document.getElementById('msg-bar').innerText = themeMsg || `請從左側 ${currentMonkeyIcon} (第${startRow+1}行) 連到右側 🍌 (第${endRow+1}行)！`;
 
             currentPiece = createRandomPiece();
             nextPiece = createRandomPiece();
@@ -858,7 +1142,7 @@
                 if (i === startRow) {
                     lSlot.classList.add('active-start');
                     lSlot.id = 'start-bank-slot';
-                    lSlot.innerHTML = '🐒';
+                    lSlot.innerHTML = currentMonkeyIcon;
                 }
                 leftCol.appendChild(lSlot);
 
@@ -950,6 +1234,18 @@
                     if (grid[r][c] === 2) {
                         cell.classList.add('rock');
                         cell.innerText = '🪨';
+                    } else if (grid[r][c] === 3) {
+                        cell.classList.add('whirlpool');
+                    } else if (grid[r][c] === 4) {
+                        cell.classList.add('croc');
+                        cell.innerText = '🐊';
+                    }
+
+                    // 標記尚未被收集的金香蕉
+                    const hasGoldBanana = goldBananas.some(b => b.r === r && b.c === c && !b.collected);
+                    if (hasGoldBanana) {
+                        cell.classList.add('gold-banana');
+                        if (!cell.innerText) cell.innerText = '🍌';
                     }
 
                     gridEl.appendChild(cell);
@@ -1167,20 +1463,29 @@
             if (startSlot) startSlot.innerHTML = '';
 
             let step = 0;
+            let gotBananaThisRun = 0;
             const cells = document.querySelectorAll('.cell');
 
             const walkInterval = setInterval(() => {
                 cells.forEach(c => {
-                    if (c.innerText === '🐒') c.innerText = '';
+                    if (c.innerText === currentMonkeyIcon || c.innerText === '🐒') c.innerText = '';
                 });
 
                 if (step < path.length) {
                     const [r, c] = path[step];
                     const targetCell = document.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
                     if (targetCell) {
+                        // 檢查是否經過河中金香蕉
+                        const bObj = goldBananas.find(b => b.r === r && b.c === c && !b.collected);
+                        if (bObj) {
+                            bObj.collected = true;
+                            gotBananaThisRun++;
+                            goldBananaTotal++;
+                            targetCell.classList.remove('gold-banana');
+                        }
                         // 標記猴子走過的金色軌跡
                         targetCell.classList.add('path-trail');
-                        targetCell.innerText = '🐒';
+                        targetCell.innerText = currentMonkeyIcon;
                     }
                     safePlaySound('good');
                     step++;
@@ -1192,7 +1497,7 @@
                     // 猴子抵達終點，在右側河岸開心地吃香蕉
                     const endSlot = document.getElementById('end-bank-slot');
                     if (endSlot) {
-                        endSlot.innerHTML = '🐒🍌';
+                        endSlot.innerHTML = `${currentMonkeyIcon}🍌`;
                         endSlot.classList.add('eating-happy');
                     }
 
@@ -1200,14 +1505,19 @@
                     document.getElementById('score').innerText = clearedCount;
                     safeSaveHighScore('monkey', clearedCount);
 
+                    // 播放勝利音效與灑落彩帶慶祝
+                    playVictoryFanfare();
+                    launchConfetti();
+
                     // 預先將下一關進度存起來，確保隨時關閉或回首頁都不會遺失
                     saveGameProgress(level + 1);
 
-                    document.getElementById('msg-bar').innerText = `🍌 太棒了！成功通過第 ${level} 關（使用了 ${blocksUsed} 塊島嶼）`;
+                    const bananaBonusText = gotBananaThisRun > 0 ? ` ｜ 額外收集 ${gotBananaThisRun} 根金香蕉！` : '';
+                    document.getElementById('msg-bar').innerText = `🍌 太棒了！成功通過第 ${level} 關（用了 ${blocksUsed} 塊島嶼）${bananaBonusText}`;
 
                     // 隱藏下方操作區，顯示不遮擋河道軌跡的過關選擇區
                     document.getElementById('dock-area').style.display = 'none';
-                    document.getElementById('win-title').innerText = `🎉 第 ${level} 關過關！小猴子開心地吃香蕉！`;
+                    document.getElementById('win-title').innerText = `🎉 第 ${level} 關過關！${currentMonkeyIcon} 開心地吃香蕉！${gotBananaThisRun > 0 ? ' ✨' : ''}`;
                     document.getElementById('win-box').style.display = 'block';
                 }
             }, 220);
