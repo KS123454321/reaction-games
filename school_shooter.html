@@ -721,7 +721,7 @@
             boss: {
                 name: '嚴厲班導・聯絡簿大魔王',
                 icon: '📕',
-                hp: 1650,
+                hp: 2800,
                 r: 44,
                 color: '#ef4444'
             }
@@ -743,7 +743,7 @@
             boss: {
                 name: '模擬考總司令・畫卡巨獸',
                 icon: '📝',
-                hp: 3100,
+                hp: 5400,
                 r: 48,
                 color: '#f59e0b'
             }
@@ -765,7 +765,7 @@
             boss: {
                 name: '學測指考・倒數大魔王',
                 icon: '⏳',
-                hp: 5200,
+                hp: 9200,
                 r: 52,
                 color: '#a855f7'
             }
@@ -787,7 +787,7 @@
             boss: {
                 name: '期末雙頭龍・畢業論文怪',
                 icon: '📑',
-                hp: 8200,
+                hp: 14500,
                 r: 55,
                 color: '#10b981'
             }
@@ -809,7 +809,7 @@
             boss: {
                 name: '慣老闆與 KPI 終極體',
                 icon: '💼',
-                hp: 12500,
+                hp: 22000,
                 r: 58,
                 color: '#f43f5e'
             }
@@ -838,6 +838,7 @@
         fireTimer: 0,
         subFireTimer: 0,
         invulnTimer: 0,
+        overdriveTimer: 0,
         fireRateMult: 1.0,
         dmgMult: 1.0,
         magnetRange: 45,
@@ -852,6 +853,8 @@
         stageIdx: 0,
         stageTimer: 0,
         spawnTimer: 0,
+        eliteSpawnTimer: 6.5,
+        groundSpawnTimer: 4.5,
         scrollOffset: 0,
         screenShake: 0,
         bellAnimTimer: 0,
@@ -914,6 +917,7 @@
         player.fireTimer = 0;
         player.subFireTimer = 0;
         player.invulnTimer = 1.5;
+        player.overdriveTimer = 0;
         player.fireRateMult = 1.0;
         player.dmgMult = 1.0;
         player.magnetRange = 45;
@@ -926,6 +930,8 @@
         game.stageIdx = 0;
         game.stageTimer = 0;
         game.spawnTimer = 0.6;
+        game.eliteSpawnTimer = 6.0 + Math.random() * 4.0;
+        game.groundSpawnTimer = 4.0 + Math.random() * 3.0;
         game.scrollOffset = 0;
         game.screenShake = 0;
         game.bellAnimTimer = 0;
@@ -1072,11 +1078,13 @@
         const lv = player.weaponLv;
         const x = player.x;
         const y = player.y - 16;
-        const c = selectedChar.bulletColor;
-        const dmgScale = player.dmgMult || 1.0;
+        const isOverdrive = player.overdriveTimer > 0;
+        const c = isOverdrive ? '#fde047' : selectedChar.bulletColor;
+        const dmgScale = (player.dmgMult || 1.0) * (isOverdrive ? 1.4 : 1.0);
+        const rBonus = isOverdrive ? 1.6 : 0;
 
         if (selectedChar.id === 'scholar') {
-            const count = Math.min(8, 1 + Math.floor((lv + 1) / 2));
+            const count = Math.min(8, 1 + Math.floor((lv + 1) / 2)) + (isOverdrive ? 2 : 0);
             const dmg = (15 + lv * 3.5) * dmgScale;
             for (let i = 0; i < count; i++) {
                 const offset = (i - (count - 1) / 2) * 11;
@@ -1086,7 +1094,7 @@
                     y: y,
                     vx: offset * 3.5,
                     vy: -540 - lv * 12,
-                    r: 4.5 + lv * 0.25,
+                    r: 4.5 + lv * 0.25 + rBonus,
                     dmg: dmg,
                     color: c,
                     pierce: 1,
@@ -1094,8 +1102,8 @@
                 });
             }
         } else if (selectedChar.id === 'art') {
-            const pellets = 4 + lv;
-            const spread = Math.min(1.05, 0.42 + lv * 0.06);
+            const pellets = 4 + lv + (isOverdrive ? 3 : 0);
+            const spread = Math.min(1.15, 0.42 + lv * 0.06 + (isOverdrive ? 0.15 : 0));
             const dmg = (9.5 + lv * 2.2) * dmgScale;
             for (let i = 0; i < pellets; i++) {
                 const ratio = pellets === 1 ? 0 : (i / (pellets - 1)) - 0.5;
@@ -1107,18 +1115,18 @@
                     y: y,
                     vx: Math.cos(angle) * spd,
                     vy: Math.sin(angle) * spd,
-                    r: 4.2 + lv * 0.2,
+                    r: 4.2 + lv * 0.2 + rBonus,
                     dmg: dmg,
                     color: c,
-                    life: 0.45 + lv * 0.02,
+                    life: 0.45 + lv * 0.02 + (isOverdrive ? 0.15 : 0),
                     pierce: 1,
                     hitIds: new Set()
                 });
             }
         } else if (selectedChar.id === 'science') {
-            const beams = lv >= 8 ? 3 : (lv >= 4 ? 2 : 1);
+            const beams = (lv >= 8 ? 3 : (lv >= 4 ? 2 : 1)) + (isOverdrive ? 1 : 0);
             const dmg = (25 + lv * 6) * dmgScale;
-            const width = 5.5 + lv * 1.1;
+            const width = 5.5 + lv * 1.1 + (isOverdrive ? 3.5 : 0);
             for (let i = 0; i < beams; i++) {
                 const offset = (i - (beams - 1) / 2) * 20;
                 game.bullets.push({
@@ -1135,9 +1143,9 @@
                 });
             }
         } else if (selectedChar.id === 'coffee') {
-            const bolts = lv >= 7 ? 3 : (lv >= 3 ? 2 : 1);
+            const bolts = (lv >= 7 ? 3 : (lv >= 3 ? 2 : 1)) + (isOverdrive ? 1 : 0);
             const dmg = (18 + lv * 4.5) * dmgScale;
-            const jumps = 2 + Math.floor(lv / 2);
+            const jumps = 2 + Math.floor(lv / 2) + (isOverdrive ? 2 : 0);
             for (let i = 0; i < bolts; i++) {
                 const offset = (i - (bolts - 1) / 2) * 16;
                 game.bullets.push({
@@ -1146,7 +1154,7 @@
                     y: y,
                     vx: offset * 2.5,
                     vy: -590 - lv * 12,
-                    r: 5.5 + lv * 0.25,
+                    r: 5.5 + lv * 0.25 + rBonus,
                     dmg: dmg,
                     jumps: jumps,
                     color: c,
@@ -1155,9 +1163,9 @@
                 });
             }
         } else if (selectedChar.id === 'sports') {
-            const balls = Math.min(6, 1 + Math.floor(lv / 2));
+            const balls = Math.min(6, 1 + Math.floor(lv / 2)) + (isOverdrive ? 2 : 0);
             const dmg = (17 + lv * 4) * dmgScale;
-            const bounces = 2 + Math.floor(lv / 3);
+            const bounces = 2 + Math.floor(lv / 3) + (isOverdrive ? 1 : 0);
             for (let i = 0; i < balls; i++) {
                 const angle = -Math.PI / 2 + (i - (balls - 1) / 2) * 0.28;
                 game.bullets.push({
@@ -1166,7 +1174,7 @@
                     y: y,
                     vx: Math.cos(angle) * (450 + lv * 12),
                     vy: Math.sin(angle) * (450 + lv * 12),
-                    r: 6.5 + lv * 0.35,
+                    r: 6.5 + lv * 0.35 + rBonus,
                     dmg: dmg,
                     bounces: bounces,
                     color: c,
@@ -1175,7 +1183,7 @@
                 });
             }
         } else if (selectedChar.id === 'slacker') {
-            const planes = lv >= 7 ? 3 : (lv >= 3 ? 2 : 1);
+            const planes = (lv >= 7 ? 3 : (lv >= 3 ? 2 : 1)) + (isOverdrive ? 1 : 0);
             const dmg = (21 + lv * 4.8) * dmgScale;
             for (let i = 0; i < planes; i++) {
                 const offset = (i - (planes - 1) / 2) * 18;
@@ -1185,16 +1193,16 @@
                     y: y,
                     vx: offset * 2.2,
                     vy: -430 - lv * 10,
-                    r: 6 + lv * 0.3,
+                    r: 6 + lv * 0.3 + rBonus,
                     dmg: dmg,
-                    blastR: 54 + lv * 6,
+                    blastR: 54 + lv * 6 + (isOverdrive ? 22 : 0),
                     color: c,
                     pierce: 1,
                     hitIds: new Set()
                 });
             }
         } else if (selectedChar.id === 'beauty') {
-            const waves = Math.min(7, 2 + Math.floor(lv / 2));
+            const waves = Math.min(7, 2 + Math.floor(lv / 2)) + (isOverdrive ? 2 : 0);
             const dmg = (13 + lv * 3.2) * dmgScale;
             for (let i = 0; i < waves; i++) {
                 const angle = -Math.PI / 2 + (i - (waves - 1) / 2) * 0.14;
@@ -1204,15 +1212,15 @@
                     y: y,
                     vx: Math.cos(angle) * (550 + lv * 14),
                     vy: Math.sin(angle) * (550 + lv * 14),
-                    r: 5.5 + lv * 0.3,
+                    r: 5.5 + lv * 0.3 + rBonus,
                     dmg: dmg,
                     color: c,
-                    pierce: 1 + Math.floor(lv / 4),
+                    pierce: 1 + Math.floor(lv / 4) + (isOverdrive ? 1 : 0),
                     hitIds: new Set()
                 });
             }
         } else if (selectedChar.id === 'band') {
-            const arcs = lv >= 6 ? 2 : 1;
+            const arcs = (lv >= 6 ? 2 : 1) + (isOverdrive ? 1 : 0);
             const dmg = (20 + lv * 4.6) * dmgScale;
             for (let i = 0; i < arcs; i++) {
                 game.bullets.push({
@@ -1221,7 +1229,7 @@
                     y: y - i * 14,
                     vx: 0,
                     vy: -510 - lv * 14,
-                    r: 16 + lv * 2.4,
+                    r: 16 + lv * 2.4 + (isOverdrive ? 6 : 0),
                     dmg: dmg,
                     color: c,
                     pierce: 3 + Math.floor(lv / 3),
@@ -1319,11 +1327,85 @@
         }
     }
 
+    // 生成菁英怪波次（6種特色定位、高血量、會停在前方巡航並發射特色彈幕）
+    function spawnEliteWave() {
+        const stage = STAGES[game.stageIdx];
+        const count = isBloodMode ? (1 + Math.floor(Math.random() * 2) + (Math.random() < 0.45 ? 1 : 0)) : (Math.random() < 0.55 ? 2 : 1);
+        const eliteTypes = [
+            { label: '風紀組長', color: '#8b5cf6', pattern: 'spread', fireRate: 1.45, score: 620, hpMult: 1.0 },
+            { label: '重點監考官', color: '#f59e0b', pattern: 'ring', fireRate: 1.8, score: 680, hpMult: 1.15 },
+            { label: '模擬考狙擊', color: '#06b6d4', pattern: 'burst', fireRate: 1.65, score: 650, hpMult: 1.0 },
+            { label: '訓導主任', color: '#ef4444', pattern: 'cross', fireRate: 1.55, score: 760, hpMult: 1.35 },
+            { label: '值日生組長', color: '#10b981', pattern: 'wall', fireRate: 1.85, score: 700, hpMult: 1.2 },
+            { label: '補習班王牌', color: '#ec4899', pattern: 'homing', fireRate: 1.9, score: 780, hpMult: 1.25 }
+        ];
+
+        for (let k = 0; k < count; k++) {
+            const tpl = eliteTypes[Math.floor(Math.random() * eliteTypes.length)];
+            const hp = Math.round((460 + game.stageIdx * 320) * tpl.hpMult * stage.enemyHpScale * (isBloodMode ? 1.4 : 1.0));
+            const targetY = 88 + Math.random() * 100;
+            const x = 55 + Math.random() * (W - 110);
+
+            game.enemies.push({
+                id: entityIdCounter++,
+                isElite: true,
+                label: `★${tpl.label}`,
+                pattern: tpl.pattern,
+                color: tpl.color,
+                x,
+                y: -40 - k * 35,
+                targetY,
+                vx: (Math.random() < 0.5 ? -1 : 1) * (58 + Math.random() * 35),
+                vy: 95,
+                r: 27,
+                hp,
+                maxHp: hp,
+                score: tpl.score,
+                fireTimer: 0.8 + Math.random() * 0.5,
+                fireRate: Math.max(0.85, tpl.fireRate - game.stageIdx * 0.1) * (isBloodMode ? 0.8 : 1.0),
+                hasDrop: true,
+                spawnMode: 'elite',
+                warnTimer: 0,
+                spinAngle: 0
+            });
+        }
+    }
+
+    // 生成地面固定敵機（跟隨背景捲動速度移動，提供防空砲與雷射光差異化攻擊）
+    function spawnGroundEnemy() {
+        const isLaser = Math.random() < 0.45;
+        const hp = Math.round((130 + game.stageIdx * 75) * (isBloodMode ? 1.3 : 1.0));
+        const x = 44 + Math.random() * (W - 88);
+
+        game.enemies.push({
+            id: entityIdCounter++,
+            isGround: true,
+            groundType: isLaser ? 'laser' : 'aa_gun',
+            label: isLaser ? '講台雷射座' : '黑板防空砲',
+            color: isLaser ? '#ec4899' : '#64748b',
+            x,
+            y: -36,
+            vx: 0,
+            vy: 0,
+            r: 22,
+            hp,
+            maxHp: hp,
+            score: 380,
+            fireTimer: 0.85,
+            fireRate: isLaser ? 2.4 : 1.25,
+            laserWarn: 0,
+            laserActive: 0,
+            hasDrop: Math.random() < 0.3,
+            spawnMode: 'ground',
+            warnTimer: 0
+        });
+    }
+
     // 生成階段 BOSS
     function spawnStageBoss() {
         const stage = STAGES[game.stageIdx];
         const bTpl = stage.boss;
-        const maxHp = Math.round(bTpl.hp * (isBloodMode ? 1.45 : 1.0));
+        const maxHp = Math.round(bTpl.hp * 1.18 * (isBloodMode ? 1.45 : 1.0));
         game.bossSpawned = true;
         game.stageBannerText = `⚠️ 警告！${bTpl.name} 登場！`;
         game.stageBannerTimer = 2.8;
@@ -1338,11 +1420,13 @@
             x: W / 2,
             y: -70,
             targetY: 118,
-            vx: 95 + game.stageIdx * 14,
+            baseY: 118,
+            movePhase: 0,
+            vx: 108 + game.stageIdx * 16,
             r: bTpl.r,
             hp: maxHp,
             maxHp: maxHp,
-            attackTimer: 1.6,
+            attackTimer: 1.45,
             skillIdx: 0,
             spinAngle: 0
         };
@@ -1506,9 +1590,10 @@
             color: meta.color,
             x,
             y,
-            vy: 115,
-            r: 15,
-            age: 0
+            vx: (Math.random() < 0.5 ? -1 : 1) * (58 + Math.random() * 38),
+            vy: 82 + Math.random() * 24,
+            bounces: 4,
+            r: 16
         });
     }
 
@@ -1519,8 +1604,12 @@
                 player.weaponLv++;
                 addFloatingText(player.x, player.y - 24, `✏️ 主武器升級 Lv.${player.weaponLv}！`, '#38bdf8', 15);
             } else {
-                game.score += 1500;
-                addFloatingText(player.x, player.y - 24, '✏️ 滿級學分 +1500！', '#fde047', 14);
+                // 主武器滿級後再吃升級道具：觸發暴走狀態
+                player.overdriveTimer = Math.max(player.overdriveTimer, 6.0);
+                game.score += 1800;
+                game.screenShake = 8;
+                sfx.bell();
+                addFloatingText(player.x, player.y - 28, '🔥 暴走狀態啟動！火力與射速爆表！', '#fde047', 16);
             }
         } else if (it.type === 'sub') {
             if (player.subLv < 6) {
@@ -1694,16 +1783,19 @@
         }
 
         if (player.invulnTimer > 0) player.invulnTimer -= dt;
+        if (player.overdriveTimer > 0) player.overdriveTimer = Math.max(0, player.overdriveTimer - dt);
         if (game.screenShake > 0) game.screenShake = Math.max(0, game.screenShake - dt * 36);
         if (game.bellAnimTimer > 0) game.bellAnimTimer = Math.max(0, game.bellAnimTimer - dt);
         if (game.stageBannerTimer > 0) game.stageBannerTimer = Math.max(0, game.stageBannerTimer - dt);
 
         // 畫面持續往上推進感（背景網格向下流動）
-        game.scrollOffset = (game.scrollOffset + (165 + game.stageIdx * 24) * dt) % 48;
+        const scrollSpeed = 165 + game.stageIdx * 24;
+        game.scrollOffset = (game.scrollOffset + scrollSpeed * dt) % 48;
 
-        // 自動連射主副武器
+        // 自動連射主副武器（暴走狀態射速額外提升）
         player.fireTimer -= dt;
-        const effectiveFireRate = Math.max(0.055, selectedChar.fireRate * player.fireRateMult);
+        const overdriveRate = player.overdriveTimer > 0 ? 0.62 : 1.0;
+        const effectiveFireRate = Math.max(0.04, selectedChar.fireRate * player.fireRateMult * overdriveRate);
         if (player.fireTimer <= 0) {
             player.fireTimer = effectiveFireRate;
             fireMainWeapon();
@@ -1711,12 +1803,12 @@
         if (player.subLv > 0) {
             player.subFireTimer -= dt;
             if (player.subFireTimer <= 0) {
-                player.subFireTimer = Math.max(0.18, 0.44 * player.fireRateMult);
+                player.subFireTimer = Math.max(0.14, 0.44 * player.fireRateMult * overdriveRate);
                 fireSubWeapon();
             }
         }
 
-        // 階段計時與生成敵軍 / BOSS
+        // 階段計時與生成敵軍 / 菁英怪 / 地面敵機 / BOSS
         const stage = STAGES[game.stageIdx];
         if (!game.bossSpawned) {
             game.stageTimer += dt;
@@ -1726,6 +1818,19 @@
                 const baseInterval = Math.max(0.65, 1.55 - game.stageIdx * 0.14);
                 game.spawnTimer = isBloodMode ? baseInterval * 0.65 : baseInterval;
             }
+
+            game.eliteSpawnTimer -= dt;
+            if (game.eliteSpawnTimer <= 0) {
+                spawnEliteWave();
+                game.eliteSpawnTimer = (6.5 + Math.random() * 4.0) * (isBloodMode ? 0.78 : 1.0);
+            }
+
+            game.groundSpawnTimer -= dt;
+            if (game.groundSpawnTimer <= 0) {
+                spawnGroundEnemy();
+                game.groundSpawnTimer = (6.0 + Math.random() * 4.5) * (isBloodMode ? 0.8 : 1.0);
+            }
+
             if (game.stageTimer >= stage.duration) {
                 spawnStageBoss();
             }
@@ -1783,87 +1888,73 @@
                 }
             }
 
-            if (b.y < -40 || b.y > H + 40 || b.x < -50 || b.x > W + 50) {
-                game.bullets.splice(i, 1);
-                continue;
-            }
+            let bulletRemoved = false;
 
-            let bulletConsumed = false;
-
-            // 檢測命中一般敵機
+            // 檢查與一般敵機／菁英怪／地面敵機的碰撞
             for (let j = game.enemies.length - 1; j >= 0; j--) {
                 const en = game.enemies[j];
-                if (b.hitIds.has(en.id)) continue;
+                if (en.warnTimer > 0 || b.hitIds.has(en.id)) continue;
                 if (Math.hypot(b.x - en.x, b.y - en.y) < b.r + en.r) {
                     b.hitIds.add(en.id);
                     en.hp -= b.dmg;
                     sfx.hit();
 
-                    // 連鎖閃電跳躍
                     if (b.type === 'lightning' && b.jumps > 0) {
-                        b.jumps--;
-                        let nextEn = null;
-                        let minD = 150;
+                        let remaining = b.jumps;
                         for (const other of game.enemies) {
-                            if (!b.hitIds.has(other.id)) {
-                                const d = Math.hypot(other.x - en.x, other.y - en.y);
-                                if (d < minD) {
-                                    minD = d;
-                                    nextEn = other;
+                            if (other.id !== en.id && other.warnTimer <= 0 && other.hp > 0 && remaining > 0) {
+                                if (Math.hypot(other.x - en.x, other.y - en.y) < 130) {
+                                    other.hp -= b.dmg * 0.7;
+                                    spawnExplosion(other.x, other.y, '#fde047', 4);
+                                    remaining--;
                                 }
                             }
                         }
-                        if (nextEn) {
-                            const ang = Math.atan2(nextEn.y - b.y, nextEn.x - b.x);
-                            const spd = Math.hypot(b.vx, b.vy);
-                            b.vx = Math.cos(ang) * spd;
-                            b.vy = Math.sin(ang) * spd;
-                        }
-                    }
-
-                    // 紙飛機範圍爆裂
-                    if (b.type === 'bomb_plane') {
-                        spawnExplosion(b.x, b.y, b.color, 10);
+                    } else if (b.type === 'bomb_plane') {
+                        spawnExplosion(b.x, b.y, '#d8b4fe', 14);
                         for (const other of game.enemies) {
-                            if (other.id !== en.id && Math.hypot(other.x - b.x, other.y - b.y) < b.blastR) {
-                                other.hp -= b.dmg * 0.65;
+                            if (other.id !== en.id && other.warnTimer <= 0 && other.hp > 0) {
+                                if (Math.hypot(other.x - b.x, other.y - b.y) < (b.blastR || 60)) {
+                                    other.hp -= b.dmg * 0.65;
+                                }
                             }
                         }
-                    }
-
-                    if (en.hp <= 0) {
-                        handleEnemyDestroyed(en, j);
                     }
 
                     b.pierce--;
                     if (b.pierce <= 0) {
-                        bulletConsumed = true;
+                        game.bullets.splice(i, 1);
+                        bulletRemoved = true;
                         break;
                     }
                 }
             }
 
-            // 檢測命中 BOSS
-            if (!bulletConsumed && game.boss && !b.hitIds.has(game.boss.id)) {
+            // 檢查與 BOSS 的碰撞
+            if (!bulletRemoved && game.boss && !b.hitIds.has(game.boss.id)) {
                 const boss = game.boss;
                 if (Math.hypot(b.x - boss.x, b.y - boss.y) < b.r + boss.r) {
                     b.hitIds.add(boss.id);
                     damageBoss(b.dmg);
-                    sfx.hit();
-                    spawnExplosion(b.x, b.y, b.color, 4);
+                    spawnExplosion(b.x, b.y, b.color, 3);
+                    if (b.type === 'bomb_plane') {
+                        spawnExplosion(b.x, b.y, '#d8b4fe', 10);
+                    }
                     b.pierce--;
                     if (b.pierce <= 0) {
-                        bulletConsumed = true;
+                        game.bullets.splice(i, 1);
+                        bulletRemoved = true;
                     }
                 }
             }
 
-            if (bulletConsumed) {
+            // 移除飛出畫面的子彈
+            if (!bulletRemoved && (b.y < -40 || b.y > H + 40 || b.x < -40 || b.x > W + 40)) {
                 game.bullets.splice(i, 1);
             }
         }
 
-        // 2. 更新一般敵機
+        // 2. 更新一般敵機、菁英怪與地面固定敵機
         for (let i = game.enemies.length - 1; i >= 0; i--) {
             const en = game.enemies[i];
             if (en.hp <= 0) {
@@ -1877,28 +1968,120 @@
                 continue;
             }
 
-            en.x += en.vx * dt;
-            en.y += en.vy * dt;
-
-            // 側面入場敵機到達邊界時折返，避免飛出畫面
-            if (en.spawnMode === 'side') {
-                if (en.x < 28 && en.vx < 0) en.vx = Math.abs(en.vx);
-                if (en.x > W - 28 && en.vx > 0) en.vx = -Math.abs(en.vx);
+            if (en.isGround) {
+                // 地面敵機跟隨背景捲動往下移動，做出固定在地面的空間感
+                en.y += scrollSpeed * 0.92 * dt;
+                if (en.groundType === 'laser') {
+                    if (en.laserWarn > 0) {
+                        en.laserWarn -= dt;
+                        if (en.laserWarn <= 0) {
+                            en.laserActive = 0.45;
+                        }
+                    } else if (en.laserActive > 0) {
+                        en.laserActive -= dt;
+                        // 垂直雷射光束命中判定
+                        if (Math.abs(player.x - en.x) < 16 && player.y > en.y) {
+                            hurtPlayer();
+                        }
+                    } else {
+                        en.fireTimer -= dt;
+                        if (en.fireTimer <= 0 && en.y > 25 && en.y < H - 140) {
+                            en.fireTimer = en.fireRate;
+                            en.laserWarn = 0.65;
+                        }
+                    }
+                } else {
+                    en.fireTimer -= dt;
+                    if (en.fireTimer <= 0 && en.y > 20 && en.y < H - 100) {
+                        en.fireTimer = en.fireRate;
+                        // 防空砲扇形連射
+                        for (let k = -1; k <= 1; k++) {
+                            const ang = Math.atan2(player.y - en.y, player.x - en.x) + k * 0.24;
+                            spawnEnemyBullet(en.x, en.y, Math.cos(ang) * 235, Math.sin(ang) * 235, '#94a3b8', '砲');
+                        }
+                    }
+                }
+                if (en.y > H + 50) game.enemies.splice(i, 1);
+                continue;
             }
 
-            en.fireTimer -= dt;
-            if (en.fireTimer <= 0 && en.y > 20 && en.y < H - 90) {
-                en.fireTimer = en.fireRate;
-                const ang = Math.atan2(player.y - en.y, player.x - en.x);
-                const bSpd = (180 + game.stageIdx * 22) * (isBloodMode ? 1.18 : 1.0);
-                spawnEnemyBullet(en.x, en.y + 10, Math.cos(ang) * bSpd, Math.sin(ang) * bSpd, en.color);
+            if (en.isElite) {
+                // 菁英怪停在前方區域左右巡航並施放特色彈幕
+                if (en.y < en.targetY) {
+                    en.y += en.vy * dt;
+                } else {
+                    en.x += en.vx * dt;
+                    if (en.x < en.r + 16) {
+                        en.x = en.r + 16;
+                        en.vx = Math.abs(en.vx);
+                    } else if (en.x > W - en.r - 16) {
+                        en.x = W - en.r - 16;
+                        en.vx = -Math.abs(en.vx);
+                    }
+                }
+                en.fireTimer -= dt;
+                if (en.fireTimer <= 0 && en.y > 30) {
+                    en.fireTimer = en.fireRate;
+                    if (en.pattern === 'spread') {
+                        for (let k = -2; k <= 2; k++) {
+                            const ang = Math.PI / 2 + k * 0.22;
+                            spawnEnemyBullet(en.x, en.y + 18, Math.cos(ang) * 215, Math.sin(ang) * 215, en.color, '嚴');
+                        }
+                    } else if (en.pattern === 'ring') {
+                        const cnt = 8;
+                        for (let k = 0; k < cnt; k++) {
+                            const ang = (Math.PI * 2 / cnt) * k + en.spinAngle;
+                            spawnEnemyBullet(en.x, en.y, Math.cos(ang) * 175, Math.sin(ang) * 175, en.color);
+                        }
+                        en.spinAngle += 0.4;
+                    } else if (en.pattern === 'cross') {
+                        for (let k = -1; k <= 1; k += 2) {
+                            spawnEnemyBullet(en.x + k * 14, en.y + 14, k * 65, 225, en.color, '記');
+                            spawnEnemyBullet(en.x + k * 14, en.y + 14, k * 130, 195, en.color, '記');
+                        }
+                    } else if (en.pattern === 'wall') {
+                        for (let k = -2; k <= 2; k++) {
+                            spawnEnemyBullet(en.x + k * 20, en.y + 16, 0, 185, en.color, '掃');
+                        }
+                    } else if (en.pattern === 'homing') {
+                        const ang = Math.atan2(player.y - en.y, player.x - en.x);
+                        spawnEnemyBullet(en.x, en.y + 18, Math.cos(ang) * 195, Math.sin(ang) * 195, en.color, '追', true);
+                    } else {
+                        for (let k = 0; k < 3; k++) {
+                            setTimeout(() => {
+                                if (gameState !== 'PLAYING' || en.hp <= 0) return;
+                                const ang = Math.atan2(player.y - en.y, player.x - en.x);
+                                spawnEnemyBullet(en.x, en.y + 16, Math.cos(ang) * 270, Math.sin(ang) * 270, en.color, '★');
+                            }, k * 140);
+                        }
+                    }
+                }
+            } else {
+                en.x += en.vx * dt;
+                en.y += en.vy * dt;
+
+                // 側面入場敵機到達邊界時折返，避免飛出畫面
+                if (en.spawnMode === 'side') {
+                    if (en.x < 28 && en.vx < 0) en.vx = Math.abs(en.vx);
+                    if (en.x > W - 28 && en.vx > 0) en.vx = -Math.abs(en.vx);
+                }
+
+                en.fireTimer -= dt;
+                if (en.fireTimer <= 0 && en.y > 20 && en.y < H - 90) {
+                    en.fireTimer = en.fireRate;
+                    const ang = Math.atan2(player.y - en.y, player.x - en.x);
+                    const bSpd = (180 + game.stageIdx * 22) * (isBloodMode ? 1.18 : 1.0);
+                    spawnEnemyBullet(en.x, en.y + 10, Math.cos(ang) * bSpd, Math.sin(ang) * bSpd, en.color);
+                }
             }
 
             // 撞擊玩家判定
             if (Math.hypot(en.x - player.x, en.y - player.y) < en.r + player.r - 3) {
                 hurtPlayer();
-                spawnExplosion(en.x, en.y, en.color, 12);
-                game.enemies.splice(i, 1);
+                if (!en.isElite) {
+                    spawnExplosion(en.x, en.y, en.color, 12);
+                    game.enemies.splice(i, 1);
+                }
                 continue;
             }
 
@@ -1907,13 +2090,16 @@
             }
         }
 
-        // 3. 更新 BOSS 行為與邊界防護（修正 BOSS 跑出場外問題）
+        // 3. 更新 BOSS 行為與邊界防護（多變移動軌跡＋同時複合攻擊）
         if (game.boss) {
             const b = game.boss;
             if (b.y < b.targetY) {
                 b.y += 95 * dt;
             } else {
+                b.movePhase += dt * (1.8 + b.stageIdx * 0.25);
                 b.x += b.vx * dt;
+                // 波浪起伏與偶爾下壓壓迫感
+                b.y = b.baseY + Math.sin(b.movePhase) * 26 + Math.sin(b.movePhase * 0.45) * 18;
                 const minBossX = b.r + 18;
                 const maxBossX = W - b.r - 18;
                 if (b.x <= minBossX) {
@@ -1926,12 +2112,18 @@
             }
 
             b.attackTimer -= dt;
-            if (b.attackTimer <= 0 && b.y >= b.targetY - 5) {
+            if (b.attackTimer <= 0 && b.y >= b.baseY - 40) {
                 const rage = b.hp < b.maxHp * 0.5;
                 // 國中階段(stageIdx >= 1)起攻擊頻率明顯加快，隨階段遞增
-                const stageFreqMult = game.stageIdx === 0 ? 1.0 : Math.max(0.45, 0.85 - (game.stageIdx - 1) * 0.12);
-                b.attackTimer = Math.max(0.55, 1.75 * stageFreqMult * (rage ? 0.74 : 1.0) * (isBloodMode ? 0.82 : 1.0));
+                const stageFreqMult = game.stageIdx === 0 ? 0.92 : Math.max(0.42, 0.80 - (game.stageIdx - 1) * 0.12);
+                b.attackTimer = Math.max(0.48, 1.65 * stageFreqMult * (rage ? 0.72 : 1.0) * (isBloodMode ? 0.80 : 1.0));
                 triggerBossAttack(b);
+                // 高難度複合攻擊：有機率同時再施放第二種招式
+                if (rage || game.stageIdx >= 2 || isBloodMode) {
+                    if (Math.random() < (rage ? 0.65 : 0.42)) {
+                        triggerBossAttack(b);
+                    }
+                }
             }
 
             if (Math.hypot(b.x - player.x, b.y - player.y) < b.r + player.r - 4) {
@@ -1968,44 +2160,69 @@
                 continue;
             }
 
-            // 擦彈專注充能
-            if (!eb.grazed && dist < eb.r + player.r + 16) {
+            // 擦彈專注充能（Graze Bonus）
+            if (!eb.grazed && dist < eb.r + 24) {
                 eb.grazed = true;
                 game.grazeCharge++;
-                game.score += 35;
-                if (game.grazeCharge >= player.grazeThreshold && player.bombs < 4) {
+                game.score += 35 * (isBloodMode ? 2 : 1);
+                if (game.grazeCharge >= player.grazeThreshold) {
                     game.grazeCharge = 0;
-                    player.bombs++;
-                    addFloatingText(player.x, player.y - 26, '⚡ 擦彈專注滿格！援助 +1 🔔', '#fde047', 14);
+                    player.bombs = Math.min(4, player.bombs + 1);
+                    addFloatingText(player.x, player.y - 26, '⚡ 擦彈充能！下課鐘 +1', '#fde047', 13);
+                    sfx.powerup();
                 }
                 updateHUD();
             }
 
-            if (eb.y > H + 30 || eb.y < -40 || eb.x < -30 || eb.x > W + 30) {
+            // 移除飛出畫面的敵方子彈
+            if (eb.y > H + 40 || eb.y < -40 || eb.x < -40 || eb.x > W + 40) {
                 game.enemyBullets.splice(i, 1);
             }
         }
 
-        // 5. 更新掉落道具
+        // 5. 更新掉落道具（改回邊界反彈設定，並修正磁吸飛行路徑）
         for (let i = game.items.length - 1; i >= 0; i--) {
             const it = game.items[i];
-            it.y += it.vy * dt;
-            it.age += dt;
-
             const dist = Math.hypot(it.x - player.x, it.y - player.y);
+
             if (dist < player.magnetRange) {
                 const pullAngle = Math.atan2(player.y - it.y, player.x - it.x);
-                it.x += Math.cos(pullAngle) * 320 * dt;
-                it.y += Math.sin(pullAngle) * 320 * dt;
+                it.x += Math.cos(pullAngle) * 380 * dt;
+                it.y += Math.sin(pullAngle) * 380 * dt;
+            } else {
+                it.x += it.vx * dt;
+                it.y += it.vy * dt;
+
+                // 左右邊界反彈
+                if (it.x <= it.r + 10) {
+                    it.x = it.r + 10;
+                    it.vx = Math.abs(it.vx);
+                } else if (it.x >= W - it.r - 10) {
+                    it.x = W - it.r - 10;
+                    it.vx = -Math.abs(it.vx);
+                }
+
+                // 還有反彈次數時，碰到頂部或底部邊界會反彈留在場上
+                if (it.bounces > 0) {
+                    if (it.y <= 56 && it.vy < 0) {
+                        it.y = 56;
+                        it.vy = Math.abs(it.vy);
+                        it.bounces--;
+                    } else if (it.y >= H - 46 && it.vy > 0) {
+                        it.y = H - 46;
+                        it.vy = -Math.abs(it.vy);
+                        it.bounces--;
+                    }
+                }
             }
 
-            if (dist < it.r + player.r + 6) {
+            if (dist < it.r + player.r + 8) {
                 applyItem(it);
                 game.items.splice(i, 1);
                 continue;
             }
 
-            if (it.y > H + 30) {
+            if (it.y > H + 36) {
                 game.items.splice(i, 1);
             }
         }
@@ -2057,71 +2274,134 @@
         ctx.fillStyle = isDarkMode ? stage.bgDark : stage.bgLight;
         ctx.fillRect(0, 0, W, H);
 
-        // 筆記本方格線（向下捲動營造主角不斷往上衝刺的感覺）
+        // 繪製捲動背景方格線（營造持續往上衝刺的推進感）
         ctx.strokeStyle = isDarkMode ? stage.gridColorDark : stage.gridColorLight;
         ctx.lineWidth = 1;
-        const step = 48;
-        for (let x = 0; x <= W; x += step) {
-            ctx.beginPath();
-            ctx.moveTo(x, 0);
-            ctx.lineTo(x, H);
-            ctx.stroke();
+        ctx.beginPath();
+        for (let gx = 0; gx <= W; gx += 48) {
+            ctx.moveTo(gx, 0);
+            ctx.lineTo(gx, H);
         }
-        for (let y = game.scrollOffset - step; y <= H; y += step) {
-            ctx.beginPath();
-            ctx.moveTo(0, y);
-            ctx.lineTo(W, y);
-            ctx.stroke();
+        for (let gy = game.scrollOffset; gy <= H; gy += 48) {
+            ctx.moveTo(0, gy);
+            ctx.lineTo(W, gy);
         }
+        ctx.stroke();
 
-        // 繪製掉落道具
+        // 繪製掉落道具（菱形發光底座＋呼吸光圈＋文字小標籤，與敵機/彈幕明顯區分）
         for (const it of game.items) {
-            const pulse = 1 + Math.sin(it.age * 7) * 0.1;
             ctx.save();
             ctx.translate(it.x, it.y);
-            ctx.scale(pulse, pulse);
-            ctx.fillStyle = it.color;
-            ctx.globalAlpha = 0.25;
+            const pulse = 1 + Math.sin(performance.now() * 0.008) * 0.1;
+
+            // 外圍柔和呼吸光圈
+            ctx.strokeStyle = it.color;
+            ctx.globalAlpha = 0.35;
+            ctx.lineWidth = 3;
             ctx.beginPath();
-            ctx.arc(0, 0, it.r + 5, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.arc(0, 0, it.r * 1.35 * pulse, 0, Math.PI * 2);
+            ctx.stroke();
             ctx.globalAlpha = 1;
 
-            ctx.fillStyle = isDarkMode ? '#1e293b' : '#ffffff';
+            // 菱形底座
+            ctx.rotate(Math.PI / 4);
+            ctx.fillStyle = isDarkMode ? 'rgba(15, 23, 42, 0.92)' : 'rgba(255, 255, 255, 0.96)';
             ctx.strokeStyle = it.color;
-            ctx.lineWidth = 2.2;
-            ctx.beginPath();
-            ctx.arc(0, 0, it.r, 0, Math.PI * 2);
+            ctx.lineWidth = 2.5;
+            drawRoundRect(-it.r * 0.85, -it.r * 0.85, it.r * 1.7, it.r * 1.7, 5);
             ctx.fill();
             ctx.stroke();
+            ctx.rotate(-Math.PI / 4);
 
             ctx.font = '15px sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(it.icon, 0, 1);
+
+            // 底部微型中文標籤
+            ctx.fillStyle = it.color;
+            ctx.font = 'bold 9px "Noto Sans TC", sans-serif';
+            ctx.fillText(it.label, 0, it.r + 9);
             ctx.restore();
         }
 
         // 繪製玩家子彈
         for (const b of game.bullets) {
+            ctx.save();
+            ctx.translate(b.x, b.y);
             ctx.fillStyle = b.color;
             if (b.type === 'beam') {
-                ctx.fillRect(b.x - b.r / 2, b.y - 26, b.r, 46);
+                ctx.fillRect(-b.r / 2, -20, b.r, 40);
             } else if (b.type === 'sonic') {
                 ctx.strokeStyle = b.color;
-                ctx.lineWidth = 3.5;
+                ctx.lineWidth = 4;
                 ctx.beginPath();
-                ctx.arc(b.x, b.y, b.r, Math.PI * 1.15, Math.PI * 1.85);
+                ctx.arc(0, 8, b.r, Math.PI * 1.15, Math.PI * 1.85);
                 ctx.stroke();
             } else {
                 ctx.beginPath();
-                ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+                ctx.arc(0, 0, b.r, 0, Math.PI * 2);
                 ctx.fill();
             }
+            ctx.restore();
         }
 
-        // 繪製一般敵機
+        // 繪製地面固定敵機（位於空中單位下方圖層，呈現明顯空間感）
         for (const en of game.enemies) {
+            if (!en.isGround) continue;
+            ctx.save();
+            ctx.translate(en.x, en.y);
+
+            // 地面陰影底座
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+            ctx.beginPath();
+            ctx.ellipse(0, 6, en.r + 4, en.r * 0.65, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (en.groundType === 'laser') {
+                if (en.laserWarn > 0) {
+                    ctx.strokeStyle = 'rgba(244, 63, 94, 0.75)';
+                    ctx.setLineDash([6, 4]);
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.lineTo(0, H);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                } else if (en.laserActive > 0) {
+                    ctx.fillStyle = 'rgba(236, 72, 153, 0.45)';
+                    ctx.fillRect(-16, 0, 32, H);
+                    ctx.fillStyle = '#fdf2f8';
+                    ctx.fillRect(-5, 0, 10, H);
+                }
+            }
+
+            ctx.fillStyle = '#334155';
+            ctx.strokeStyle = en.color;
+            ctx.lineWidth = 3;
+            drawRoundRect(-en.r, -en.r * 0.75, en.r * 2, en.r * 1.5, 6);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = 'bold 10px "Noto Sans TC", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(en.groundType === 'laser' ? '雷射座' : '防空砲', 0, 0);
+
+            if (en.hp < en.maxHp) {
+                const bw = en.r * 1.8;
+                ctx.fillStyle = 'rgba(0,0,0,0.5)';
+                ctx.fillRect(-bw / 2, -en.r - 8, bw, 3.5);
+                ctx.fillStyle = '#4ade80';
+                ctx.fillRect(-bw / 2, -en.r - 8, bw * Math.max(0, en.hp / en.maxHp), 3.5);
+            }
+            ctx.restore();
+        }
+
+        // 繪製一般敵機與菁英怪
+        for (const en of game.enemies) {
+            if (en.isGround) continue;
             // 背刺者預警階段：避開底部左右大招與充能 UI（於 H - 92 處顯示醒目警告並附帶垂直引導線）
             if (en.warnTimer > 0) {
                 const pulse = 0.55 + Math.sin(performance.now() * 0.025) * 0.45;
@@ -2167,21 +2447,28 @@
             }
 
             ctx.fillStyle = en.color;
-            drawRoundRect(-en.r, -en.r * 0.85, en.r * 2, en.r * 1.7, 8);
+            drawRoundRect(-en.r, -en.r * 0.85, en.r * 2, en.r * 1.7, en.isElite ? 12 : 8);
             ctx.fill();
 
+            if (en.isElite) {
+                ctx.strokeStyle = '#fde047';
+                ctx.lineWidth = 2.5;
+                drawRoundRect(-en.r, -en.r * 0.85, en.r * 2, en.r * 1.7, 12);
+                ctx.stroke();
+            }
+
             ctx.fillStyle = '#ffffff';
-            ctx.font = 'bold 11px "Noto Sans TC", sans-serif';
+            ctx.font = `bold ${en.isElite ? 10 : 11}px "Noto Sans TC", sans-serif`;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(en.label, 0, 0);
 
             // 血條
-            if (en.hp < en.maxHp) {
+            if (en.hp < en.maxHp || en.isElite) {
                 const bw = en.r * 1.8;
                 ctx.fillStyle = 'rgba(0,0,0,0.5)';
                 ctx.fillRect(-bw / 2, -en.r - 8, bw, 3.5);
-                ctx.fillStyle = '#4ade80';
+                ctx.fillStyle = en.isElite ? '#facc15' : '#4ade80';
                 ctx.fillRect(-bw / 2, -en.r - 8, bw * Math.max(0, en.hp / en.maxHp), 3.5);
             }
             ctx.restore();
@@ -2257,6 +2544,22 @@
             if (!blink) {
                 ctx.save();
                 ctx.translate(player.x, player.y);
+
+                // 暴走狀態火焰霓虹旋轉光環
+                if (player.overdriveTimer > 0) {
+                    const pulse = 1 + Math.sin(performance.now() * 0.025) * 0.14;
+                    ctx.save();
+                    ctx.scale(pulse, pulse);
+                    ctx.strokeStyle = 'rgba(250, 204, 21, 0.9)';
+                    ctx.lineWidth = 3.5;
+                    ctx.setLineDash([7, 5]);
+                    ctx.rotate(performance.now() * 0.008);
+                    ctx.beginPath();
+                    ctx.arc(0, 0, player.r + 14, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    ctx.restore();
+                }
 
                 // 透明書套護盾圈
                 if (player.shield > 0) {
